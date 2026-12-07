@@ -1,10 +1,13 @@
-// Owner: M4 (Ownership.md). Release list with the gate preview (FR-REL-01, SCR-15), behind `release.enabled`.
-// POST /api/versions/:versionId/release and GET /api/releases/:releaseId answer with the manifest and
-// the export (FR-REL-04, FR-REL-05), so they come with issue #21.
+// Owner: M4 (Ownership.md). Release routes, behind `release.enabled`: the list with the gate preview
+// (FR-REL-01, SCR-15), releasing a version (FR-REL-02 … 06) and the release detail (FR-REL-04, 05; SCR-16).
+// Readers outside the campaign get NOT_FOUND, so a campaign's existence is not revealed.
 import { Hono } from "hono";
 import { releaseRoutes, type ReleaseCandidateItem } from "@bcai/contracts";
 import type { AppEnv } from "../../env.js";
 import { bindRoute } from "../../bind.js";
+import { fail } from "../../errors.js";
+import { auditContext } from "../history/record.js";
+import { exportLinksOf, pendingExportLinks, releaseVersion, toReleaseRecord } from "./release.js";
 import { openReleaseStore, type CandidateRow, type ReleaseStore } from "./store.js";
 // apps/api does not depend on @bcai/domain yet (see modules/history/record.ts).
 import { evaluateReleaseGates } from "../../../../../packages/domain/src/release/index.js";
@@ -76,6 +79,49 @@ bindRoute(
       const rows = await store.candidates(session!.userId);
       const hashes = await Promise.all(rows.map((r) => store.storedSha256(r.r2Key)));
       return c.json(rows.map((r, i) => toCandidate(r, hashes[i]!, session!.userId, now)).sort(byReleaseOrder));
+    }),
+  FLAG,
+);
+
+bindRoute(
+  app,
+  routeOf("releaseVersion"),
+  (c, { params, session }) =>
+    withStore(c.env, async (store) => {
+      const campaignId = await store.campaignOfVersion(params.versionId);
+      if (!campaignId) return fail("NOT_FOUND");
+      const roles = await store.campaignRoles(campaignId, session!.userId);
+      if (roles.length === 0 && session!.orgRole !== "org_admin") return fail("NOT_FOUND");
+      const ctx = auditContext(c, roles);
+      if (!roles.includes("admin")) {
+        // A refused attempt at a guarded action is recorded (FR-HIST-01).
+        await store.recordRefusal(ctx, {
+          action: "RELEASE",
+          outcome: "denied",
+          reason: "FORBIDDEN: Requires campaign role admin.",
+          campaignId,
+          versionId: params.versionId,
+          detail: { errorCode: "FORBIDDEN" },
+        });
+        return fail("FORBIDDEN");
+      }
+      const record = await releaseVersion({ store, links: pendingExportLinks, ctx, userId: session!.userId, versionId: params.versionId, now: c.get("deps").now() });
+      return c.json(record, 201);
+    }),
+  FLAG,
+);
+
+bindRoute(
+  app,
+  routeOf("getReleaseDetail"),
+  (c, { params, session }) =>
+    withStore(c.env, async (store) => {
+      const found = await store.releaseById(params.releaseId);
+      if (!found) return fail("NOT_FOUND");
+      const roles = await store.campaignRoles(found.campaignId, session!.userId);
+      if (roles.length === 0 && session!.orgRole !== "org_admin") return fail("NOT_FOUND");
+      const files = await exportLinksOf(pendingExportLinks, found.release, found.originalName, found.mime, session!.userId);
+      return c.json(toReleaseRecord(found.release, files));
     }),
   FLAG,
 );
