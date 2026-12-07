@@ -2,7 +2,7 @@
 
 **Status:** v0.1 (Stage 4 draft, 2026-12-07) · **Owner:** KEM (PO/PM)
 **Inputs:** `PRD.md` v0.3, `SRS.md` v0.3, `Modules/*.md`, `UseCase.md` v0.1, `Data.md` v0.2, `Architecture.md` v0.2, `Cybersecurity.md` v0.2, `PO-PM_ADR.md` (ADR-001 … 054).
-**Stack (accepted at Stage 4 STOP B):** Tailwind CSS v4 + Radix UI (`shadcn/ui`) (`ADR-045`), `@tanstack/react-table` + `lucide-react` + `react-hook-form` / `@hookform/resolvers/zod` + lazy `pdfjs-dist` (`ADR-046`), Calm High-Density Light Workspace (`ADR-047`), self-hosted `Inter` + `JetBrains Mono` (`ADR-048`).
+**Stack (accepted at Stage 4 STOP B):** Tailwind CSS v4 + Radix UI (`shadcn/ui`) (`ADR-045`), `@tanstack/react-table` + `lucide-react` + `react-hook-form` / `@hookform/resolvers/zod` + lazy `pdfjs-dist` (`ADR-046`), Calm High-Density Light Workspace (`ADR-047`) restyled as an enterprise forest-green workspace on warm paper (`ADR-061`), self-hosted `Outfit` + `JetBrains Mono` (`ADR-048`, font changed by `ADR-061`).
 
 ---
 
@@ -26,48 +26,55 @@ All contrast ratios below were computed against exact WCAG 2.2 relative luminanc
 
 | Token | Hex | Role | Measured contrast (Foreground / Background) | WCAG 2.2 Check |
 |---|---|---|---|---|
-| `--bg-surface` | `#FFFFFF` | Cards, tables, dialogs, sidebars | Base surface | — |
-| `--bg-canvas` | `#F8FAFC` | Page canvas behind cards | Base canvas | — |
-| `--bg-subtle` | `#F1F5F9` | Table headers, secondary chips, `N/A` fill | Subtle surface | — |
-| `--bg-matte` | `#E2E8F0` | Neutral artwork/PDF viewport surround | Viewport matte | — |
-| `--text-primary` | `#0F172A` | Headings, body copy, table cell primary values | **17.85:1** on `#FFFFFF` · **17.06:1** on `#F8FAFC` · **14.48:1** on `#E2E8F0` | AAA |
-| `--text-secondary` | `#334155` | Labels, metadata, `N/A` text, prose explanations | **10.35:1** on `#FFFFFF` · **9.90:1** on `#F8FAFC` · **9.45:1** on `#F1F5F9` | AAA |
-| `--text-muted` | `#475569` | Helper text, timestamps, secondary columns | **7.58:1** on `#FFFFFF` · **7.24:1** on `#F8FAFC` · **6.92:1** on `#F1F5F9` | AAA |
-| `--text-subtle` | `#64748B` | Disabled-reason captions on white/canvas | **4.76:1** on `#FFFFFF` · **4.55:1** on `#F8FAFC` | AA |
-| `--border-subtle` | `#CBD5E1` | Decorative hairline card/table dividers only | **1.48:1** on `#FFFFFF` (non-interactive) | Decorative |
-| `--border-control` | `#64748B` | Input outlines, checkboxes, radio borders | **4.76:1** on `#FFFFFF` | AA UI (≥ 3:1) |
-| `--focus-ring` | `#0F766E` | 2 px solid keyboard focus ring + 2 px white offset | **5.47:1** on `#FFFFFF` | AA UI (≥ 3:1) |
-| `--brand-primary` | `#0F766E` | Primary buttons, active nav, text links | `#FFFFFF` text **5.47:1** · Link on `#FFFFFF` **5.47:1** · Link on `#F8FAFC` **5.23:1** | AA |
-| `--brand-primary-hover` | `#115E59` | Primary button hover | `#FFFFFF` text **7.58:1** | AAA |
-| `--brand-subtle` | `#F0FDFA` | Active nav tint, info callout background | `#115E59` text **7.27:1** | AAA |
-| `--pass-bg` / `--pass-text` / `--pass-border` / `--pass-solid` | `#ECFDF5` / `#065F46` / `#047857` / `#047857` | `PASS`, `Approved`, `Released`, passing gate | `#065F46` on `#ECFDF5` **7.29:1** · `#065F46` on `#FFFFFF` **7.68:1** · `#047857` border **5.48:1** · `#FFFFFF` on `#047857` **5.48:1** | AA / AAA |
-| `--review-bg` / `--review-text` / `--review-border` / `--review-solid` | `#FFFBEB` / `#92400E` / `#B45309` / `#B45309` | `REVIEW`, `Superseded`, `Locked`, manual check | `#92400E` on `#FFFBEB` **6.84:1** · `#92400E` on `#FFFFFF` **7.09:1** · `#B45309` border **5.02:1** (`4.07:1` on matte) · `#FFFFFF` on `#B45309` **5.02:1** | AA |
-| `--fail-bg` / `--fail-text` / `--fail-border` / `--fail-solid` / `--fail-solid-hover` | `#FEF2F2` / `#991B1B` / `#B91C1C` / `#B91C1C` / `#991B1B` | `FAIL`, `Rejected`, `Blocked`, destructive actions | `#991B1B` on `#FEF2F2` **7.60:1** · `#991B1B` on `#FFFFFF` **8.31:1** · `#B91C1C` border **6.47:1** (`5.25:1` on matte) · `#FFFFFF` on `#B91C1C` **6.47:1** (`8.31:1` hover) | AA / AAA |
-| `--na-bg` / `--na-text` / `--na-border` | `#F1F5F9` / `#334155` / `#64748B` | `N/A`, `Draft`, `Discarded`, `Archived` | `#334155` on `#F1F5F9` **9.45:1** · `#64748B` border on `#FFFFFF` **4.76:1** | AAA |
-| `--info-bg` / `--info-text` / `--info-border` | `#EFF6FF` / `#1E40AF` / `#1D4ED8` | `Scoring`, `In Review`, selected finding highlight | `#1E40AF` on `#EFF6FF` **8.01:1** · `#1E40AF` on `#FFFFFF` **8.72:1** · `#1D4ED8` border on `#FFFFFF` **6.70:1** | AAA |
-| `--escalated-bg` / `--escalated-text` / `--escalated-border` | `#FAF5FF` / `#6B21A8` / `#7E22CE` | `Escalated`, `Suspected Injection` flag | `#6B21A8` on `#FAF5FF` **8.13:1** · `#6B21A8` on `#FFFFFF` **8.72:1** · `#7E22CE` border on `#FFFFFF` **6.98:1** | AAA |
-| `--toast-bg` / `--toast-text` | `#0F172A` / `#F8FAFC` | Non-blocking confirmation toast | `#F8FAFC` on `#0F172A` **17.06:1** | AAA |
+| `--bg-surface` | `#FFFDF8` | Cards, tables, dialogs, sidebars ("paper") | Base surface | — |
+| `--bg-canvas` | `#F4F1E8` | Page canvas behind cards ("bone") | Base canvas | — |
+| `--bg-subtle` | `#ECE8DC` | Table headers, secondary chips, `N/A` fill | Subtle surface | — |
+| `--bg-matte` | `#E4E1D7` | Neutral artwork/PDF viewport surround | Viewport matte | — |
+| `--text-primary` | `#113122` | Headings, body copy, table cell primary values (forest ink) | **13.90:1** on `#FFFDF8` · **12.51:1** on `#F4F1E8` · **10.80:1** on `#E4E1D7` | AAA |
+| `--text-secondary` | `#33463B` | Labels, metadata, `N/A` text, prose explanations | **9.93:1** on `#FFFDF8` · **8.94:1** on `#F4F1E8` · **8.24:1** on `#ECE8DC` | AAA |
+| `--text-muted` | `#4D5C52` | Helper text, timestamps, secondary columns | **6.96:1** on `#FFFDF8` · **6.26:1** on `#F4F1E8` · **5.78:1** on `#ECE8DC` | AA |
+| `--text-subtle` | `#5C6A60` | Disabled-reason captions on paper/canvas | **5.60:1** on `#FFFDF8` · **5.05:1** on `#F4F1E8` · **4.65:1** on `#ECE8DC` | AA |
+| `--border-subtle` | `#E0DBCD` | Decorative hairline card/table dividers only | **1.36:1** on `#FFFDF8` (non-interactive) | Decorative |
+| `--border-control` | `#7A857C` | Input outlines, checkboxes, radio borders | **3.77:1** on `#FFFDF8` · **3.40:1** on `#F4F1E8` | AA UI (≥ 3:1) |
+| `--focus-ring` | `#1D6443` | 2 px solid keyboard focus ring + 2 px offset | **6.99:1** on `#FFFDF8` · **6.29:1** on `#F4F1E8` | AA UI (≥ 3:1) |
+| `--brand-primary` | `#113122` | Primary buttons (solid forest), active nav underline, step numbers | `#FFFDF8` text **13.90:1** | AAA |
+| `--brand-primary-hover` | `#1C4A34` | Primary button hover | `#FFFDF8` text **9.94:1** | AAA |
+| `--brand-subtle` | `#E4EEE5` | Active nav tint, info callout background | `#1C4A34` text **8.50:1** · `#113122` text **11.88:1** | AAA |
+| `--link` | `#1D6443` | Text links (underlined on hover and in prose) | **6.99:1** on `#FFFDF8` · **6.29:1** on `#F4F1E8` | AA |
+| `--accent-eyebrow` | `#8D4216` | Uppercase section labels ("eyebrows") and large step numerals | **7.07:1** on `#FFFDF8` · **6.36:1** on `#F4F1E8` | AAA |
+| `--hero-bg` / `--hero-text` / `--hero-accent` | `#0F2A1D` / `#F4F1E8` / `#E5B060` | Dark forest panels (sign-in, page heroes) with a warm accent word | `#F4F1E8` on `#0F2A1D` **13.58:1** · `#E5B060` on `#0F2A1D` **7.82:1** | AAA |
+| `--pass-bg` / `--pass-text` / `--pass-border` / `--pass-solid` | `#ECFDF5` / `#065F46` / `#047857` / `#047857` | `PASS`, `Approved`, `Released`, passing gate | `#065F46` on `#ECFDF5` **7.29:1** · `#065F46` on `#FFFDF8` **7.56:1** · `#047857` border **5.39:1** · `#FFFDF8` on `#047857` **5.39:1** | AA / AAA |
+| `--review-bg` / `--review-text` / `--review-border` / `--review-solid` | `#FFFBEB` / `#92400E` / `#B45309` / `#B45309` | `REVIEW`, `Superseded`, `Locked`, manual check | `#92400E` on `#FFFBEB` **6.84:1** · `#92400E` on `#FFFDF8` **6.97:1** · `#B45309` border **4.94:1** (`3.84:1` on matte) · `#FFFDF8` on `#B45309` **4.94:1** | AA |
+| `--fail-bg` / `--fail-text` / `--fail-border` / `--fail-solid` / `--fail-solid-hover` | `#FEF2F2` / `#991B1B` / `#B91C1C` / `#B91C1C` / `#991B1B` | `FAIL`, `Rejected`, `Blocked`, destructive actions | `#991B1B` on `#FEF2F2` **7.60:1** · `#991B1B` on `#FFFDF8` **8.17:1** · `#B91C1C` border **6.36:1** (`4.95:1` on matte) · `#FFFDF8` on `#B91C1C` **6.36:1** (`8.17:1` hover) | AA / AAA |
+| `--na-bg` / `--na-text` / `--na-border` | `#ECE8DC` / `#33463B` / `#7A857C` | `N/A`, `Draft`, `Discarded`, `Archived` | `#33463B` on `#ECE8DC` **8.24:1** · `#7A857C` border on `#FFFDF8` **3.77:1** | AAA |
+| `--info-bg` / `--info-text` / `--info-border` | `#EFF6FF` / `#1E40AF` / `#1D4ED8` | `Scoring`, `In Review`, selected finding highlight | `#1E40AF` on `#EFF6FF` **8.01:1** · `#1E40AF` on `#FFFDF8` **8.58:1** · `#1D4ED8` border on `#FFFDF8` **6.59:1** | AAA |
+| `--escalated-bg` / `--escalated-text` / `--escalated-border` | `#FAF5FF` / `#6B21A8` / `#7E22CE` | `Escalated`, `Suspected Injection` flag | `#6B21A8` on `#FAF5FF` **8.13:1** · `#6B21A8` on `#FFFDF8` **8.58:1** · `#7E22CE` border on `#FFFDF8` **6.87:1** | AAA |
+| `--toast-bg` / `--toast-text` | `#113122` / `#F4F1E8` | Non-blocking confirmation toast | `#F4F1E8` on `#113122` **12.51:1** | AAA |
 
 ### 6.2.2 Typography, Spacing, Radii, Elevation, and Breakpoints
 
-- **Font families (`ADR-048`):**
-  - `--font-sans`: `'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` (self-hosted OFL `Inter` subset covering Latin + Vietnamese UTF-8 NFC diacritics).
+- **Font families (`ADR-048`, `ADR-061`):**
+  - `--font-sans`: `'Outfit', 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`. Self-hosted OFL `Outfit` (Latin + Latin Extended) sets the English interface (`ADR-004`). `Outfit` has no Vietnamese stacked diacritics, so Vietnamese rule text and captions fall back glyph by glyph to self-hosted OFL `Lexend` (Vietnamese subset only), a geometric face of the same shape.
   - `--font-mono`: `'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace` (used for SHA-256 hashes, readable IDs `AS-101 v3`, `RUN-…`, `APR-…`, `REL-…`, `CLM-…`, rule codes `NF-LG-09`, and SGT timestamps).
 - **Numeric rule:** `font-variant-numeric: tabular-nums` on all scores, table columns, counts, dates, and quotas.
 - **Type scale:**
 
 | Token | Size / Line height | Weight | Usage |
 |---|---|---|---|
-| `--text-display` | `24px` / `32px` | `600` | Page title (`h1`) |
-| `--text-h2` | `18px` / `26px` | `600` | Section headings (`h2`), drawer/dialog titles |
-| `--text-h3` | `15px` / `22px` | `600` | Card headers, check headings (`01`, `02`, `03`) |
+| `--text-display` | `30px` / `36px`, tracking `-0.02em` | `500` | Page title (`h1`) |
+| `--text-h2` | `20px` / `28px`, tracking `-0.01em` | `500` | Section headings (`h2`), drawer/dialog titles |
+| `--text-h3` | `16px` / `22px` | `500` | Card headers, check headings (`01`, `02`, `03`) |
 | `--text-body` | `14px` / `21px` | `400` | Standard UI copy, Vietnamese/English rule text, captions |
 | `--text-sm` | `13px` / `19px` | `400` / `500` | Dense table cells, checklist items, finding quotes |
 | `--text-xs` | `12px` / `16px` | `500` | Badges, uppercase metadata labels, SGT timestamps, error `requestId` |
+| `--text-eyebrow` | `12px` / `16px`, uppercase, tracking `0.06em` | `500` | Section label above a page or card title, in `--accent-eyebrow` |
+
+Headings use medium weight (`500`) with tight tracking rather than bold; emphasis comes from size and the forest ink, not from weight.
 
 - **Spacing scale (4 px base / 8 px grid):** `--space-1: 4px`, `--space-2: 8px`, `--space-3: 12px`, `--space-4: 16px`, `--space-5: 20px`, `--space-6: 24px`, `--space-8: 32px`, `--space-10: 40px`. Dense table row height: `40px` (`36px` in compact queue/history mode).
-- **Radii:** `--radius-sm: 4px` (badges, focus outlines, artwork boxes), `--radius-md: 6px` (buttons, inputs), `--radius-lg: 8px` (cards, dialogs, viewer frame), `--radius-full: 9999px` (pills, notification count).
-- **Elevation:** Flat 1 px borders (`--border-subtle`) for cards; `--shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06)` for sticky toolbars; `--shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12)` for Radix dialogs, popovers, and toasts.
+- **Radii:** `--radius-sm: 6px` (badges and status stamps, focus outlines, artwork boxes), `--radius-md: 8px` (buttons, inputs), `--radius-lg: 16px` (cards, dialogs, viewer frame), `--radius-xl: 24px` (hero panels, sign-in card), `--radius-full: 9999px` (pills, step numbers, notification count).
+- **Elevation:** Cards keep a 1 px `--border-subtle` ring plus `--shadow-card: 0 12px 32px -16px rgba(17, 49, 34, 0.16)`; `--shadow-sm: 0 1px 2px rgba(17, 49, 34, 0.06)` for sticky toolbars; `--shadow-md: 0 16px 40px -12px rgba(17, 49, 34, 0.24)` for Radix dialogs, popovers, and toasts.
+- **Component shapes (`ADR-061`):** primary buttons are solid `--brand-primary` with `--bg-surface` text, `8px` radius, `500` weight; secondary buttons are paper with a `--border-control` outline. Band and status badges are "stamps": uppercase `12px` text, tint background, `1.5px` coloured border, `6px` radius, icon first. Neutral chips are pills on `--bg-subtle`. Step and gate numbers sit in solid forest circles. The top bar is paper on canvas with a hairline bottom border; the active nav item carries a 2 px forest underline.
 - **Breakpoints (`NFR-COMP-02`):**
   - `375px` (mobile): single-column stack, collapsible nav drawer, horizontal scroll wrapper on dense tables (`SCR-01..10, 12, 14..20, 22..26`).
   - `768px` (tablet): 2-column summary grids, compact table view.
@@ -89,7 +96,7 @@ Animation is used **only** to clarify a state change, never for decoration.
 | **Dialog & drawer** | Opening/closing `DecisionDialog`, `ShortcutHelpDialog`, mobile nav | `opacity` (0 → 1) and `transform: translateY(4px → 0)` or `scale(0.98 → 1)` | `200ms` `--ease-standard` open · `120ms` `--ease-exit` close | Instant open/close (`0ms`, `opacity: 1` immediately); Radix focus trap moves focus inside dialog and restores to trigger on close. |
 | **Action toast** | Submit, Approve, Reject, Release, or Copy-link succeeds | `opacity` (0 → 1) and `transform: translateY(8px → 0)` | `200ms` `--ease-standard` enter · `300ms` `--ease-exit` auto-dismiss | Instant appear/disappear (`0ms`); rendered in `role="status"` (`aria-live="polite"`) so screen readers announce confirmation without stealing focus. |
 | **Notification badge** | Unread count increments (`NotificationBell`) | `transform: scale(0.85 → 1)` on badge pill | `120ms` `--ease-standard` | Instant count update (`0ms`); button `aria-label` updates dynamically (`"Notifications, 3 unread"`). |
-| **Loading skeletons** | Initial data fetch on tables/cards | Slow `opacity` shimmer (0.5 ↔ 0.85 over 1600 ms, 0.625 Hz) | `1600ms` cycle (< 1 Hz) | Static `#F1F5F9` placeholder blocks (`animation: none`) with `aria-busy="true"` on container. |
+| **Loading skeletons** | Initial data fetch on tables/cards | Slow `opacity` shimmer (0.5 ↔ 0.85 over 1600 ms, 0.625 Hz) | `1600ms` cycle (< 1 Hz) | Static `#ECE8DC` placeholder blocks (`animation: none`) with `aria-busy="true"` on container. |
 | **Queue row change** | Decision settles a version on `SCR-12` / `SCR-13` | `opacity` (1 → 0) fade before removal from filtered list | `200ms` `--ease-exit` | Instant row removal (`0ms`); polite live announcement `"AS-103 v1 removed from review queue"` and focus moves to next row or queue heading. |
 
 ### 6.2.4 Semantic Colours, Icons, and Labels
