@@ -75,8 +75,8 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-01.2 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
 | AC-SCORE-01.3 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
 | AC-SCORE-01.4 | FR-SCORE-01 | integration | UC-01, UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
+| AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
 | AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
 | AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
@@ -89,7 +89,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Not written |
+| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
 | AC-SCORE-08.1 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-08.3 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
