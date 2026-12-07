@@ -23,14 +23,27 @@ function sevenDays(now: Date) {
   });
 }
 
+interface UsageBindings extends Bindings {
+  LLM_PROVIDER?: string;
+  LLM_MODEL?: string;
+  AI_DAILY_CAP?: string | number;
+  AI_DAILY_CALL_CAP?: string | number;
+}
+
+export function aiUsageWindow(env: UsageBindings, now: Date) {
+  const limit = Number(env.AI_DAILY_CAP ?? env.AI_DAILY_CALL_CAP ?? 150);
+  return {
+    days: sevenDays(now),
+    provider: env.LLM_PROVIDER?.trim() || "gemini",
+    configuredModel: env.LLM_MODEL?.trim() || "Unconfigured",
+    dailyCap: Number.isSafeInteger(limit) && limit > 0 ? limit : 150,
+  };
+}
+
 export async function readAiUsage(env: Bindings, now: Date, readTelemetry?: ReadAiTelemetry) {
   if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
   const { db, close } = createDb(env.DATABASE_URL);
-  const days = sevenDays(now);
-  const provider = "gemini";
-  const limit = "AI_DAILY_CALL_CAP" in env ? Number(env.AI_DAILY_CALL_CAP) : 150;
-  const dailyCap = Number.isSafeInteger(limit) && limit > 0 ? limit : 150;
-  const configuredModel = "GEMINI_MODEL" in env && typeof env.GEMINI_MODEL === "string" ? env.GEMINI_MODEL : "Unconfigured";
+  const { days, provider, configuredModel, dailyCap } = aiUsageWindow(env, now);
   try {
     const totals = await db.select().from(schema.aiUsageDay)
       .where(and(eq(schema.aiUsageDay.provider, provider), inArray(schema.aiUsageDay.day, days)));

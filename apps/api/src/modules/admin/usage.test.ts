@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import type { AiUsageDay } from "@bcai/contracts";
 import type { AppDeps, AppEnv } from "../../env.js";
 import { createAdminRoutes } from "./routes.js";
-import { summarizeUsage } from "./usage.js";
+import { aiUsageWindow, summarizeUsage } from "./usage.js";
 
 it("AC-OPS-03.1 exposes 40 of 150 calls and both failure codes to an org admin", async () => {
   const today: AiUsageDay = {
@@ -28,4 +28,12 @@ it("AC-OPS-03.1 exposes 40 of 150 calls and both failure codes to an org admin",
   const response = await app.request("/api/admin/ai-usage");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ today, quotaReached: false, last7Days: [today] });
+});
+
+it("AC-OPS-03.1 uses the configured model and the UTC days stored by scoring", () => {
+  const env = { LLM_PROVIDER: "gemini", LLM_MODEL: "configured-example", AI_DAILY_CAP: "99" };
+  expect(aiUsageWindow(env, new Date("2026-12-07T23:59:59Z"))).toEqual({
+    provider: "gemini", configuredModel: "configured-example", dailyCap: 99,
+    days: ["2026-12-07", "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01"],
+  });
 });

@@ -22,7 +22,7 @@ import { isOrgAdmin } from "../../lib/permissions";
 
 const dayCol = createColumnHelper<AiUsageDay>();
 const dayColumns = [
-  dayCol.accessor("day", { header: "Day (SGT)", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
+  dayCol.accessor("day", { header: "Day (UTC)", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
   dayCol.accessor("calls", { header: "Calls", cell: (c) => <span className="tabular">{c.getValue()}/{c.row.original.dailyCap}</span> }),
   dayCol.accessor("failures", { header: "Failures", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
   dayCol.accessor("avgLatencySeconds", { header: "Avg s", cell: (c) => <span className="tabular">{c.getValue().toFixed(1)}</span> }),
@@ -56,7 +56,7 @@ export function AiUsagePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Operations" title="AI usage & system health" subtitle={`Today (${t.day} SGT) on ${t.provider} · ${t.modelId}`} />
+      <PageHeader eyebrow="Operations" title="AI usage & system health" subtitle={`Today (${t.day} UTC) on ${t.provider} · ${t.modelId}`} />
       {q.data.quotaReached && (
         <Notice tone="fail" icon={<TriangleExclamationPoint className="size-5" aria-hidden />} className="mb-4" role="alert">
           {NOTICES.quotaReached(t.calls, t.dailyCap)}
@@ -74,7 +74,7 @@ export function AiUsagePage() {
           <div className={pct >= 100 ? "h-full bg-fail-border" : pct >= 80 ? "h-full bg-review-border" : "h-full bg-brand"} style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 text-sm tabular text-ink-2">
-          {t.calls} / {t.dailyCap} calls ({pct}%) · resets at midnight SGT
+          {t.calls} / {t.dailyCap} calls ({pct}%) · app cap resets at midnight UTC
         </p>
       </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
