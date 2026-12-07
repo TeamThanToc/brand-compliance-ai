@@ -5,6 +5,7 @@
 import { eq, sql } from "drizzle-orm";
 import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
+import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
@@ -20,8 +21,8 @@ async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["d
 const deps: AppDeps = {
   version: "dev",
   now: () => new Date(),
-  // Until M6 wires Better Auth (FR-AUTH-01, #26), nobody is signed in: every non-public route answers FORBIDDEN.
-  resolveSession: async () => null,
+  resolveSession: resolveAuthSession,
+  authProvider,
   probes: {
     database: (env) => withDb(env, async (db) => void (await db.execute(sql`select 1`))),
     r2: async (env) => {
