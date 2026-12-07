@@ -17,6 +17,8 @@ export interface ScoringVersion {
   claims: PromptClaim[];
   /** Rules of the pack each check uses: the pack recorded on the runs. */
   packRules: ScoringRule[];
+  /** When the version entered its current status (Submit or Retry for `scoring`). */
+  statusChangedAt: Date;
 }
 
 export interface RunRow {
@@ -94,4 +96,14 @@ export interface ScoringStore {
   /** Check 01 reference images: allowed marks valid for the channel, already in the provider's file store. */
   allowedMarks(versionId: string): Promise<PromptAllowedMark[]>;
   providerFiles: ProviderFileStore;
+
+  /** Versions in `scoring` with the time they entered it: one query, used by the hourly sweep (FR-SCORE-09). */
+  findScoringVersions(): Promise<{ versionId: string; since: Date }[]>;
+  /** Whether the version is the latest of its asset, discarded versions aside (ADR-043). */
+  isLatestVersion(versionId: string): Promise<boolean>;
+  /**
+   * In one transaction: insert `pending` runs of `round` for `checks` with the pack of the previous round, and move
+   * the version `scoring_failed` → `scoring`. False when the version is no longer `scoring_failed` (FR-SCORE-10).
+   */
+  startRetryRound(versionId: string, checks: readonly CheckType[], round: number, now: Date): Promise<boolean>;
 }

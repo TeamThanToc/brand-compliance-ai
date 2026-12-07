@@ -13,6 +13,10 @@ export interface MemoryState {
   providerFiles: Map<string, ProviderFileRow>;
   statusLog: { versionId: string; from: VersionStatus; to: VersionStatus; at: Date }[];
   allowedMarks: PromptAllowedMark[];
+  /** Versions that a newer version of their asset supersedes. */
+  supersededVersions: Set<string>;
+  /** Queries made by scheduled work (findScoringVersions), to check FR-SCORE-09's hourly budget. */
+  queries: number;
 }
 
 export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: RunRow[] } = {}) {
@@ -24,6 +28,8 @@ export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: Ru
     providerFiles: new Map(),
     statusLog: [],
     allowedMarks: [],
+    supersededVersions: new Set(),
+    queries: 0,
   };
   let resultSeq = 0;
 
@@ -52,6 +58,7 @@ export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: Ru
     const v = state.versions.get(versionId)!;
     state.statusLog.push({ versionId, from: v.status, to, at });
     v.status = to;
+    v.statusChangedAt = at;
   };
 
   const store: ScoringStore & {
@@ -131,6 +138,23 @@ export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: Ru
     },
     async allowedMarks() {
       return state.allowedMarks;
+    },
+    async findScoringVersions() {
+      state.queries++;
+      return [...state.versions.values()].filter((v) => v.status === "scoring").map((v) => ({ versionId: v.id, since: v.statusChangedAt }));
+    },
+    async isLatestVersion(versionId) {
+      return !state.supersededVersions.has(versionId);
+    },
+    async startRetryRound(versionId, checks, round, now) {
+      const v = state.versions.get(versionId);
+      if (!v || v.status !== "scoring_failed") return false;
+      for (const checkType of checks) {
+        const id = `run-${versionId}-${checkType}-r${round}`;
+        state.runs.set(id, { id, versionId, checkType, round, status: "pending", attempts: 0, leaseUntil: null, errorCode: null, createdAt: now, settledAt: null });
+      }
+      setStatus(versionId, "scoring", now);
+      return true;
     },
   };
   return store;

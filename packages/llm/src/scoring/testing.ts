@@ -26,6 +26,7 @@ export function sampleVersion(id: string, extra: Partial<ScoringVersion> = {}): 
     sha256: "a".repeat(64),
     claims: [{ text: "3.1% p.a.", hasSource: true, limits: "12 months" }],
     packRules: SAMPLE_RULES,
+    statusChangedAt: new Date("2026-12-07T10:00:00Z"),
     ...extra,
   };
 }

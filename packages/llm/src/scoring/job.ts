@@ -26,8 +26,10 @@ export interface JobDeps {
   quoteThreshold?: number;
   /** Called before each model call; throws a non-transient LlmError to stop it (pacing and cap, FR-SCORE-11). */
   beforeCall?: (run: RunRow) => Promise<void>;
+  /** True when today's call cap is already reached; checked before the upload (FR-SCORE-11). */
+  quotaReached?: () => Promise<boolean>;
   /** Called after each model call with the provider's token counts. */
-  afterCall?: (run: RunRow, outcome: { ok: boolean; inputTokens: number; outputTokens: number }) => Promise<void>;
+  afterCall?: (run: RunRow, outcome: { ok: boolean; inputTokens: number; outputTokens: number; error?: LlmError }) => Promise<void>;
 }
 
 export type RunOutcome =
@@ -141,7 +143,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     await deps.afterCall?.(lease, { ok: true, inputTokens: answer.usage.inputTokens, outputTokens: answer.usage.outputTokens });
   } catch (e) {
     if (!(e instanceof LlmError)) throw e;
-    await deps.afterCall?.(lease, { ok: false, inputTokens: 0, outputTokens: 0 });
+    await deps.afterCall?.(lease, { ok: false, inputTokens: 0, outputTokens: 0, error: e });
     if (!e.transient) return fail(e.code, e.message);
     if (e.code === "invalid_output") return retryOrFail("invalid_output", e.message, null, MAX_INVALID_OUTPUT_ATTEMPTS);
     return retryOrFail(e.code, e.message, e.retryAfterMs);
@@ -210,6 +212,15 @@ export async function runScoringJob(versionId: string, deps: JobDeps): Promise<J
   const t = now().getTime();
   const due = (await store.listRuns(versionId)).filter((r) => r.status === "pending" || (r.status === "running" && (r.leaseUntil?.getTime() ?? 0) < t));
   const outcomes: RunOutcome[] = [];
+
+  if (due.length > 0 && (await deps.quotaReached?.())) {
+    // Daily cap reached: fail now, without touching the provider at all (FR-SCORE-11).
+    for (const r of due) {
+      await store.failRun(r.id, "quota_reached", "daily AI quota reached", now());
+      outcomes.push({ runId: r.id, checkType: r.checkType, outcome: "failed", code: "quota_reached" });
+    }
+    return { ...empty, runs: outcomes, settled: await settleIfDone(versionId, deps) };
+  }
 
   if (due.length > 0) {
     let file: ProviderFile;
