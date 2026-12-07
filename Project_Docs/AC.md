@@ -58,8 +58,8 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ASSET-04.4 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
 | AC-ASSET-05.1 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
 | AC-ASSET-05.2 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
-| AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `packages/domain/src/assets/signed-file-links.test.ts` | Passing |
-| AC-ASSET-06.2 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
+| AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
+| AC-ASSET-06.2 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
 | AC-ASSET-06.3 | FR-ASSET-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
 | AC-ASSET-07.1 | FR-ASSET-07 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-ASSET-07.2 | FR-ASSET-07 | unit | UC-05 | `packages/domain/src/assets/assets.test.ts` | Not written |
