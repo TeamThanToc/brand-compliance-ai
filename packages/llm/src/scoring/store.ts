@@ -19,6 +19,17 @@ export interface ScoringVersion {
   packRules: ScoringRule[];
   /** When the version entered its current status (Submit or Retry for `scoring`). */
   statusChangedAt: Date;
+  /** The pack recorded on the runs, as `code@version` (part of the reuse key, FR-SCORE-12). */
+  packKey: string;
+}
+
+/** What makes two results interchangeable (FR-SCORE-12, AI-ML.md §6). */
+export interface ReuseKey {
+  sha256: string;
+  checkType: CheckType;
+  packKey: string;
+  promptVersion: string;
+  modelId: string;
 }
 
 export interface RunRow {
@@ -106,4 +117,6 @@ export interface ScoringStore {
    * the version `scoring_failed` → `scoring`. False when the version is no longer `scoring_failed` (FR-SCORE-10).
    */
   startRetryRound(versionId: string, checks: readonly CheckType[], round: number, now: Date): Promise<boolean>;
+  /** The earliest original (not itself reused) result with this key, on any version, with its findings. */
+  findReusable(key: ReuseKey): Promise<StoredResult | null>;
 }

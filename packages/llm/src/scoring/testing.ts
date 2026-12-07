@@ -23,10 +23,11 @@ export function sampleVersion(id: string, extra: Partial<ScoringVersion> = {}): 
     channel: "social",
     intent: "product_offer" as Intent,
     caption: "Nera Saver: 3.1% p.a. for 12 months. T&Cs apply.",
-    sha256: "a".repeat(64),
+    sha256: id.padEnd(64, "0"),
     claims: [{ text: "3.1% p.a.", hasSource: true, limits: "12 months" }],
     packRules: SAMPLE_RULES,
     statusChangedAt: new Date("2026-12-07T10:00:00Z"),
+    packKey: "NF-PACK-SG-DIGITAL@1.0.0",
     ...extra,
   };
 }

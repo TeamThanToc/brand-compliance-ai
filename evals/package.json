@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "eval:injection": "tsx src/run-injection.ts"
   },
   "dependencies": {
-    "@bcai/contracts": "workspace:*"
+    "@bcai/contracts": "workspace:*",
+    "@bcai/llm": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

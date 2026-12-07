@@ -102,10 +102,10 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-10.3 | FR-SCORE-10 | e2e | UC-03 | `e2e/uc03-scoring-retry.spec.ts` | Not written |
 | AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
-| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `packages/llm/src/scoring/reuse-injection.test.ts` | Passing |
 | AC-SCORE-13.1 | FR-SCORE-13 | e2e | UC-02 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/run.ts (golden set)` | Not written |
+| AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/progress.test.ts` | Passing |
+| AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/injection.test.ts` | Written |
 | AC-SCORE-14.2 | FR-SCORE-14 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 
 ### Maker-Checker review — `Modules/Review.md`

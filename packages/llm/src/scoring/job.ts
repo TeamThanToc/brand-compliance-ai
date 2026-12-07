@@ -35,6 +35,7 @@ export interface JobDeps {
 export type RunOutcome =
   | { runId: string; checkType: CheckType; outcome: "succeeded" }
   | { runId: string; checkType: CheckType; outcome: "skipped" }
+  | { runId: string; checkType: CheckType; outcome: "reused" }
   | { runId: string; checkType: CheckType; outcome: "retry"; code: RunErrorCode; attempts: number; retryAfterMs: number | null }
   | { runId: string; checkType: CheckType; outcome: "failed"; code: RunErrorCode };
 
@@ -196,6 +197,26 @@ export async function settleIfDone(versionId: string, deps: Pick<JobDeps, "store
   return moved ? to : null;
 }
 
+/** Copies an earlier identical result into this run as a new row marked `reused`; null when there is none. */
+async function reuseResult(run: RunRow, version: ScoringVersion, deps: JobDeps): Promise<RunOutcome | null> {
+  const original = await deps.store.findReusable({
+    sha256: version.sha256,
+    checkType: run.checkType,
+    packKey: version.packKey,
+    promptVersion: PROMPT_VERSION,
+    modelId: deps.provider.modelId,
+  });
+  if (!original) return null;
+  const now = deps.now ?? (() => new Date());
+  const lease = await deps.store.takeLease(run.id, now(), LEASE_MS);
+  if (!lease) return { runId: run.id, checkType: run.checkType, outcome: "skipped" };
+  const { id, createdAt: _createdAt, findings, ...fields } = original;
+  // The scope note belongs to this version's channel, not to the original's.
+  const { scopeNote } = rulesFor(version, run.checkType);
+  await deps.store.completeRun({ ...fields, runId: run.id, versionId: version.id, scopeNote, reused: true, reusedFromResultId: id }, findings, now());
+  return { runId: run.id, checkType: run.checkType, outcome: "reused" };
+}
+
 export async function runScoringJob(versionId: string, deps: JobDeps): Promise<JobResult> {
   const { store, provider } = deps;
   const now = deps.now ?? (() => new Date());
@@ -210,8 +231,16 @@ export async function runScoringJob(versionId: string, deps: JobDeps): Promise<J
   }
 
   const t = now().getTime();
-  const due = (await store.listRuns(versionId)).filter((r) => r.status === "pending" || (r.status === "running" && (r.leaseUntil?.getTime() ?? 0) < t));
+  const candidates = (await store.listRuns(versionId)).filter((r) => r.status === "pending" || (r.status === "running" && (r.leaseUntil?.getTime() ?? 0) < t));
   const outcomes: RunOutcome[] = [];
+
+  // Identical file, check, pack, prompt and model: copy the earlier result, no provider call (FR-SCORE-12).
+  const due: RunRow[] = [];
+  for (const r of candidates) {
+    const reused = await reuseResult(r, version, deps);
+    if (reused) outcomes.push(reused);
+    else due.push(r);
+  }
 
   if (due.length > 0 && (await deps.quotaReached?.())) {
     // Daily cap reached: fail now, without touching the provider at all (FR-SCORE-11).

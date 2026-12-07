@@ -19,7 +19,9 @@ export interface MemoryState {
   queries: number;
 }
 
-export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: RunRow[] } = {}) {
+export function createMemoryStore(
+  seed: { versions?: ScoringVersion[]; runs?: RunRow[]; openObject?: ScoringStore["openObject"] } = {},
+) {
   const state: MemoryState = {
     versions: new Map((seed.versions ?? []).map((v) => [v.id, { ...v }])),
     runs: new Map((seed.runs ?? []).map((r) => [r.id, { ...r }])),
@@ -133,7 +135,8 @@ export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: Ru
       state.raw.set(key, text);
       return key;
     },
-    async openObject() {
+    async openObject(versionId) {
+      if (seed.openObject) return seed.openObject(versionId);
       return { body: new Uint8Array([0x25, 0x50, 0x44, 0x46]), sizeBytes: 4, mimeType: "application/pdf" };
     },
     async allowedMarks() {
@@ -145,6 +148,13 @@ export function createMemoryStore(seed: { versions?: ScoringVersion[]; runs?: Ru
     },
     async isLatestVersion(versionId) {
       return !state.supersededVersions.has(versionId);
+    },
+    async findReusable(key) {
+      const hit = state.results.find((r) => {
+        const v = state.versions.get(r.versionId);
+        return !r.reused && v && v.sha256 === key.sha256 && v.packKey === key.packKey && r.checkType === key.checkType && r.promptVersion === key.promptVersion && r.modelId === key.modelId;
+      });
+      return hit ? structuredClone(hit) : null;
     },
     async startRetryRound(versionId, checks, round, now) {
       const v = state.versions.get(versionId);
