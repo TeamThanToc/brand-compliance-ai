@@ -1,19 +1,20 @@
+import type { GuidelinePdf, ModelDraft } from "./model-extractor.js";
 import {
   GuidelineSchema, UPLOAD_LIMITS, UploadGuidelineMetaSchema, type Guideline,
 } from "@bcai/contracts";
 import { createDb, schema, uuidv7, type Db } from "@bcai/db";
 import { asc, desc, eq } from "drizzle-orm";
-import { parseNfBgPages, type ExtractedDraft } from "../../../../../packages/domain/src/rules/extraction.js";
+import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extraction.js";
 import type { Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 
 interface GuidelineBucket {
   put(key: string, value: Blob | string, options: { sha256?: string; httpMetadata: { contentType: string } }): Promise<{ size: number } | null>;
-  get(key: string): Promise<{ json(): Promise<unknown> } | null>;
+  get(key: string): Promise<{ json(): Promise<unknown>; body?: ReadableStream<Uint8Array>; size?: number } | null>;
   delete(key: string): Promise<void>;
 }
 
-export type GuidelineExtractor = (pageTexts: readonly string[]) => Promise<readonly ExtractedDraft[]>;
+export type GuidelineExtractor = (pageTexts: readonly string[]) => Promise<readonly ModelDraft[]>;
 type GuidelineRow = typeof schema.guideline.$inferSelect;
 
 export async function withRulesDb<T>(env: Bindings, read: (db: Db) => Promise<T>) {
@@ -116,9 +117,10 @@ export async function readPageTexts(bucket: GuidelineBucket, key: string): Promi
 }
 
 export async function extractGuideline(db: Db, guideline: Guideline, pageTexts: readonly string[], provider?: GuidelineExtractor) {
+  if (guideline.ingestionStatus !== "pending") return;
   const known = guideline.code === "NF-BG" ? parseNfBgPages(pageTexts) : [];
   if (known.length === 0 && !provider) return;
-  const drafts = known.length > 0 ? known : await provider!(pageTexts);
+  const drafts: readonly ModelDraft[] = known.length > 0 ? known : await provider!(pageTexts);
   await db.transaction(async (tx) => {
     const [current] = await tx.select().from(schema.guideline).where(eq(schema.guideline.id, guideline.id)).for("update");
     if (!current || current.ingestionStatus !== "pending") return;
@@ -127,12 +129,29 @@ export async function extractGuideline(db: Db, guideline: Guideline, pageTexts: 
         ...draft,
         guidelineId: guideline.id,
         status: "draft",
-        checkType: guideline.kind === "regulation" ? "mas" : draft.code.startsWith("NF-LG") ? "logo" : "brand",
-        appliesTo: draft.code.startsWith("NF-OP") ? "process" : "asset",
-        severity: "major",
+        checkType: draft.checkType ?? (guideline.kind === "regulation" ? "mas" : draft.code.startsWith("NF-LG") ? "logo" : "brand"),
+        appliesTo: draft.appliesTo ?? (draft.code.startsWith("NF-OP") ? "process" : "asset"),
+        severity: draft.severity ?? "major",
       }))).onConflictDoNothing({ target: [schema.rule.guidelineId, schema.rule.code] });
     }
     await tx.update(schema.guideline).set({ ingestionStatus: drafts.length ? "in_review" : "failed" })
       .where(eq(schema.guideline.id, guideline.id));
+  });
+}
+
+type StoredModelExtractor = (openPdf: () => Promise<GuidelinePdf>, pageTexts: readonly string[]) => Promise<readonly ModelDraft[]>;
+
+/** Entry point for the Worker queue consumer. A replay after persistence exits before calling the model. */
+export function extractStoredGuideline(env: Bindings, guidelineId: string, model: StoredModelExtractor) {
+  return withRulesDb(env, async (db) => {
+    const [guideline] = await db.select().from(schema.guideline).where(eq(schema.guideline.id, guidelineId));
+    if (!guideline || guideline.ingestionStatus !== "pending") return;
+    const bucket = guidelineBucket(env);
+    const pageTexts = await readPageTexts(bucket, guideline.pageTextsR2Key);
+    return extractGuideline(db, guidelineDto(guideline), pageTexts, async (pages) => model(async () => {
+      const file = await bucket.get(guideline.r2Key);
+      if (!file?.body || !file.size) throw new ApiFailure("NOT_FOUND");
+      return { body: file.body, sizeBytes: file.size, mimeType: "application/pdf" };
+    }, pages));
   });
 }

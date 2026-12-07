@@ -36,8 +36,8 @@ export function parseNfBgPages(pageTexts: readonly string[]): ExtractedDraft[] {
 
 export function flagDraftMismatches<T extends Pick<ExtractedDraft, "page" | "standardText">>(drafts: readonly T[], pageTexts: readonly string[]) {
   return drafts.map((draft) => {
-    const source = normalize(pageTexts[draft.page - 1]);
-    const quote = normalize(draft.standardText);
+    const source = normalize(pageTexts[draft.page - 1]).toLowerCase();
+    const quote = normalize(draft.standardText).toLowerCase();
     return { ...draft, textMismatchFlag: quote.length === 0 || !source.includes(quote) };
   });
 }
