@@ -1,0 +1,195 @@
+import { InvitationSchema, RoleSchema, SessionUserSchema, type Role } from "@bcai/contracts";
+import { schema, type Db } from "@bcai/db";
+import { and, eq, sql } from "drizzle-orm";
+import { isUsableLink, newLinkToken, passwordProblem, tokenHash } from "../../../../../packages/domain/src/auth/one-time-links.js";
+import type { Session } from "../../env.js";
+import { ApiFailure } from "../../errors.js";
+
+type AuthQuery = Pick<Db, "select" | "insert" | "update" | "delete">;
+type Invitation = typeof schema.invitation.$inferSelect;
+type PasswordHash = (password: string) => Promise<string>;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const iso = (value: string) => new Date(value).toISOString();
+
+export async function readSessionUser(db: AuthQuery, userId: string) {
+  const [user] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+  if (!user) throw new ApiFailure("NOT_FOUND");
+  const memberships = await db.select().from(schema.campaignMember).where(eq(schema.campaignMember.userId, userId));
+  const campaignRoles = new Map<string, Role[]>();
+  for (const membership of memberships) {
+    const current = campaignRoles.get(membership.campaignId) ?? [];
+    current.push(membership.role);
+    campaignRoles.set(membership.campaignId, current);
+  }
+  return SessionUserSchema.parse({
+    user: { ...user, createdAt: iso(user.createdAt) },
+    campaignRoles: Object.fromEntries(campaignRoles),
+  });
+}
+
+function publicInvitation(invitation: Invitation, campaignName: string, token: string) {
+  return InvitationSchema.parse({
+    ...invitation,
+    campaignName,
+    tokenPreview: token.slice(0, 8),
+    expiresAt: iso(invitation.expiresAt),
+    acceptedAt: invitation.acceptedAt && iso(invitation.acceptedAt),
+    revokedAt: invitation.revokedAt && iso(invitation.revokedAt),
+  });
+}
+
+async function allowInvite(db: AuthQuery, actor: Session, campaignId: string) {
+  if (actor.orgRole === "org_admin") return;
+  const [admin] = await db.select().from(schema.campaignMember).where(and(
+    eq(schema.campaignMember.userId, actor.userId),
+    eq(schema.campaignMember.campaignId, campaignId),
+    eq(schema.campaignMember.role, "admin"),
+  ));
+  if (!admin) throw new ApiFailure("FORBIDDEN");
+}
+
+export async function createInvitation(
+  db: Db,
+  actor: Session,
+  campaignId: string,
+  input: { email: string; roles: Invitation["roles"] },
+  origin: string,
+  now: Date,
+) {
+  await allowInvite(db, actor, campaignId);
+  const [campaign] = await db.select({ name: schema.campaign.name }).from(schema.campaign).where(eq(schema.campaign.id, campaignId));
+  if (!campaign) throw new ApiFailure("NOT_FOUND");
+  const token = newLinkToken();
+  const [invitation] = await db.insert(schema.invitation).values({
+    campaignId,
+    email: input.email.toLowerCase(),
+    roles: [...new Set(input.roles)],
+    tokenHash: await tokenHash(token),
+    expiresAt: new Date(now.getTime() + 7 * DAY_MS).toISOString(),
+    createdBy: actor.userId,
+    // The copyable link is available while M5's email delivery is pending.
+    emailStatus: "failed",
+  }).returning();
+  if (!invitation) throw new ApiFailure("INTERNAL");
+  return { invitation: publicInvitation(invitation, campaign.name, token), inviteUrl: new URL("/invite/" + token, origin).href };
+}
+
+function requireInvitation(invitation: Invitation | undefined, now: Date): Invitation {
+  if (!invitation || !isUsableLink(invitation.expiresAt, invitation.acceptedAt, invitation.revokedAt, now)) {
+    throw new ApiFailure("NOT_FOUND", "This invitation is invalid or has expired.");
+  }
+  return invitation;
+}
+
+export async function readInvitation(db: Db, token: string, now: Date) {
+  const [row] = await db.select({ invitation: schema.invitation, name: schema.campaign.name }).from(schema.invitation)
+    .innerJoin(schema.campaign, eq(schema.campaign.id, schema.invitation.campaignId))
+    .where(eq(schema.invitation.tokenHash, await tokenHash(token)));
+  const invitation = requireInvitation(row?.invitation, now);
+  return publicInvitation(invitation, row!.name, token);
+}
+
+function enforcePassword(password: string, email: string) {
+  if (passwordProblem(password, email)) throw new ApiFailure("VALIDATION_FAILED", "Choose a password that meets the password policy.");
+}
+
+export async function acceptInvitation(
+  db: Db,
+  token: string,
+  input: { displayName: string; password: string },
+  now: Date,
+  requestId: string,
+  hashPassword: PasswordHash,
+) {
+  const hash = await tokenHash(token);
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(schema.invitation).where(eq(schema.invitation.tokenHash, hash)).for("update");
+    const invitation = requireInvitation(row, now);
+    const displayName = input.displayName.trim();
+    if (!displayName) throw new ApiFailure("VALIDATION_FAILED");
+    enforcePassword(input.password, invitation.email);
+    const roles = RoleSchema.array().min(1).parse(invitation.roles);
+    const email = invitation.email.toLowerCase();
+
+    const [existing] = await tx.select().from(schema.user).where(eq(sql<string>`lower(${schema.user.email})`, email)).limit(1);
+    let user = existing;
+    if (!user) {
+      const [inserted] = await tx.insert(schema.user).values({
+        name: displayName, displayName, email, emailVerified: true,
+      }).onConflictDoNothing({ target: schema.user.email }).returning();
+      if (inserted) {
+        await tx.insert(schema.account).values({
+          userId: inserted.id,
+          accountId: inserted.id,
+          providerId: "credential",
+          password: await hashPassword(input.password),
+        });
+        user = inserted;
+      } else {
+        [user] = await tx.select().from(schema.user).where(eq(schema.user.email, email));
+      }
+    }
+    if (!user) throw new ApiFailure("INTERNAL");
+    await tx.insert(schema.campaignMember).values(roles.map((role) => ({
+      campaignId: invitation.campaignId,
+      userId: user.id,
+      role,
+      grantedBy: invitation.createdBy,
+    }))).onConflictDoNothing();
+    await tx.update(schema.invitation).set({ acceptedAt: now.toISOString() }).where(eq(schema.invitation.id, invitation.id));
+    await tx.insert(schema.auditEvent).values({
+      action: "INVITATION_ACCEPTED", outcome: "ok", actorId: user.id, actorRoles: roles,
+      requestId, campaignId: invitation.campaignId, detail: { invitationId: invitation.id, roles },
+    });
+    return readSessionUser(tx, user.id);
+  });
+}
+
+export async function issueResetLink(db: Db, actor: Session, userId: string, origin: string, now: Date) {
+  if (actor.orgRole !== "org_admin") throw new ApiFailure("FORBIDDEN");
+  const [user] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId));
+  if (!user) throw new ApiFailure("NOT_FOUND");
+  const token = newLinkToken();
+  const expiresAt = new Date(now.getTime() + DAY_MS).toISOString();
+  await db.insert(schema.passwordReset).values({
+    userId, issuedBy: actor.userId, tokenHash: await tokenHash(token), expiresAt, emailStatus: "failed",
+  });
+  return { resetUrl: new URL("/reset-password/" + token, origin).href, expiresAt, emailStatus: "failed" as const };
+}
+
+function masked(email: string) {
+  const [local, domain] = email.split("@");
+  return (local?.at(0) ?? "") + "***@" + (domain ?? "");
+}
+
+export async function validateResetLink(db: Db, token: string, now: Date) {
+  const [row] = await db.select({ reset: schema.passwordReset, email: schema.user.email }).from(schema.passwordReset)
+    .innerJoin(schema.user, eq(schema.user.id, schema.passwordReset.userId))
+    .where(eq(schema.passwordReset.tokenHash, await tokenHash(token)));
+  if (!row || !isUsableLink(row.reset.expiresAt, row.reset.usedAt, null, now)) {
+    throw new ApiFailure("NOT_FOUND", "This reset link is invalid or has expired.");
+  }
+  return { valid: true, emailMasked: masked(row.email), expiresAt: iso(row.reset.expiresAt) };
+}
+
+export async function applyPasswordReset(db: Db, token: string, password: string, now: Date, hashPassword: PasswordHash) {
+  const hash = await tokenHash(token);
+  await db.transaction(async (tx) => {
+    const [reset] = await tx.select().from(schema.passwordReset).where(eq(schema.passwordReset.tokenHash, hash)).for("update");
+    if (!reset || !isUsableLink(reset.expiresAt, reset.usedAt, null, now)) {
+      throw new ApiFailure("NOT_FOUND", "This reset link is invalid or has expired.");
+    }
+    const [user] = await tx.select().from(schema.user).where(eq(schema.user.id, reset.userId)).for("update");
+    if (!user) throw new ApiFailure("NOT_FOUND");
+    enforcePassword(password, user.email);
+    const timestamp = now.toISOString();
+    const passwordHash = await hashPassword(password);
+    const accounts = await tx.update(schema.account).set({ password: passwordHash, updatedAt: timestamp })
+      .where(and(eq(schema.account.userId, user.id), eq(schema.account.providerId, "credential"))).returning({ id: schema.account.id });
+    if (accounts.length === 0) {
+      await tx.insert(schema.account).values({ userId: user.id, accountId: user.id, providerId: "credential", password: passwordHash });
+    }
+    await tx.delete(schema.session).where(eq(schema.session.userId, user.id));
+    await tx.update(schema.passwordReset).set({ usedAt: timestamp }).where(eq(schema.passwordReset.id, reset.id));
+  });
+}

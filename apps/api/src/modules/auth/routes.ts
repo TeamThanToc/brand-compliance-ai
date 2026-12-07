@@ -1,0 +1,109 @@
+import { limitSignIn } from "./rate-limit.js";
+import { authRoutes } from "@bcai/contracts";
+import { createDb, type Db } from "@bcai/db";
+import { Hono } from "hono";
+import { bindRoute } from "../../bind.js";
+import type { AppEnv, Bindings, Session } from "../../env.js";
+import { ApiFailure } from "../../errors.js";
+import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, readInvitation, readSessionUser, validateResetLink } from "./accounts.js";
+
+interface BetterAuthProvider {
+  handle(request: Request, env: Bindings): Promise<Response>;
+  hashPassword(password: string): Promise<string>;
+}
+
+async function withDb<T>(env: Bindings, run: (db: Db) => Promise<T>) {
+  if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
+  const { db, close } = createDb(env.DATABASE_URL);
+  try {
+    return await run(db);
+  } finally {
+    await close();
+  }
+}
+
+function signedIn(session: Session | null) {
+  if (!session) throw new ApiFailure("FORBIDDEN");
+  return session;
+}
+
+const [signIn, signOut, me, invite, read, accept, validate, reset, issue] = authRoutes;
+const flag = { flag: "auth.enabled" };
+
+export function createAuthRoutes(provider?: BetterAuthProvider) {
+  const app = new Hono<AppEnv>();
+
+  for (const path of [read.path, accept.path, validate.path, reset.path]) {
+    app.use(path, async (c, next) => {
+      const logger = c.get("log");
+      c.set("log", {
+        info: (event, fields) => logger.info(event, event === "request" ? { ...fields, path } : fields),
+        error: logger.error,
+      });
+      c.header("Cache-Control", "private, no-store");
+      c.header("Referrer-Policy", "no-referrer");
+      await next();
+    });
+  }
+
+  for (const route of [signIn, signOut]) {
+    app.post(route.path, async (c) => {
+      const deps = c.get("deps");
+      if (!(await deps.flags.isEnabled("auth.enabled", c.env))) throw new ApiFailure("NOT_FOUND");
+      if (route === signOut) {
+        signedIn(c.get("session"));
+        if (!provider) throw new ApiFailure("INTERNAL");
+        const response = await provider.handle(c.req.raw, c.env);
+        if (!response.ok) throw new ApiFailure("INTERNAL");
+        return response;
+      }
+
+      const request = c.req.raw;
+      const raw = await request.clone().json().catch(() => null);
+      const parsed = signIn.body.schema.safeParse(raw);
+      if (!parsed.success) throw new ApiFailure("VALIDATION_FAILED");
+      if (!provider) throw new ApiFailure("INTERNAL");
+      const response = await withDb(c.env, (db) => limitSignIn(db, parsed.data.email, deps.now(), () => provider.handle(request, c.env)));
+      if (response.ok) return response;
+      void response.body?.cancel().catch(() => undefined);
+      if (response.status === 429) throw new ApiFailure("RATE_LIMITED");
+      if (response.status >= 500) throw new ApiFailure("INTERNAL");
+      throw new ApiFailure("FORBIDDEN", "Email or password is incorrect.");
+    });
+  }
+
+  bindRoute(app, me, (c, { session }) => session
+    ? withDb(c.env, async (db) => c.json(await readSessionUser(db, session.userId)))
+    : c.json(null), flag);
+
+  bindRoute(app, invite, (c, { session, params, body }) => withDb(c.env, async (db) =>
+    c.json(await createInvitation(db, signedIn(session), params.campaignId, body, c.req.url, c.get("deps").now()), 201)), flag);
+
+  bindRoute(app, read, (c, { params }) => withDb(c.env, async (db) =>
+    c.json(await readInvitation(db, params.token, c.get("deps").now()))), flag);
+
+  bindRoute(app, accept, (c, { params, body }) => {
+    if (!provider) throw new ApiFailure("INTERNAL");
+    return withDb(c.env, async (db) => c.json(await acceptInvitation(
+      db, params.token, body, c.get("deps").now(), c.get("requestId"), provider.hashPassword.bind(provider),
+    )));
+  }, flag);
+
+  bindRoute(app, validate, (c, { params }) => withDb(c.env, async (db) =>
+    c.json(await validateResetLink(db, params.token, c.get("deps").now()))), flag);
+
+  bindRoute(app, reset, (c, { params, body }) => {
+    if (!provider) throw new ApiFailure("INTERNAL");
+    return withDb(c.env, async (db) => {
+      await applyPasswordReset(db, params.token, body.password, c.get("deps").now(), provider.hashPassword.bind(provider));
+      return c.body(null, 204);
+    });
+  }, flag);
+
+  bindRoute(app, issue, (c, { params, session }) => withDb(c.env, async (db) =>
+    c.json(await issueResetLink(db, signedIn(session), params.userId, c.req.url, c.get("deps").now()), 201)), flag);
+
+  return app;
+}
+
+export default createAuthRoutes();

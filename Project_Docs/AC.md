@@ -177,13 +177,13 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
 | AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `packages/domain/src/auth/sign-in-attempts.test.ts` | Passing |
 | AC-AUTH-01.3 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.1 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
 | AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Not written |
 | AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-02.2 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
