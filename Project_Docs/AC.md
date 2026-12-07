@@ -214,9 +214,9 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
 | AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Not written |
-| AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/src/modules/ops/ops.int.test.ts` | Not written |
-| AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/src/modules/ops/ops.int.test.ts` | Not written |
-| AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/src/modules/ops/ops.int.test.ts` | Not written |
+| AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
+| AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
+| AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-03.1 | FR-OPS-03 | integration | UC-14 | `apps/api/src/modules/admin/admin.int.test.ts` | Not written |
 
 ## 3. Use cases and E2E specs
