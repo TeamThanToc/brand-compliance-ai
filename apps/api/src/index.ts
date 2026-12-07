@@ -5,6 +5,9 @@
 import { eq, sql } from "drizzle-orm";
 import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
+import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
+import { readAiTelemetry } from "./modules/scoring/usage-storage.js";
+import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import type { AppDeps, Bindings } from "./env.js";
 
@@ -18,7 +21,8 @@ async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["d
   }
 }
 
-const deps: AppDeps = {
+const deps: AppDeps & { readAiTelemetry: typeof readAiTelemetry } = {
+  readAiTelemetry,
   version: "dev",
   now: () => new Date(),
   resolveSession: resolveAuthSession,
@@ -46,4 +50,35 @@ const deps: AppDeps = {
   newRequestId: () => crypto.randomUUID(),
 };
 
-export default createApp(deps);
+const app = createApp(deps);
+
+interface WorkMessage {
+  body: unknown;
+  attempts: number;
+  ack(): void;
+  retry(options: { delaySeconds: number }): void;
+}
+
+export default {
+  fetch: app.fetch,
+
+  async queue(batch: { messages: readonly WorkMessage[] }, env: Bindings) {
+    for (const message of batch.messages) {
+      const guideline = readGuidelineWork(message.body);
+      if (!guideline) {
+        // M2 attaches the scoring handler to this shared queue.
+        deps.logSink({ level: "info", event: "queue_unhandled" });
+        message.retry({ delaySeconds: 60 });
+        continue;
+      }
+      const result = await consumeGuidelineWork(env, guideline, message.attempts, (db) =>
+        createWorkerLlmProvider(env, db, "guideline"));
+      if (result.ack) message.ack();
+      else message.retry({ delaySeconds: result.retryDelaySeconds });
+    }
+  },
+
+  async scheduled(_controller: unknown, env: Bindings) {
+    if (await deps.flags.isEnabled("rules.enabled", env)) await requeueGuidelineWork(env);
+  },
+};
