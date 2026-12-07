@@ -1,4 +1,4 @@
-import type { GuidelinePdf, ModelDraft } from "./model-extractor.js";
+import type { ModelDraft } from "./model-extractor.js";
 import {
   GuidelineSchema, UPLOAD_LIMITS, UploadGuidelineMetaSchema, type Guideline,
 } from "@bcai/contracts";
@@ -8,7 +8,7 @@ import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extract
 import type { Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 
-interface GuidelineBucket {
+export interface GuidelineBucket {
   put(key: string, value: Blob | string, options: { sha256?: string; httpMetadata: { contentType: string } }): Promise<{ size: number } | null>;
   get(key: string): Promise<{ json(): Promise<unknown>; body?: ReadableStream<Uint8Array>; size?: number } | null>;
   delete(key: string): Promise<void>;
@@ -124,34 +124,25 @@ export async function extractGuideline(db: Db, guideline: Guideline, pageTexts: 
   await db.transaction(async (tx) => {
     const [current] = await tx.select().from(schema.guideline).where(eq(schema.guideline.id, guideline.id)).for("update");
     if (!current || current.ingestionStatus !== "pending") return;
-    if (drafts.length) {
-      await tx.insert(schema.rule).values(drafts.map((draft): typeof schema.rule.$inferInsert => ({
-        ...draft,
-        guidelineId: guideline.id,
-        status: "draft",
-        checkType: draft.checkType ?? (guideline.kind === "regulation" ? "mas" : draft.code.startsWith("NF-LG") ? "logo" : "brand"),
-        appliesTo: draft.appliesTo ?? (draft.code.startsWith("NF-OP") ? "process" : "asset"),
-        severity: draft.severity ?? "major",
-      }))).onConflictDoNothing({ target: [schema.rule.guidelineId, schema.rule.code] });
-    }
-    await tx.update(schema.guideline).set({ ingestionStatus: drafts.length ? "in_review" : "failed" })
-      .where(eq(schema.guideline.id, guideline.id));
+    await installGuidelineDrafts(tx, guideline, drafts);
   });
 }
 
-type StoredModelExtractor = (openPdf: () => Promise<GuidelinePdf>, pageTexts: readonly string[]) => Promise<readonly ModelDraft[]>;
+export async function insertGuidelineDrafts(tx: Pick<Db, "insert">, guideline: Guideline, drafts: readonly ModelDraft[]) {
+  if (drafts.length) {
+    await tx.insert(schema.rule).values(drafts.map((draft): typeof schema.rule.$inferInsert => ({
+      ...draft,
+      guidelineId: guideline.id,
+      status: "draft",
+      checkType: draft.checkType ?? (guideline.kind === "regulation" ? "mas" : draft.code.startsWith("NF-LG") ? "logo" : "brand"),
+      appliesTo: draft.appliesTo ?? (draft.code.startsWith("NF-OP") ? "process" : "asset"),
+      severity: draft.severity ?? "major",
+    }))).onConflictDoNothing({ target: [schema.rule.guidelineId, schema.rule.code] });
+  }
+}
 
-/** Entry point for the Worker queue consumer. A replay after persistence exits before calling the model. */
-export function extractStoredGuideline(env: Bindings, guidelineId: string, model: StoredModelExtractor) {
-  return withRulesDb(env, async (db) => {
-    const [guideline] = await db.select().from(schema.guideline).where(eq(schema.guideline.id, guidelineId));
-    if (!guideline || guideline.ingestionStatus !== "pending") return;
-    const bucket = guidelineBucket(env);
-    const pageTexts = await readPageTexts(bucket, guideline.pageTextsR2Key);
-    return extractGuideline(db, guidelineDto(guideline), pageTexts, async (pages) => model(async () => {
-      const file = await bucket.get(guideline.r2Key);
-      if (!file?.body || !file.size) throw new ApiFailure("NOT_FOUND");
-      return { body: file.body, sizeBytes: file.size, mimeType: "application/pdf" };
-    }, pages));
-  });
+async function installGuidelineDrafts(tx: Pick<Db, "insert" | "update">, guideline: Guideline, drafts: readonly ModelDraft[]) {
+  await insertGuidelineDrafts(tx, guideline, drafts);
+  await tx.update(schema.guideline).set({ ingestionStatus: drafts.length ? "in_review" : "failed" })
+    .where(eq(schema.guideline.id, guideline.id));
 }

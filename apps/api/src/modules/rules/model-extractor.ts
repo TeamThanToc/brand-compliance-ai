@@ -12,7 +12,7 @@ const candidateSchema = RuleClassificationSchema.partial().extend({
 });
 const outputSchema = z.object({ rules: z.array(candidateSchema).max(100) });
 
-const PAGE_RANGE = 5;
+export const GUIDELINE_PAGE_RANGE = 5;
 const SYSTEM = [
   "Extract candidate brand or regulation rules from the attached PDF.",
   "Read only the requested physical pages. Page 1 is the first page of the PDF.",
@@ -40,25 +40,41 @@ interface ModelExtractionDeps {
   generate(input: GenerateInput): Promise<{ json: unknown }>;
 }
 
+export function readStoredDrafts(value: unknown): ModelDraft[] {
+  return outputSchema.parse(value).rules.map((rule, index) => ({
+    ...rule, code: rule.code || "PAGE-" + rule.page + "-RULE-" + (index + 1),
+    howToCheck: rule.howToCheck ?? "", testCase: rule.testCase ?? "",
+  }));
+}
+
+export async function extractGuidelineRange(
+  generate: ModelExtractionDeps["generate"], uri: string, start: number, end: number,
+) {
+  const { $schema: _ignored, ...responseSchema } = z.toJSONSchema(outputSchema, { io: "input", target: "draft-7" });
+  const result = await generate({
+    system: SYSTEM,
+    parts: [
+      { kind: "text", text: "Extract from physical pages " + start + " to " + end + " inclusive." },
+      { kind: "file", uri, mimeType: "application/pdf" },
+    ],
+    responseSchema,
+  });
+  const drafts = readStoredDrafts(result.json);
+  if (drafts.some((rule) => rule.page < start || rule.page > end)) {
+    throw new Error("The extracted rule is outside the requested page range");
+  }
+  return drafts;
+}
+
 export function createGuidelineModelExtractor(deps: ModelExtractionDeps) {
   return async (openPdf: () => Promise<GuidelinePdf>, pageTexts: readonly string[]): Promise<ModelDraft[]> => {
     const source = await deps.uploadFile(await openPdf());
-    const responseSchema = z.toJSONSchema(outputSchema, { io: "input" });
     const candidates = new Map<string, ModelDraft>();
-    for (let start = 1; start <= pageTexts.length; start += PAGE_RANGE) {
-      const end = Math.min(pageTexts.length, start + PAGE_RANGE - 1);
-      const result = await deps.generate({
-        system: SYSTEM,
-        parts: [
-          { kind: "text", text: "Extract from physical pages " + start + " to " + end + " inclusive." },
-          { kind: "file", uri: source.uri, mimeType: "application/pdf" },
-        ],
-        responseSchema,
-      });
-      for (const [index, rule] of outputSchema.parse(result.json).rules.entries()) {
-        if (rule.page < start || rule.page > end) throw new Error("The extracted rule is outside the requested page range");
-        const code = rule.code || "PAGE-" + rule.page + "-RULE-" + (index + 1);
-        if (!candidates.has(code)) candidates.set(code, { ...rule, code, howToCheck: rule.howToCheck ?? "", testCase: rule.testCase ?? "" });
+    for (let start = 1; start <= pageTexts.length; start += GUIDELINE_PAGE_RANGE) {
+      const end = Math.min(pageTexts.length, start + GUIDELINE_PAGE_RANGE - 1);
+      const rules = await extractGuidelineRange(deps.generate, source.uri, start, end);
+      for (const rule of rules) {
+        if (!candidates.has(rule.code)) candidates.set(rule.code, rule);
       }
     }
     return [...candidates.values()];
