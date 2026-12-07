@@ -1,0 +1,137 @@
+// Owner: Leader (Ownership.md). Tests of the API shell: health endpoints and the one error shape.
+import { Hono } from "hono";
+import { describe, expect, it, vi } from "vitest";
+import { createApp } from "../src/app.js";
+import { bindRoute } from "../src/bind.js";
+import type { AppDeps, AppEnv, Session } from "../src/env.js";
+import { defineRoutes, allow } from "@bcai/contracts";
+import { z } from "zod";
+
+const admin: Session = { userId: "u-admin", orgRole: "org_admin" };
+const member: Session = { userId: "u-member", orgRole: "member" };
+
+function setup(session: Session | null = null, extra: Hono<AppEnv>[] = []) {
+  const logs: Record<string, unknown>[] = [];
+  const deps: AppDeps = {
+    version: "test-1",
+    now: () => new Date("2026-12-07T10:00:00.000Z"),
+    resolveSession: vi.fn(async () => session),
+    probes: {
+      database: vi.fn(async () => undefined),
+      r2: vi.fn(async () => undefined),
+      llmProvider: vi.fn(async () => ({ provider: "gemini" })),
+    },
+    flags: { isEnabled: vi.fn(async (key: string) => key === "on.enabled") },
+    logSink: (line) => logs.push(line),
+    newRequestId: () => "req-00000001",
+  };
+  return { app: createApp(deps, extra), deps, logs };
+}
+
+const ERROR_KEYS = ["code", "message", "requestId"];
+
+describe("FR-OPS-01 health endpoints", () => {
+  it("AC-OPS-01.1 answers the health check without any database query", async () => {
+    const { app, deps } = setup();
+    const res = await app.request("/api/health");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, version: "test-1", time: "2026-12-07T10:00:00.000Z" });
+    expect(deps.probes.database).not.toHaveBeenCalled();
+    expect(deps.probes.r2).not.toHaveBeenCalled();
+    expect(deps.probes.llmProvider).not.toHaveBeenCalled();
+    expect(deps.resolveSession).not.toHaveBeenCalled();
+    expect(deps.flags.isEnabled).not.toHaveBeenCalled();
+  });
+
+  it("AC-OPS-01.2 refuses the deep check to a non-admin with FORBIDDEN", async () => {
+    for (const session of [member, null]) {
+      const { app, deps } = setup(session);
+      const res = await app.request("/api/health/deep");
+      expect(res.status).toBe(403);
+      expect((await res.json()).code).toBe("FORBIDDEN");
+      expect(deps.probes.database).not.toHaveBeenCalled();
+    }
+  });
+
+  it("AC-OPS-01.2 gives an org admin the deep check with every dependency", async () => {
+    const { app, deps } = setup(admin);
+    vi.mocked(deps.probes.r2).mockRejectedValueOnce(new Error("r2 down"));
+    const res = await app.request("/api/health/deep");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.checks.database.ok).toBe(true);
+    expect(body.checks.r2.ok).toBe(false);
+    expect(body.checks.llmProvider).toMatchObject({ ok: true, provider: "gemini" });
+  });
+});
+
+describe("FR-OPS-02 one error shape", () => {
+  const testRoutes = defineRoutes([
+    { operationId: "dbBoom", method: "GET", path: "/api/test/db", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },
+    { operationId: "llmBoom", method: "GET", path: "/api/test/llm", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },
+    {
+      operationId: "echo",
+      method: "POST",
+      path: "/api/test/echo/:id",
+      owner: "Leader",
+      fr: [],
+      access: allow.signedIn,
+      params: z.object({ id: z.string().uuid() }),
+      body: { kind: "json", schema: z.object({ n: z.number() }) },
+      success: { status: 200, schema: null },
+      errors: [],
+    },
+    { operationId: "flagged", method: "GET", path: "/api/test/flagged", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },
+  ]);
+  const boom = new Hono<AppEnv>();
+  bindRoute(boom, testRoutes[0], () => {
+    throw new Error('relation "secret_table" does not exist at SELECT * FROM secret_table');
+  });
+  bindRoute(boom, testRoutes[1], async () => {
+    throw Object.assign(new Error("Gemini 500: upstream stack trace ..."), { name: "ProviderError" });
+  });
+  bindRoute(boom, testRoutes[2], (c, { params, body }) => c.json({ id: params.id, n: body.n }));
+  bindRoute(boom, testRoutes[3], (c) => c.json({ ok: true }), { flag: "off.enabled" });
+
+  it("AC-OPS-02.1 answers a forced database error and a forced provider error with only code, message and requestId, and logs the request id", async () => {
+    for (const path of ["/api/test/db", "/api/test/llm"]) {
+      const { app, logs } = setup(null, [boom]);
+      const res = await app.request(path);
+      expect(res.status).toBe(500);
+      const body = await res.json();
+      expect(Object.keys(body).sort()).toEqual(ERROR_KEYS);
+      expect(body.code).toBe("INTERNAL");
+      expect(body.requestId).toBe("req-00000001");
+      const text = JSON.stringify(body) + JSON.stringify(logs);
+      expect(text).not.toMatch(/secret_table|Gemini 500|stack/);
+      expect(logs.some((l) => l.event === "unhandled_error" && l.requestId === "req-00000001")).toBe(true);
+      expect(res.headers.get("x-request-id")).toBe("req-00000001");
+    }
+  });
+
+  it("AC-OPS-02.1 uses the same shape for unknown paths, invalid input and flags that are off", async () => {
+    const { app } = setup(member, [boom]);
+    const cases: [string, RequestInit | undefined, number, string][] = [
+      ["/api/nothing-here", undefined, 404, "NOT_FOUND"],
+      ["/api/test/echo/not-a-uuid", { method: "POST", body: JSON.stringify({ n: 1 }) }, 400, "VALIDATION_FAILED"],
+      ["/api/test/echo/0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", { method: "POST", body: "{bad json" }, 400, "VALIDATION_FAILED"],
+      ["/api/test/flagged", undefined, 404, "NOT_FOUND"],
+    ];
+    for (const [path, init, status, code] of cases) {
+      const res = await app.request(path, init);
+      expect(res.status, path).toBe(status);
+      const body = await res.json();
+      expect(Object.keys(body).sort()).toEqual(ERROR_KEYS);
+      expect(body.code).toBe(code);
+    }
+    const ok = await app.request("/api/test/echo/0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", { method: "POST", body: JSON.stringify({ n: 2 }) });
+    expect(await ok.json()).toEqual({ id: "0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", n: 2 });
+  });
+
+  it("keeps a valid incoming x-request-id", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/nothing-here", { headers: { "x-request-id": "client-abc-123" } });
+    expect((await res.json()).requestId).toBe("client-abc-123");
+  });
+});
