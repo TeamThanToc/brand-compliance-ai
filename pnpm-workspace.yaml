@@ -12,6 +12,7 @@ overrides:
   "@esbuild-kit/core-utils>esbuild": 0.28.2
 allowBuilds:
   esbuild: true
+  workerd: false
 minimumReleaseAgeExclude:
   - '@fontsource/jetbrains-mono@5.3.1'
   - '@hookform/resolvers@7.0.12'

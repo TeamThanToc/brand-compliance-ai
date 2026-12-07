@@ -1,0 +1,73 @@
+// Owner: Leader (Ownership.md). One Worker serves the React app (static assets) and the Hono API on
+// one origin, consumes the queue and runs the hourly sweep (Architecture.md §2, DevOps-SRE.md §2).
+// Deploy: `pnpm --filter @bcai/api deploy` with DEPLOY_ENV=dev|production (deploy.yml).
+// Secrets are not here: GEMINI_API_KEY, RESEND_API_KEY, BETTER_AUTH_SECRET, SENTRY_DSN, DATABASE_URL
+// are set per environment with `wrangler secret put <NAME> --env <dev|production>` (Process.md §2).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bcai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Static assets are served without invoking the Worker, except /api/* (spike S1).
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Local `wrangler dev` (no --env): local R2 and queue simulation, Neon task branch from .dev.vars.
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bcai-local-files" }],
+  "queues": {
+    "producers": [{ "binding": "WORK", "queue": "bcai-local-work" }],
+    "consumers": [{ "queue": "bcai-local-work", "max_batch_size": 1, "max_retries": 3 }]
+  },
+  "triggers": { "crons": ["17 * * * *"] },
+  "vars": {
+    "LLM_PROVIDER": "gemini",
+    "LLM_MODEL": "gemini-2.5-flash",
+    "AI_DAILY_CAP": "150",
+    "AI_CONCURRENCY": "2",
+    "AI_TIMEOUT_S": "90",
+    "WATCHDOG_DELAY_S": "600"
+  },
+
+  "env": {
+    "dev": {
+      "name": "bcai-dev",
+      "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bcai-dev-files" }],
+      "queues": {
+        "producers": [{ "binding": "WORK", "queue": "bcai-dev-work" }],
+        "consumers": [{ "queue": "bcai-dev-work", "max_batch_size": 1, "max_retries": 3 }]
+      },
+      "triggers": { "crons": ["17 * * * *"] },
+      "vars": {
+        "LLM_PROVIDER": "gemini",
+        "LLM_MODEL": "gemini-2.5-flash",
+        "AI_DAILY_CAP": "150",
+        "AI_CONCURRENCY": "2",
+        "AI_TIMEOUT_S": "90",
+        "WATCHDOG_DELAY_S": "600"
+      }
+    },
+    "production": {
+      "name": "bcai-prod",
+      "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bcai-prod-files" }],
+      "queues": {
+        "producers": [{ "binding": "WORK", "queue": "bcai-prod-work" }],
+        "consumers": [{ "queue": "bcai-prod-work", "max_batch_size": 1, "max_retries": 3 }]
+      },
+      "triggers": { "crons": ["17 * * * *"] },
+      "vars": {
+        "LLM_PROVIDER": "gemini",
+        "LLM_MODEL": "gemini-2.5-flash",
+        "AI_DAILY_CAP": "150",
+        "AI_CONCURRENCY": "2",
+        "AI_TIMEOUT_S": "90",
+        "WATCHDOG_DELAY_S": "600"
+      }
+    }
+  }
+}
