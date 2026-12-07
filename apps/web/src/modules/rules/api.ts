@@ -1,0 +1,36 @@
+// Owner: M6 (Ownership.md). The rules slice of the data-access layer (UX-UI.md §6.6; FR-RULE-01 … 06).
+// Prototype: served by the in-browser fake server. When this module's vertical slice lands, replace
+// `mockClient` below with calls to the real routes (see src/data/http.ts); pages do not change.
+import type { DataAccessClient } from "@bcai/fixtures/data-access";
+import type { Guideline } from "@bcai/contracts";
+import { getFile, mockClient, putFile } from "../../data/mock";
+
+export type RulesApi = Pick<
+  DataAccessClient,
+  | "listGuidelines"
+  | "uploadGuideline"
+  | "listGuidelineRules"
+  | "updateRuleDraft"
+  | "approveRule"
+  | "retireRule"
+  | "listRulePacks"
+  | "publishRulePack"
+  | "revokeRulePack"
+>;
+
+export const rulesApi: RulesApi = mockClient;
+
+/**
+ * Keeps an uploaded guideline PDF so SCR-21 can show each rule beside its page. The data-access contract
+ * has no guideline file link yet; the fake server keeps the bytes in IndexedDB and falls back to the
+ * fictional samples (NF-BG, FSG-03) for the seeded guidelines.
+ */
+export const keepGuidelineFile = (sha256: string, file: Blob): Promise<void> => putFile(sha256, file);
+
+export async function guidelineFileUrl(g: Pick<Guideline, "sha256" | "code">): Promise<string | null> {
+  const blob = await getFile(g.sha256);
+  if (blob) return URL.createObjectURL(blob);
+  if (g.code.startsWith("NF-BG")) return "/samples/guideline-nf-bg.pdf";
+  if (g.code.startsWith("FSG")) return "/samples/guideline-fsg03.pdf";
+  return null;
+}

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./data-access": "./data-access.ts"
+    "./data-access": "./data-access.ts",
+    "./data/*": "./data/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
