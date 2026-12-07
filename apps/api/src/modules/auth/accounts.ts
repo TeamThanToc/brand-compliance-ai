@@ -1,7 +1,8 @@
+import { deliverAccessLink, type SendAccessLink } from "./access-mail.js";
 import { lockSignInEmail } from "./rate-limit.js";
-import { InvitationSchema, RoleSchema, SessionUserSchema, type Role } from "@bcai/contracts";
+import { InvitationSchema, RoleSchema, SessionUserSchema, UserSchema, type Role } from "@bcai/contracts";
 import { schema, type Db } from "@bcai/db";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { isUsableLink, newLinkToken, passwordProblem, tokenHash } from "../../../../../packages/domain/src/auth/one-time-links.js";
 import type { Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
@@ -28,12 +29,21 @@ export async function readSessionUser(db: AuthQuery, userId: string) {
   });
 }
 
+export async function listAdminUsers(db: AuthQuery) {
+  const users = await db.select({
+    id: schema.user.id, displayName: schema.user.displayName, email: schema.user.email,
+    orgRole: schema.user.orgRole, createdAt: schema.user.createdAt,
+  }).from(schema.user).orderBy(asc(schema.user.displayName), asc(schema.user.id));
+  return users.map((user) => UserSchema.parse({ ...user, createdAt: iso(user.createdAt) }));
+}
+
 function publicInvitation(invitation: Invitation, campaignName: string, token: string) {
   return InvitationSchema.parse({
     ...invitation,
     campaignName,
     tokenPreview: token.slice(0, 8),
     expiresAt: iso(invitation.expiresAt),
+    createdAt: iso(invitation.createdAt),
     acceptedAt: invitation.acceptedAt && iso(invitation.acceptedAt),
     revokedAt: invitation.revokedAt && iso(invitation.revokedAt),
   });
@@ -56,6 +66,7 @@ export async function createInvitation(
   input: { email: string; roles: Invitation["roles"] },
   origin: string,
   now: Date,
+  send?: SendAccessLink,
 ) {
   await allowInvite(db, actor, campaignId);
   const [campaign] = await db.select({ name: schema.campaign.name }).from(schema.campaign).where(eq(schema.campaign.id, campaignId));
@@ -68,11 +79,13 @@ export async function createInvitation(
     tokenHash: await tokenHash(token),
     expiresAt: new Date(now.getTime() + 7 * DAY_MS).toISOString(),
     createdBy: actor.userId,
-    // The copyable link is available while M5's email delivery is pending.
     emailStatus: "failed",
   }).returning();
   if (!invitation) throw new ApiFailure("INTERNAL");
-  return { invitation: publicInvitation(invitation, campaign.name, token), inviteUrl: new URL("/invite/" + token, origin).href };
+  const inviteUrl = new URL("/invite/" + token, origin).href;
+  const emailStatus = await deliverAccessLink({ kind: "invitation", id: invitation.id, to: invitation.email, url: inviteUrl }, send);
+  if (emailStatus === "sent") await db.update(schema.invitation).set({ emailStatus }).where(eq(schema.invitation.id, invitation.id));
+  return { invitation: publicInvitation({ ...invitation, emailStatus }, campaign.name, token), inviteUrl };
 }
 
 function requireInvitation(invitation: Invitation | undefined, now: Date): Invitation {
@@ -146,16 +159,20 @@ export async function acceptInvitation(
   });
 }
 
-export async function issueResetLink(db: Db, actor: Session, userId: string, origin: string, now: Date) {
+export async function issueResetLink(db: Db, actor: Session, userId: string, origin: string, now: Date, send?: SendAccessLink) {
   if (actor.orgRole !== "org_admin") throw new ApiFailure("FORBIDDEN");
-  const [user] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId));
+  const [user] = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.user).where(eq(schema.user.id, userId));
   if (!user) throw new ApiFailure("NOT_FOUND");
   const token = newLinkToken();
   const expiresAt = new Date(now.getTime() + DAY_MS).toISOString();
-  await db.insert(schema.passwordReset).values({
+  const [reset] = await db.insert(schema.passwordReset).values({
     userId, issuedBy: actor.userId, tokenHash: await tokenHash(token), expiresAt, emailStatus: "failed",
-  });
-  return { resetUrl: new URL("/reset-password/" + token, origin).href, expiresAt, emailStatus: "failed" as const };
+  }).returning({ id: schema.passwordReset.id });
+  if (!reset) throw new ApiFailure("INTERNAL");
+  const resetUrl = new URL("/reset-password/" + token, origin).href;
+  const emailStatus = await deliverAccessLink({ kind: "password_reset", id: reset.id, to: user.email, url: resetUrl }, send);
+  if (emailStatus === "sent") await db.update(schema.passwordReset).set({ emailStatus }).where(eq(schema.passwordReset.id, reset.id));
+  return { resetUrl, expiresAt, emailStatus };
 }
 
 function masked(email: string) {

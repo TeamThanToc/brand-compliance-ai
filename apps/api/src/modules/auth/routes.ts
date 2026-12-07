@@ -1,11 +1,12 @@
+import { accessOrigin, createAccessMailer } from "./access-mail.js";
 import { limitSignIn, type AuthTransaction } from "./rate-limit.js";
-import { authRoutes } from "@bcai/contracts";
+import { adminRoutes, authRoutes } from "@bcai/contracts";
 import { createDb, type Db } from "@bcai/db";
 import { Hono } from "hono";
 import { bindRoute } from "../../bind.js";
 import type { AppDeps, AppEnv, Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
-import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, readInvitation, readSessionUser, validateResetLink } from "./accounts.js";
+import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, listAdminUsers, readInvitation, readSessionUser, validateResetLink } from "./accounts.js";
 
 interface BetterAuthProvider {
   handle(request: Request, env: Bindings, tx?: AuthTransaction): Promise<Response>;
@@ -34,6 +35,7 @@ function signedIn(session: Session | null) {
 }
 
 const [signIn, signOut, me, invite, read, accept, validate, reset, issue] = authRoutes;
+const [listUsers] = adminRoutes;
 const flag = { flag: "auth.enabled" };
 
 export function createAuthRoutes(provider?: BetterAuthProvider) {
@@ -82,8 +84,13 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
     ? withDb(c.env, async (db) => c.json(await readSessionUser(db, session.userId)))
     : c.json(null), flag);
 
-  bindRoute(app, invite, (c, { session, params, body }) => withDb(c.env, async (db) =>
-    c.json(await createInvitation(db, signedIn(session), params.campaignId, body, c.req.url, c.get("deps").now()), 201)), flag);
+  bindRoute(app, invite, (c, { session, params, body }) => withDb(c.env, async (db) => {
+    const now = c.get("deps").now();
+    c.header("Cache-Control", "private, no-store");
+    return c.json(await createInvitation(
+      db, signedIn(session), params.campaignId, body, accessOrigin(c.env, c.req.url), now, createAccessMailer(db, c.env, now),
+    ), 201);
+  }), flag);
 
   bindRoute(app, read, (c, { params }) => withDb(c.env, async (db) =>
     c.json(await readInvitation(db, params.token, c.get("deps").now()))), flag);
@@ -106,8 +113,18 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
     });
   }, flag);
 
-  bindRoute(app, issue, (c, { params, session }) => withDb(c.env, async (db) =>
-    c.json(await issueResetLink(db, signedIn(session), params.userId, c.req.url, c.get("deps").now()), 201)), flag);
+  bindRoute(app, listUsers, (c) => withDb(c.env, async (db) => {
+    c.header("Cache-Control", "private, no-store");
+    return c.json(await listAdminUsers(db));
+  }), flag);
+
+  bindRoute(app, issue, (c, { params, session }) => withDb(c.env, async (db) => {
+    const now = c.get("deps").now();
+    c.header("Cache-Control", "private, no-store");
+    return c.json(await issueResetLink(
+      db, signedIn(session), params.userId, accessOrigin(c.env, c.req.url), now, createAccessMailer(db, c.env, now),
+    ), 201);
+  }), flag);
 
   return app;
 }
