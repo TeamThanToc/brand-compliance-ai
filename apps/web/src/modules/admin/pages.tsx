@@ -20,13 +20,14 @@ import { isOrgAdmin } from "../../lib/permissions";
 
 // ------------------------------------------------------------------ SCR-24
 
+const formatLatency = (seconds: number) => seconds > 0 ? seconds.toFixed(1) : "—";
 const dayCol = createColumnHelper<AiUsageDay>();
 const dayColumns = [
   dayCol.accessor("day", { header: "Day (UTC)", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
   dayCol.accessor("calls", { header: "Calls", cell: (c) => <span className="tabular">{c.getValue()}/{c.row.original.dailyCap}</span> }),
   dayCol.accessor("failures", { header: "Failures", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
-  dayCol.accessor("avgLatencySeconds", { header: "Avg s", cell: (c) => <span className="tabular">{c.getValue().toFixed(1)}</span> }),
-  dayCol.accessor("p95LatencySeconds", { header: "p95 s", cell: (c) => <span className="tabular">{c.getValue().toFixed(1)}</span> }),
+  dayCol.accessor("avgLatencySeconds", { header: "Avg s", cell: (c) => <span className="tabular">{formatLatency(c.getValue())}</span> }),
+  dayCol.accessor("p95LatencySeconds", { header: "p95 s", cell: (c) => <span className="tabular">{formatLatency(c.getValue())}</span> }),
   dayCol.accessor("inputTokens", { header: "Tokens in / out", cell: (c) => <span className="tabular">{c.getValue().toLocaleString("en")} / {c.row.original.outputTokens.toLocaleString("en")}</span> }),
   dayCol.accessor("modelId", { header: "Model", cell: (c) => <Mono>{c.row.original.provider} · {c.getValue()}</Mono> }),
 ];
@@ -79,8 +80,8 @@ export function AiUsagePage() {
       </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Failures today" value={String(t.failures)} />
-        <Stat label="Average scoring latency" value={`${t.avgLatencySeconds.toFixed(1)} s`} />
-        <Stat label="p95 scoring latency" value={`${t.p95LatencySeconds.toFixed(1)} s`} />
+        <Stat label="Average scoring latency" value={t.avgLatencySeconds > 0 ? formatLatency(t.avgLatencySeconds) + " s" : "—"} />
+        <Stat label="p95 scoring latency" value={t.p95LatencySeconds > 0 ? formatLatency(t.p95LatencySeconds) + " s" : "—"} />
         <Stat label="Tokens today" value={(t.inputTokens + t.outputTokens).toLocaleString("en")} sub={`${t.inputTokens.toLocaleString("en")} in · ${t.outputTokens.toLocaleString("en")} out`} />
       </div>
       {failures.length > 0 && (

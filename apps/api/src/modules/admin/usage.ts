@@ -26,7 +26,7 @@ function sevenDays(now: Date) {
 interface UsageBindings extends Bindings {
   LLM_PROVIDER?: string;
   LLM_MODEL?: string;
-  AI_DAILY_CAP?: string | number;
+  AI_DAILY_CAP?: string;
   AI_DAILY_CALL_CAP?: string | number;
 }
 
@@ -53,9 +53,6 @@ export async function readAiUsage(env: Bindings, now: Date, readTelemetry?: Read
     const summary = days.map((day): AiUsageDay => {
       const row = byDay.get(day);
       const metrics = metricsByDay.get(day);
-      if (!metrics && (row?.calls || row?.failures)) {
-        throw new ApiFailure("INTERNAL", "The scoring metrics for this day are still unavailable.");
-      }
       return {
         day, provider, dailyCap, modelId: metrics?.modelId ?? configuredModel,
         calls: row?.calls ?? 0,
