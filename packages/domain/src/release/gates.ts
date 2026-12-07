@@ -37,6 +37,13 @@ export function sgtDay(isoUtc: string): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+/** `2026-12-01T02:00:00Z` → `2026-12-01 10:00:00 SGT`, the timestamp format of the screens and the manifest. */
+export function sgtStamp(isoUtc: string): string {
+  const ms = new Date(isoUtc).getTime();
+  if (Number.isNaN(ms)) throw new RangeError(`Not a date: ${isoUtc}`);
+  return new Date(ms + 8 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19) + " SGT";
+}
+
 /** Plain-words reason of each gate (FR-REL-03). */
 export const GATE_MESSAGES = {
   1: () => "Version is not in Approved status.",
