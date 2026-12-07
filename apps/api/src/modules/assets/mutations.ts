@@ -74,7 +74,7 @@ async function notifySuperseded(
   // Write the in-app outbox entry in this transaction until M5's notify() adapter lands.
   await tx.insert(schema.notification).values(admins.map(({ userId }) => ({
     userId,
-    kind: "approval_superseded",
+    kind: "approval_superseded" as const,
     payload,
   })));
 }
@@ -90,6 +90,7 @@ export async function uploadVersion(
 ) {
   const upload = parseUploadHeaders(request);
   const keySuffix = await uploadKey(actor.userId, assetId, upload.idempotencyKey);
+  let uploadedKey: string | undefined;
   return db.transaction(async (tx) => {
     const { asset, campaign, roles } = await readAsset(tx, actor, assetId, { lock: true });
     if (!roles.includes("maker")) throw new ApiFailure("FORBIDDEN");
@@ -107,55 +108,63 @@ export async function uploadVersion(
     const versionId = uuidv7();
     const versionNo = asset.versionCounter + 1;
     const r2Key = ["assets", campaign.id, assetId, versionId, keySuffix].join("/");
+    uploadedKey = r2Key;
     await writeUpload(bucket, r2Key, request, upload);
 
-    try {
-      const [version] = await tx.insert(schema.assetVersion).values({
-        id: versionId,
-        assetId,
-        versionNo,
-        status: "draft",
-        r2Key,
-        sha256: upload.sha256,
-        originalName: upload.fileName,
-        mime: upload.mime,
-        sizeBytes: upload.sizeBytes,
-        pageCount: upload.pageCount,
-        preparedBy: actor.userId,
-        market: campaign.market,
-        channel: previous?.channel ?? null,
-        intent: previous?.intent ?? null,
-        caption: previous?.caption ?? null,
-        landingUrl: previous?.landingUrl ?? null,
-        createdAt: now.toISOString(),
-        statusChangedAt: now.toISOString(),
-      }).returning();
-      if (!version) throw new ApiFailure("INTERNAL");
-      await tx.update(schema.asset).set({ versionCounter: versionNo }).where(eq(schema.asset.id, assetId));
-      const audit = { user: actor, roles, requestId, campaignId: campaign.id, assetId, versionId };
-      await recordAssetEvent(tx, audit, "VERSION_UPLOADED", {
-        fileSha256: version.sha256,
-        detail: { fileName: version.originalName, sizeBytes: version.sizeBytes, pageCount: version.pageCount },
+    const [version] = await tx.insert(schema.assetVersion).values({
+      id: versionId,
+      assetId,
+      versionNo,
+      status: "draft",
+      r2Key,
+      sha256: upload.sha256,
+      originalName: upload.fileName,
+      mime: upload.mime,
+      sizeBytes: upload.sizeBytes,
+      pageCount: upload.pageCount,
+      preparedBy: actor.userId,
+      market: campaign.market,
+      channel: previous?.channel ?? null,
+      intent: previous?.intent ?? null,
+      caption: previous?.caption ?? null,
+      landingUrl: previous?.landingUrl ?? null,
+      createdAt: now.toISOString(),
+      statusChangedAt: now.toISOString(),
+    }).returning();
+    if (!version) throw new ApiFailure("INTERNAL");
+    await tx.update(schema.asset).set({ versionCounter: versionNo }).where(eq(schema.asset.id, assetId));
+    const audit = { user: actor, roles, requestId, campaignId: campaign.id, assetId, versionId };
+    await recordAssetEvent(tx, audit, "VERSION_UPLOADED", {
+      fileSha256: version.sha256,
+      detail: { fileName: version.originalName, sizeBytes: version.sizeBytes, pageCount: version.pageCount },
+    });
+    if (previous?.status === "approved") {
+      await recordAssetEvent(tx, { ...audit, versionId: previous.id }, "APPROVAL_SUPERSEDED", {
+        detail: { supersededBy: versionId },
       });
-      if (previous?.status === "approved") {
-        await recordAssetEvent(tx, { ...audit, versionId: previous.id }, "APPROVAL_SUPERSEDED", {
-          detail: { supersededBy: versionId },
-        });
-        await notifySuperseded(tx, actor, {
-          campaignId: campaign.id,
-          assetId,
-          versionId: previous.id,
-          displayId: asset.displayId,
-          previous: previous.versionNo,
-          current: versionNo,
-        });
-      }
-      return publicVersion(version, asset);
-    } catch (error) {
-      await bucket.delete(r2Key).catch(() => undefined);
-      if (violatesInFlightIndex(error)) throw new ApiFailure("VERSION_IN_FLIGHT");
-      throw error;
+      await notifySuperseded(tx, actor, {
+        campaignId: campaign.id,
+        assetId,
+        versionId: previous.id,
+        displayId: asset.displayId,
+        previous: previous.versionNo,
+        current: versionNo,
+      });
     }
+    return publicVersion(version, asset);
+  }).catch(async (error) => {
+    const key = uploadedKey;
+    if (key) {
+      await db.transaction(async (tx) => {
+        // Wait for the upload transaction to release its lock before deciding whether its object is referenced.
+        await tx.select({ id: schema.asset.id }).from(schema.asset).where(eq(schema.asset.id, assetId)).for("update");
+        const [reference] = await tx.select({ id: schema.assetVersion.id }).from(schema.assetVersion)
+          .where(and(eq(schema.assetVersion.assetId, assetId), eq(schema.assetVersion.r2Key, key))).limit(1);
+        if (!reference) await bucket.delete(key);
+      }).catch(() => undefined);
+    }
+    if (violatesInFlightIndex(error)) throw new ApiFailure("VERSION_IN_FLIGHT");
+    throw error;
   });
 }
 
