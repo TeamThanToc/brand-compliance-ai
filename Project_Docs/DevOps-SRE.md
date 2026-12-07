@@ -1,11 +1,13 @@
 # DevOps and SRE — Brand Compliance AI
 
-**Status:** v0.3 (Stage 5, 2026-12-07) · **Decisions:** Wrangler config + GitHub Actions (ADR-020), Sentry Developer + Cloudflare logs (ADR-021), background timing that lets the database sleep (ADR-035)
+**Status:** v0.4 (Stage 5, 2026-12-07) · **Decisions:** Wrangler config + GitHub Actions (ADR-020), Sentry Developer + Cloudflare logs (ADR-021), background timing that lets the database sleep (ADR-035)
 Related: `Architecture.md`, `QA-Testing.md`, `Cybersecurity.md`. Process details (gatekeeper, ownership) are fixed at Stage 5 in `Process.md`.
 
 **What changed in v0.2:** the health check no longer touches the database and the sweep runs hourly, because any query wakes Neon for at least 5 minutes and a 5-minute timer would use about 180 CU-hours a month against 100 included; CI reuses one Neon branch; watchdog replaces the 5-minute sweeper in the runbook; sign-in spike S8.
 
 **What changed in v0.3:** the gatekeeper is a GitHub Actions workflow on a self-hosted runner (ADR-055); runbook for a gatekeeper machine that is off.
+
+**What changed in v0.4:** the gatekeeper runs on GitHub-hosted runners (ADR-062), because no member's machine met the self-hosted requirements; runbook for when the included minutes run out.
 
 ---
 
@@ -29,7 +31,7 @@ Separate Neon projects keep the free-tier budgets apart (10 branches and 100 CU-
 ## 3. Delivery pipeline
 
 ```
-member PR ──► gatekeeper (self-hosted runner): rebase → lint → typecheck → unit → property
+member PR ──► gatekeeper (GitHub-hosted):      rebase → lint → typecheck → unit → property
                          → worker integration → DB tests → contract (oasdiff)
                          → migration lint (Squawk) → E2E (main flows)
                          → Gitleaks · Semgrep · OSV-Scanner
@@ -37,7 +39,7 @@ member PR ──► gatekeeper (self-hosted runner): rebase → lint → typeche
                          ──► smoke test ──► manual promote ──► deploy to prod (flags off by default)
 ```
 
-- **Heavy checks run on the gatekeeper's self-hosted runner** (ADR-055): a member's machine with ≥ 4 cores, ≥ 16 GB RAM, NVMe SSD, Linux or WSL2, on during work sessions. Self-hosted minutes are free, so the included Actions budget (12 USD a month, about 2,000 Linux minutes on private repos) goes to deploys and to the fallback below. One queue loop handles `ready` PRs oldest first; a concurrency group keeps one loop at a time.
+- **Heavy checks run on GitHub-hosted runners** (ADR-055, ADR-062): `ubuntu-latest`, 2 CPU and 8 GB RAM for a private repository; each run installs Node, pnpm and the pinned check tools. The included Actions budget (12 USD a month, about 2,000 Linux minutes on private repos) pays for the gatekeeper and the deploys; at about 15–20 minutes per pull request it holds about 100–130 pull requests a month. The spending limit stays at 0 USD. One queue loop handles `ready` PRs oldest first; a concurrency group keeps one loop at a time.
 - **CI database:** one reusable `ci` branch in the Neon dev project, reset from its parent before each run, so CI never adds to the 10-branch limit.
 - **Deploy** with `wrangler deploy` from Actions using a scoped Cloudflare API token stored as a GitHub secret.
 - **Promote to prod** is a manual step by the leader or gatekeeper after the dev smoke test passes.
@@ -119,9 +121,9 @@ No error-budget policy is needed; breaching a target triggers a fix before the n
 2. If a migration is involved, it is backward compatible; do not restore the database.
 3. Record the cause in `PO-PM_ADR.md` if a rule changes.
 
-**Gatekeeper machine down**
-1. The leader registers their own machine as a runner with the same label and starts it; same workflow, same checks.
-2. If no machine is available, set the repository variable `GATEKEEPER_RUNNER` to `ubuntu-latest`; the same workflow runs on GitHub-hosted runners and uses the included minutes. Set it back when the gatekeeper machine returns.
+**Actions minutes used up**
+1. Check the usage in the organization's Settings → Billing; deploys stop too, so `main` waits for the next month.
+2. If work cannot wait, a member registers their machine as a self-hosted runner (tools of `Process.md` §8.1 installed once) and the leader sets the repository variable `GATEKEEPER_RUNNER` to its label; same workflow, same checks, free minutes. Empty the variable when the month resets.
 
 ## 9. Backups and recovery
 
@@ -133,6 +135,6 @@ No error-budget policy is needed; breaching a target triggers a fix before the n
 
 - Email sender: **Resend** free plan (ADR-042; spike S6 passed per KEM). Cloudflare Email Sending was ruled out (needs our own domain on Free). Invitation links are also shown in the app, so a refused email never blocks a user. Sign-in: invitation and password (ADR-037); watch for CPU-limit errors on sign-in during rehearsal.
 - Spike Worker `bcai-spikes` and its bucket and queue must be deleted after the spikes (`spikes/README.md`).
-- Gatekeeper: self-hosted runner on a member's machine (ADR-055); which machine is chosen when the slots are filled.
+- Gatekeeper: GitHub-hosted runners (ADR-062); watch the monthly minutes, and move to a self-hosted runner if a member's machine with ≥ 16 GB RAM becomes available.
 - Custom domain: not planned (no cost); everything runs on `workers.dev`.
 - Whether to add a status page (can be a simple `/status` route reading counters).

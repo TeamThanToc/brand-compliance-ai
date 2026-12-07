@@ -1,4 +1,4 @@
-# Owner: Leader (Ownership.md). The gatekeeper (ADR-055, Process.md §8).
+# Owner: Leader (Ownership.md). The gatekeeper (ADR-055, ADR-062, Process.md §8).
 # Starts when a pull request gets the label `ready`, or by hand. One loop at a time takes every
 # open pull request labelled `ready`, oldest first: rules → rebase → checks → squash-merge or return.
 #
@@ -7,7 +7,7 @@
 #            CI_DATABASE_URL    Neon dev project, `ci` branch
 #   vars     LEADER_LOGINS      comma-separated GitHub logins whose approval unlocks protected files
 #            GATEKEEPER_LOG_ISSUE  issue number of the merge log
-#            GATEKEEPER_RUNNER  runner label; empty = `gatekeeper` (self-hosted), `ubuntu-latest` = fallback (§8.6)
+#            GATEKEEPER_RUNNER  runner label; empty = `ubuntu-latest` (GitHub-hosted, ADR-062), a self-hosted label = §8.6
 name: gatekeeper
 
 on:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   queue:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready'
-    runs-on: ${{ vars.GATEKEEPER_RUNNER || 'gatekeeper' }}
+    runs-on: ${{ vars.GATEKEEPER_RUNNER || 'ubuntu-latest' }}
     # Job-level, so runs started by other labels (skipped above) never take the slot.
     concurrency:
       group: gatekeeper
@@ -42,8 +42,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # On the self-hosted machine everything below is installed once (Process.md §8.1).
-      # On a GitHub-hosted runner (fallback) it is installed for each run.
+      # On a GitHub-hosted runner (default, ADR-062) everything below is installed for each run.
+      # A self-hosted runner (Process.md §8.6) has it installed once.
       - name: Set up pnpm (GitHub-hosted only)
         if: runner.environment == 'github-hosted'
         uses: pnpm/action-setup@v6

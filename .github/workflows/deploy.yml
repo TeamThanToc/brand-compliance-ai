@@ -1,6 +1,6 @@
 # Owner: Leader (Ownership.md). Deploy (DevOps-SRE.md §3): every merge to `main` goes to dev;
 # production is a manual promote by the leader after the dev smoke test passes. Flags stay off by default.
-# Runs on GitHub-hosted runners only; the self-hosted gatekeeper never sees these secrets (Process.md §2).
+# Runs on GitHub-hosted runners only; the gatekeeper job never sees these secrets (Process.md §2).
 #
 # Repository settings:
 #   secrets  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEV_DATABASE_URL_MIGRATOR, PROD_DATABASE_URL_MIGRATOR
