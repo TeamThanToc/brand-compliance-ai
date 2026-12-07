@@ -10,7 +10,7 @@ import { QueryError } from "../../app/errors";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
 import { BandBadge, Pill, VersionStatusBadge } from "../../components/badges";
 import { Card, LinkButton, LoadingBlock, Notice, PageHeader, cx } from "../../components/ui";
-import { api } from "../../data/client";
+import { loadComparison } from "./comparison";
 import { useVersionFile } from "../../data/files";
 import { CHECK_LABEL, CHECK_NO, INTENT_LABEL, NOTICES } from "../../lib/copy";
 import { useWideScreen } from "../../lib/useMediaQuery";
@@ -78,7 +78,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function ComparePage() {
   const { versionId = "" } = useParams();
   const wide = useWideScreen();
-  const q = useQuery({ queryKey: ["assets", "compare", versionId], queryFn: () => api.getVersionComparison(versionId) });
+  const q = useQuery({ queryKey: ["assets", "compare", versionId], queryFn: () => loadComparison(versionId) });
   const prevFile = useVersionFile(q.data?.previous.version.id);
   const curFile = useVersionFile(q.data?.current.version.id);
   const [sync, setSync] = useState(true);
