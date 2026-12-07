@@ -1,15 +1,21 @@
-import { limitSignIn } from "./rate-limit.js";
+import { limitSignIn, type AuthTransaction } from "./rate-limit.js";
 import { authRoutes } from "@bcai/contracts";
 import { createDb, type Db } from "@bcai/db";
 import { Hono } from "hono";
 import { bindRoute } from "../../bind.js";
-import type { AppEnv, Bindings, Session } from "../../env.js";
+import type { AppDeps, AppEnv, Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, readInvitation, readSessionUser, validateResetLink } from "./accounts.js";
 
 interface BetterAuthProvider {
-  handle(request: Request, env: Bindings): Promise<Response>;
+  handle(request: Request, env: Bindings, tx?: AuthTransaction): Promise<Response>;
   hashPassword(password: string): Promise<string>;
+}
+
+function requireAuthProvider(deps: AppDeps & { authProvider?: BetterAuthProvider }, supplied?: BetterAuthProvider) {
+  const provider = supplied ?? deps.authProvider;
+  if (!provider) throw new ApiFailure("INTERNAL");
+  return provider;
 }
 
 async function withDb<T>(env: Bindings, run: (db: Db) => Promise<T>) {
@@ -52,8 +58,8 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
       if (!(await deps.flags.isEnabled("auth.enabled", c.env))) throw new ApiFailure("NOT_FOUND");
       if (route === signOut) {
         signedIn(c.get("session"));
-        if (!provider) throw new ApiFailure("INTERNAL");
-        const response = await provider.handle(c.req.raw, c.env);
+        const auth = requireAuthProvider(deps, provider);
+        const response = await auth.handle(c.req.raw, c.env);
         if (!response.ok) throw new ApiFailure("INTERNAL");
         return response;
       }
@@ -62,8 +68,8 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
       const raw = await request.clone().json().catch(() => null);
       const parsed = signIn.body.schema.safeParse(raw);
       if (!parsed.success) throw new ApiFailure("VALIDATION_FAILED");
-      if (!provider) throw new ApiFailure("INTERNAL");
-      const response = await withDb(c.env, (db) => limitSignIn(db, parsed.data.email, deps.now(), () => provider.handle(request, c.env)));
+      const auth = requireAuthProvider(deps, provider);
+      const response = await withDb(c.env, (db) => limitSignIn(db, parsed.data.email, deps.now(), (tx) => auth.handle(request, c.env, tx)));
       if (response.ok) return response;
       void response.body?.cancel().catch(() => undefined);
       if (response.status === 429) throw new ApiFailure("RATE_LIMITED");
@@ -83,9 +89,9 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
     c.json(await readInvitation(db, params.token, c.get("deps").now()))), flag);
 
   bindRoute(app, accept, (c, { params, body }) => {
-    if (!provider) throw new ApiFailure("INTERNAL");
+    const auth = requireAuthProvider(c.get("deps"), provider);
     return withDb(c.env, async (db) => c.json(await acceptInvitation(
-      db, params.token, body, c.get("deps").now(), c.get("requestId"), provider.hashPassword.bind(provider),
+      db, params.token, body, c.get("deps").now(), c.get("requestId"), auth.hashPassword.bind(auth),
     )));
   }, flag);
 
@@ -93,9 +99,9 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
     c.json(await validateResetLink(db, params.token, c.get("deps").now()))), flag);
 
   bindRoute(app, reset, (c, { params, body }) => {
-    if (!provider) throw new ApiFailure("INTERNAL");
+    const auth = requireAuthProvider(c.get("deps"), provider);
     return withDb(c.env, async (db) => {
-      await applyPasswordReset(db, params.token, body.password, c.get("deps").now(), provider.hashPassword.bind(provider));
+      await applyPasswordReset(db, params.token, body.password, c.get("deps").now(), auth.hashPassword.bind(auth));
       return c.body(null, 204);
     });
   }, flag);

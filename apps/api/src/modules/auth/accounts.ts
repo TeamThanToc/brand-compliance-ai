@@ -1,3 +1,4 @@
+import { lockSignInEmail } from "./rate-limit.js";
 import { InvitationSchema, RoleSchema, SessionUserSchema, type Role } from "@bcai/contracts";
 import { schema, type Db } from "@bcai/db";
 import { and, eq, sql } from "drizzle-orm";
@@ -179,8 +180,9 @@ export async function applyPasswordReset(db: Db, token: string, password: string
     if (!reset || !isUsableLink(reset.expiresAt, reset.usedAt, null, now)) {
       throw new ApiFailure("NOT_FOUND", "This reset link is invalid or has expired.");
     }
-    const [user] = await tx.select().from(schema.user).where(eq(schema.user.id, reset.userId)).for("update");
+    const [user] = await tx.select().from(schema.user).where(eq(schema.user.id, reset.userId));
     if (!user) throw new ApiFailure("NOT_FOUND");
+    await lockSignInEmail(tx, user.email);
     enforcePassword(password, user.email);
     const timestamp = now.toISOString();
     const passwordHash = await hashPassword(password);
