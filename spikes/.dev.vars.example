@@ -1,0 +1,7 @@
+# Copy to .dev.vars for `wrangler dev`. For the deployed Worker use `npx wrangler secret put NAME` instead.
+# Never commit real values.
+SPIKE_TOKEN=change-me-to-a-random-string
+GEMINI_API_KEY=
+DATABASE_URL=
+BREVO_API_KEY=
+BREVO_SENDER=

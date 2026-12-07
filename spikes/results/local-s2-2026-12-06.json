@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-06T17:31:24.978Z",
+  "target": "local",
+  "base": "http://localhost:8787",
+  "file": "C:\\Users\\Lenovo\\Downloads\\Project 1\\File checks\\artwork checks\\Campaign artwork.pdf",
+  "count": 1,
+  "rows": [
+    {
+      "id": "mxc492vd-1",
+      "scored": false,
+      "error": "Error: GEMINI_API_KEY not set",
+      "watchdogAfterS": 120
+    }
+  ],
+  "retry": {
+    "firstAttemptAt": 1796578164274,
+    "secondAttemptAt": 1796578194304,
+    "retryGapSeconds": 30,
+    "attempts": 2
+  },
+  "sample": null,
+  "verdict": "LOCAL-BROKEN (CPU limit not enforced locally)"
+}

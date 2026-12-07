@@ -1,0 +1,85 @@
+# Owner: Leader (Ownership.md). The gatekeeper (ADR-055, Process.md §8).
+# Starts when a pull request gets the label `ready`, or by hand. One loop at a time takes every
+# open pull request labelled `ready`, oldest first: rules → rebase → checks → squash-merge or return.
+#
+# Repository settings (Process.md §2):
+#   secrets  GATEKEEPER_TOKEN   fine-grained token of the gatekeeper account (contents, pull requests, issues: write)
+#            CI_DATABASE_URL    Neon dev project, `ci` branch
+#   vars     LEADER_LOGINS      comma-separated GitHub logins whose approval unlocks protected files
+#            GATEKEEPER_LOG_ISSUE  issue number of the merge log
+#            GATEKEEPER_RUNNER  runner label; empty = `gatekeeper` (self-hosted), `ubuntu-latest` = fallback (§8.6)
+name: gatekeeper
+
+on:
+  # The workflow file and the gatekeeper script always come from `main`, never from the pull request.
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  queue:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready'
+    runs-on: ${{ vars.GATEKEEPER_RUNNER || 'gatekeeper' }}
+    # Job-level, so runs started by other labels (skipped above) never take the slot.
+    concurrency:
+      group: gatekeeper
+      cancel-in-progress: false
+    timeout-minutes: 240
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      OSV_SCANNER_VERSION: 2.7.1
+      OASDIFF_VERSION: 1.42.0
+      SQUAWK_VERSION: 2.74.0
+      SEMGREP_VERSION: 1.188.0
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      # On the self-hosted machine everything below is installed once (Process.md §8.1).
+      # On a GitHub-hosted runner (fallback) it is installed for each run.
+      - name: Set up pnpm (GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node (GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install the check tools (GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
+        run: |
+          set -euo pipefail
+          bin="$HOME/.local/bin"; mkdir -p "$bin"; echo "$bin" >> "$GITHUB_PATH"
+          gh_dl() { curl -fsSL "https://github.com/$1/releases/download/$2" -o "$3"; }
+          gh_dl gitleaks/gitleaks "v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C "$bin" gitleaks
+          gh_dl google/osv-scanner "v$OSV_SCANNER_VERSION/osv-scanner_linux_amd64" "$bin/osv-scanner"
+          gh_dl oasdiff/oasdiff "v$OASDIFF_VERSION/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz" /tmp/oasdiff.tgz
+          tar -xzf /tmp/oasdiff.tgz -C "$bin" oasdiff
+          gh_dl sbdchd/squawk "v$SQUAWK_VERSION/squawk-linux-x64" "$bin/squawk"
+          chmod +x "$bin/osv-scanner" "$bin/squawk"
+          pipx install "semgrep==$SEMGREP_VERSION"
+
+      - name: Git identity for the rebase
+        run: |
+          git config user.name "Gatekeeper"
+          git config user.email "gatekeeper@example.com"
+
+      - name: Run the queue
+        run: node scripts/gatekeeper/run.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GATEKEEPER_TOKEN }}
+          CI_DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
+          LEADER_LOGINS: ${{ vars.LEADER_LOGINS }}
+          GATEKEEPER_LOG_ISSUE: ${{ vars.GATEKEEPER_LOG_ISSUE }}
+          GATEKEEPER_AGENT_CMD: ${{ vars.GATEKEEPER_AGENT_CMD }}

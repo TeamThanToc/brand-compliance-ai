@@ -1,0 +1,28 @@
+{
+  "today": {
+    "day": "2026-12-07",
+    "provider": "gemini",
+    "modelId": "gemini-2.5-flash",
+    "calls": 150,
+    "dailyCap": 150,
+    "inputTokens": 412500,
+    "outputTokens": 58400,
+    "failures": 3,
+    "failuresByCode": {
+      "quota_reached": 2,
+      "blocked": 1
+    },
+    "avgLatencySeconds": 38.4,
+    "p95LatencySeconds": 54.2
+  },
+  "quotaReached": true,
+  "last7Days": [
+    { "day": "2026-12-07", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 150, "dailyCap": 150, "inputTokens": 412500, "outputTokens": 58400, "failures": 3, "failuresByCode": { "quota_reached": 2, "blocked": 1 }, "avgLatencySeconds": 38.4, "p95LatencySeconds": 54.2 },
+    { "day": "2026-12-06", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 42, "dailyCap": 150, "inputTokens": 118000, "outputTokens": 16200, "failures": 0, "failuresByCode": {}, "avgLatencySeconds": 34.1, "p95LatencySeconds": 49.0 },
+    { "day": "2026-12-05", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 36, "dailyCap": 150, "inputTokens": 99400, "outputTokens": 13900, "failures": 1, "failuresByCode": { "rate_limited": 1 }, "avgLatencySeconds": 35.8, "p95LatencySeconds": 51.3 },
+    { "day": "2026-12-04", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 51, "dailyCap": 150, "inputTokens": 141000, "outputTokens": 19800, "failures": 0, "failuresByCode": {}, "avgLatencySeconds": 33.2, "p95LatencySeconds": 47.6 },
+    { "day": "2026-12-03", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 28, "dailyCap": 150, "inputTokens": 76200, "outputTokens": 10800, "failures": 1, "failuresByCode": { "timeout": 1 }, "avgLatencySeconds": 39.7, "p95LatencySeconds": 58.1 },
+    { "day": "2026-12-02", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 30, "dailyCap": 150, "inputTokens": 82100, "outputTokens": 11400, "failures": 0, "failuresByCode": {}, "avgLatencySeconds": 32.5, "p95LatencySeconds": 45.4 },
+    { "day": "2026-12-01", "provider": "gemini", "modelId": "gemini-2.5-flash", "calls": 24, "dailyCap": 150, "inputTokens": 65400, "outputTokens": 9100, "failures": 0, "failuresByCode": {}, "avgLatencySeconds": 31.9, "p95LatencySeconds": 44.8 }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mrk_paynow",
+    "campaignId": "cmp_q1",
+    "label": "PayNow Singapore",
+    "ownerName": "ABS Singapore",
+    "fileName": "paynow-mark.png",
+    "mime": "image/png",
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "channels": ["social", "web", "email", "print", "event"],
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2027-12-31T15:59:59Z",
+    "permissionRef": "ABS-PN-2026-04",
+    "addedBy": "usr_an",
+    "createdAt": "2026-11-10T03:30:00Z"
+  },
+  {
+    "id": "mrk_visa",
+    "campaignId": "cmp_q1",
+    "label": "Visa Partner Mark",
+    "ownerName": "Visa Inc.",
+    "fileName": "visa-partner.png",
+    "mime": "image/png",
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "channels": ["social", "web", "print", "event"],
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2027-06-30T15:59:59Z",
+    "permissionRef": "VISA-SG-P77",
+    "addedBy": "usr_an",
+    "createdAt": "2026-11-10T03:35:00Z"
+  },
+  {
+    "id": "mrk_sgfindex",
+    "campaignId": "cmp_q1",
+    "label": "SGFinDex Partner Badge",
+    "ownerName": "MAS / Smart Nation",
+    "fileName": "sgfindex-badge.jpg",
+    "mime": "image/jpeg",
+    "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "channels": ["web", "social"],
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2026-11-15T15:59:59Z",
+    "permissionRef": "SGFD-2026-01",
+    "addedBy": "usr_an",
+    "createdAt": "2026-11-10T03:40:00Z"
+  },
+  {
+    "id": "mrk_sff",
+    "campaignId": "cmp_q2",
+    "label": "Singapore FinTech Festival",
+    "ownerName": "Elevandi",
+    "fileName": "sff-sponsor.png",
+    "mime": "image/png",
+    "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "channels": ["print", "event"],
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2027-12-31T15:59:59Z",
+    "permissionRef": "SFF-2026-88",
+    "addedBy": "usr_an",
+    "createdAt": "2026-11-15T03:00:00Z"
+  }
+]

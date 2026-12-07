@@ -1,0 +1,8 @@
+#!/bin/sh
+# Owner: Leader (Ownership.md). Stops a commit that carries a secret (AGENTS.md rule 7, DevOps-SRE.md §4).
+# Installed by `pnpm install` (scripts/hooks/install.mjs). The gatekeeper scans again on every pull request.
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks git --pre-commit --staged --redact --no-banner
+fi
+echo "pre-commit: gitleaks is not installed, so staged files were not scanned for secrets (the gatekeeper still scans)." >&2
+exit 0

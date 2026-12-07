@@ -1,0 +1,16 @@
+# Owner: Leader (Ownership.md). Gitleaks: default rules, minus folders that are never committed.
+title = "Brand Compliance AI"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Installed, built and local-only folders"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.wrangler/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)test-results/''',
+  '''^pnpm-lock\.yaml$''',
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "clm_001", "displayId": "CLM-001", "versionId": "ver_as101_v3",
+    "text": "Zero FX markup up to S$2,000/month",
+    "sourceRef": "Nera Multi-Currency Fee Schedule v2.4 §3.1",
+    "sourceFileName": "nera-fee-schedule-v24.pdf",
+    "limits": "Up to S$2,000 equivalent per calendar month; 1.8% FX fee thereafter.",
+    "validUntil": "2027-01-31T15:59:59Z",
+    "location": "Page 1, main headline"
+  },
+  {
+    "id": "clm_002", "displayId": "CLM-002", "versionId": "ver_as102_v1",
+    "text": "0% interest, one rate all year",
+    "sourceRef": "Nera Card Terms Sheet 2026",
+    "sourceFileName": null,
+    "limits": "30-day intro only; 24% p.a. thereafter",
+    "validUntil": "2027-01-31T15:59:59Z",
+    "location": "Page 1, hero banner"
+  },
+  {
+    "id": "clm_003", "displayId": "CLM-003", "versionId": "ver_as103_v1",
+    "text": "Zero monthly account fee with S$500 salary credit",
+    "sourceRef": "Nera Everyday Saver Product Disclosure Sheet §2",
+    "sourceFileName": "everyday-saver-pds.pdf",
+    "limits": "Requires min S$500 monthly GIRO salary credit; S$5/month otherwise.",
+    "validUntil": "2027-03-31T15:59:59Z",
+    "location": "Page 1, centre box"
+  },
+  {
+    "id": "clm_004", "displayId": "CLM-004", "versionId": "ver_as102_v2",
+    "text": "0% p.a. for 30 days, then 24% p.a. EIR",
+    "sourceRef": "Nera Card Terms Sheet 2026 §4",
+    "sourceFileName": "card-terms-2026.pdf",
+    "limits": "Applies to new balance transfers approved before 31 Jan 2027.",
+    "validUntil": "2027-01-31T15:59:59Z",
+    "location": "Page 1, headline and footer"
+  },
+  {
+    "id": "clm_014", "displayId": "CLM-014", "versionId": "ver_as109_v2",
+    "text": "Zero FX fees on overseas card spend up to S$2,000/month",
+    "sourceRef": "Nera Multi-Currency Fee Schedule v2.4 §3.1",
+    "sourceFileName": "nera-fee-schedule-v24.pdf",
+    "limits": "First S$2,000 per calendar month.",
+    "validUntil": "2027-01-31T15:59:59Z",
+    "location": "Page 1, top panel"
+  }
+]

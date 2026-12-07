@@ -1,0 +1,67 @@
+# Owner: Leader (Ownership.md). Deploy (DevOps-SRE.md §3): every merge to `main` goes to dev;
+# production is a manual promote by the leader after the dev smoke test passes. Flags stay off by default.
+# Runs on GitHub-hosted runners only; the self-hosted gatekeeper never sees these secrets (Process.md §2).
+#
+# Repository settings:
+#   secrets  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEV_DATABASE_URL_MIGRATOR, PROD_DATABASE_URL_MIGRATOR
+#   vars     LEADER_LOGINS, DEV_APP_URL, PROD_APP_URL
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [dev, production]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Production only from `main` and only by the leader.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (inputs.target != 'production' ||
+       contains(format(',{0},', vars.LEADER_LOGINS), format(',{0},', github.actor)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-${{ inputs.target || 'dev' }}
+      cancel-in-progress: false
+    env:
+      DEPLOY_ENV: ${{ inputs.target || 'dev' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Expand-first migrations run before the new Worker (DevOps-SRE.md §3), with the migrator role.
+      - name: Migrate
+        run: pnpm --filter @bcai/db run --if-present migrate
+        env:
+          DATABASE_URL_MIGRATOR: ${{ env.DEPLOY_ENV == 'production' && secrets.PROD_DATABASE_URL_MIGRATOR || secrets.DEV_DATABASE_URL_MIGRATOR }}
+
+      - name: Deploy the Worker and the web app
+        run: pnpm --filter @bcai/api run --if-present deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke test
+        run: pnpm --filter @bcai/api run --if-present smoke
+        env:
+          APP_URL: ${{ env.DEPLOY_ENV == 'production' && vars.PROD_APP_URL || vars.DEV_APP_URL }}

@@ -1,0 +1,690 @@
+{
+  "at": "2026-12-06T17:27:13.615Z",
+  "target": "local",
+  "base": "http://localhost:8787",
+  "source": "NF-BG v1.0",
+  "method": "pdf.js getTextContent + template parser",
+  "pages": 73,
+  "rules": [
+    {
+      "code": "NF-LG-01",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Logo Nera Finance",
+      "page": 5,
+      "standard_text": "Lấy tệp logo gốc từ danh mục. Giữ hình dáng, màu và khoảng cách giữa biểu tượng chữ N với phần tên.",
+      "how_to_check": "So bản xuất với tệp gốc ở kích thước cuối. Dùng đúng cách viết Nera Finance trong văn bản và thông tin liên hệ.",
+      "test_case": "Logo lấy từ ảnh chụp màn hình bị mờ. Dùng tệp đã đăng ký và xuất lại trước khi gửi duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-02",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Chọn biến thể logo",
+      "page": 6,
+      "standard_text": "Dùng cụm dọc cho bìa và vùng vuông, cụm ngang cho dải thấp. Biểu tượng độc lập dùng cho favicon, avatar hoặc giao diện đã hiện tên.",
+      "how_to_check": "Kiểm người xem đọc được tên tại điểm chạm đầu tiên. Cụm ngang là bố cục đề xuất từ hai thành phần của tệp gốc.",
+      "test_case": "Bảng điều khiển đã ghi Nera Finance có thể dùng icon nhỏ. Quảng cáo mở rộng cần cụm có tên đầy đủ.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-03",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Khoảng trống bảo vệ",
+      "page": 7,
+      "standard_text": "Đo chiều cao H của biểu tượng. Chừa vùng X = H/4 quanh cả cụm. Khoảng hở tới chữ, ảnh, logo khác và đường cắt đều phải đạt X.",
+      "how_to_check": "Nếu H = 80 px, X = 20 px. Đo bốn cạnh trên bản hiển thị cuối và ghi lại cạnh nhỏ nhất.",
+      "test_case": "Khoảng hở 12 px khi H = 80 px cho kết quả FAIL. Thiếu 8 px.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-04",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Kích thước tối thiểu",
+      "page": 8,
+      "standard_text": "Cụm dọc từ 144 CSS px hoặc 32 mm. Cụm ngang từ 160 CSS px hoặc 36 mm. Icon từ 28 CSS px hoặc 8 mm. Favicon 16 CSS px và kiểm trực quan.",
+      "how_to_check": "Đo CSS px trên web. Gửi PNG 2× nếu cần độ nét, ví dụ 288 px tệp ảnh cho logo dọc hiển thị ở 144 CSS px. In proof tỷ lệ 1:1.",
+      "test_case": "File PNG rộng 288 px nhưng hiển thị ở 130 CSS px. Kết quả FAIL.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-05",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Logo trên các loại nền",
+      "page": 9,
+      "standard_text": "Dùng bản gốc trên Paper hoặc Mist. Trên nền Ink dùng bản đảo chữ trắng. Với ảnh nhiều chi tiết, đặt logo trên mảng đặc đủ vùng X.",
+      "how_to_check": "Xem preview ở kích thước thật. Với video, kiểm các khung có logo để phần chữ đọc được xuyên suốt.",
+      "test_case": "Logo chữ navy chìm trên Ink. Chọn bản đảo chữ trắng và xem lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-06",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Bản đảo và bản một màu",
+      "page": 10,
+      "standard_text": "Bản đảo giữ biểu tượng màu và đổi tên sang trắng. Bản đơn sắc dùng Ink trên nền sáng hoặc trắng trên nền tối. Kiểm proof trước khi in một mực.",
+      "how_to_check": "So khe trong biểu tượng và độ rõ của chữ nhỏ. Các bản đảo và đơn sắc trong cẩm nang là phương án demo.",
+      "test_case": "Gradient bị chuyển xám không đều trên máy in một mực. Dùng biến thể đơn sắc đã duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-07",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Canh vị trí và mép an toàn",
+      "page": 11,
+      "standard_text": "Canh trái theo cột nội dung hoặc canh giữa trên bìa. Lề C lấy giá trị lớn hơn giữa lề mẫu và X. Đo từ đường cắt đối với bản in.",
+      "how_to_check": "Xem cả vòng crop, tỷ lệ phân phối và vùng thành phẩm. Ghi điểm neo và khoảng hở nhỏ nhất.",
+      "test_case": "Bản có bleed nhưng logo sát đường cắt. Dời logo theo lề tính từ khổ sau cắt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-08",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Đồng thương hiệu và tài trợ",
+      "page": 12,
+      "standard_text": "Dùng vùng bảo vệ riêng cho mỗi dấu. Khoảng giữa hai dấu ít nhất bằng tổng khoảng bảo vệ. Đặt nhãn vai trò ngoài hai vùng này.",
+      "how_to_check": "Lưu tệp, quyền, kênh, thời hạn và mục đích. Đối chiếu nhãn với văn bản hợp tác.",
+      "test_case": "Banner ghi Đồng tổ chức nhưng hồ sơ ghi Đối tác nội dung. Giữ REVIEW đến khi vai trò được xác nhận.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-09",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Kiểm tra logo bên thứ ba",
+      "page": 13,
+      "standard_text": "Kiểm từng trang và khung liên quan. Xác định chủ dấu, mục đích, kênh và thời hạn quyền. Ghi riêng mức tin cậy AI và trạng thái quyền.",
+      "how_to_check": "Dấu đã xác minh có quyền có thể PASS. Dấu rõ đã xác minh thiếu quyền là FAIL. Dấu mờ hoặc chưa xác định là REVIEW.",
+      "test_case": "AI phát hiện một dấu trên áo nhưng ảnh quá mờ. Lưu crop và xác minh từ nguồn ảnh.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-10",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Sai lệch hình dáng logo",
+      "page": 14,
+      "standard_text": "Giữ tỷ lệ theo hai trục và giữ đầy đủ phần tên. Loại phiên bản bị kéo dãn, xoay hoặc cắt mất nét dù phần ảnh vẫn nhận ra được.",
+      "how_to_check": "So hộp bao với mẫu tương ứng và xem đầu mũi tên, khe giữa các nét, tên thương hiệu ở độ phóng đại 100%.",
+      "test_case": "Logo ngang bị kéo rộng để lấp ô. Khóa tỷ lệ rồi đặt lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-11",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Sai lệch màu và ngữ cảnh",
+      "page": 15,
+      "standard_text": "Dùng đúng màu tệp gốc và biến thể đã chọn. Loại bản tự đổi màu, đổ bóng hoặc giảm độ mờ. Dùng nền đặc nếu ảnh quá bận.",
+      "how_to_check": "So từng biến thể trên preview màn hình hoặc proof in. Kiểm phần tên và các cạnh của dấu.",
+      "test_case": "Logo đặt trên ảnh rồi hạ độ mờ để hòa nền. Chuyển sang mảng nền đặc và duyệt lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-12",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Nhãn và thông điệp chiến dịch",
+      "page": 16,
+      "standard_text": "Dùng nhãn chữ trên Mist hoặc Ink. Ghi rõ nội dung minh họa. Kiểm lại từ ngữ hoặc dấu hiệu tạo ngụ ý bảo đảm hay chứng nhận.",
+      "how_to_check": "Xem nhãn, logo và câu claim cùng lúc. Đối chiếu từ chỉ lợi ích với sổ claim của chiến dịch.",
+      "test_case": "Nhãn nói Được cơ quan quản lý phê duyệt, thiếu căn cứ. Chặn phát hành tới khi xử lý.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-13",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Danh mục tệp logo",
+      "page": 17,
+      "standard_text": "NF-STACK-LIGHT-v1 là cụm dọc màu gốc. NF-ROW-LIGHT-v1, NF-STACK-DARK-v1, NF-STACK-MONO-v1 và NF-ICON-v1 là mã mẫu demo.",
+      "how_to_check": "Khi đóng gói tệp rời, lưu đường dẫn, quyền dùng, biến thể, ngày hiệu lực và SHA-256. Giữ PNG nguồn làm chuẩn đối chiếu.",
+      "test_case": "Tên file trùng chuẩn nhưng hash lệch. Giữ REVIEW và xác minh nguồn.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-LG-14",
+      "chapter": "NHẬN DIỆN LOGO",
+      "title": "Checklist logo trước khi gửi",
+      "page": 18,
+      "standard_text": "So hình dáng, kích thước, vùng bảo vệ, nền và dấu đối tác. Mỗi điểm đạt cần đúng điều kiện của biến thể và kênh.",
+      "how_to_check": "Lưu mã logo, số đo H, khoảng hở, ảnh preview và quyền dấu ngoài. Mục không áp dụng ghi N/A kèm lý do.",
+      "test_case": "Đúng kích thước nhưng thiếu vùng trống. Báo rule NF-LG-03 và yêu cầu bản sửa.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-01",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Bảng màu thương hiệu",
+      "page": 19,
+      "standard_text": "Dùng Ink cho nội dung, Teal cho hành động trên nền sáng, Lime làm điểm nhấn, Mist cho nền phụ và Paper làm nền trắng.",
+      "how_to_check": "Đối chiếu mã sRGB của đối tượng thiết kế, tránh lấy một pixel rìa khử răng cưa. Duyệt proof màu cho bản in.",
+      "test_case": "Nút nền Lime có chữ trắng. Đổi chữ thành Ink và kiểm tương phản.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-02",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Chuyển sắc và sắc độ",
+      "page": 20,
+      "standard_text": "Dùng Growth Teal #008E83 ở dưới trái và Lime #A9E74A ở trên phải. Đặt chữ nhỏ, điều kiện và nút trên nền ổn định.",
+      "how_to_check": "Nếu nội dung nằm trên gradient, đo ở điểm tương phản yếu nhất. Dùng một mảng trang trí chính khi cần tiết chế.",
+      "test_case": "Đoạn điều kiện ảnh hưởng bởi nền chuyển sắc. Chuyển sang ô Paper và chữ Ink.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-03",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Tương phản trên màn hình",
+      "page": 21,
+      "standard_text": "Mục tiêu WCAG 2.2 AA cho nội dung số là 4,5:1 với chữ thường và 3:1 với chữ lớn. Chữ lớn từ 18 pt hoặc 14 pt đậm.",
+      "how_to_check": "Đo trực tiếp trên bản xuất khi có ảnh hoặc độ mờ. WCAG miễn yêu cầu này cho chữ thuộc logo. Nera vẫn kiểm độ đọc của logo.",
+      "test_case": "Điều kiện chữ nhỏ đạt 2,6:1. Kết quả FAIL theo mục tiêu demo.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-04",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Kiểu chữ và hệ phân cấp",
+      "page": 22,
+      "standard_text": "Dùng Bold cho tiêu đề, Semibold cho đề mục và CTA, Regular cho thân bài. Dùng viết hoa cho nhãn ngắn và giữ chính tả tên thương hiệu.",
+      "how_to_check": "Kiểm dấu tiếng Việt, ký hiệu tiền tệ, ngắt dòng và khoảng cách. Phần chữ trong logo lấy từ tệp nhận diện.",
+      "test_case": "Dấu tiếng Việt mất khi xuất PDF. Kiểm phông nhúng và lớp chữ có thể chọn.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-05",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Cỡ chữ theo điểm chạm",
+      "page": 23,
+      "standard_text": "Web dùng tiêu đề 32–40 px, thân bài 16–18 px, điều kiện tối thiểu 14 px. Bản A4 dùng tiêu đề 26–34 pt, thân bài 10–12 pt, điều kiện tối thiểu 10 pt.",
+      "how_to_check": "Kiểm ở kích thước ra mắt, cả preview social đã bị thu nhỏ. Giữ chiều cao dòng khoảng 1,4–1,55 cho văn bản.",
+      "test_case": "Brochure thu 80% làm chữ điều kiện 10 pt còn 8 pt. Xuất lại đúng tỷ lệ.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-06",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Ngôn ngữ và định dạng số",
+      "page": 24,
+      "standard_text": "Giữ đúng Nera Finance. Ví dụ EN-SG dùng S$1,250.50 và 19 Nov 2026. Ghi múi giờ nếu có giờ kết thúc.",
+      "how_to_check": "Đối chiếu định dạng số, kỳ hạn, dấu phần trăm và từ giới hạn giữa bản gốc và bản dịch.",
+      "test_case": "Nguồn ghi up to nhưng bản dịch thành mức cố định. Yêu cầu sửa ý nghĩa và xuất lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-07",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Lưới và nhịp khoảng cách",
+      "page": 25,
+      "standard_text": "Dùng nhịp 8 px. Desktop dùng lưới 12 cột, mobile dùng 4 cột với lề ngang tối thiểu 16 px cho mẫu demo.",
+      "how_to_check": "Giữ tiêu đề, điều kiện và CTA theo trục dễ theo dõi. Trên bản in dùng lề theo đường cắt và quy tắc X của logo.",
+      "test_case": "Điều kiện bị tách sang phía kia hình ở mobile. Đổi thành bố cục một cột.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-08",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Mô-típ đường đi lên",
+      "page": 26,
+      "standard_text": "Dùng tối đa hai dải cùng hướng, có thể cắt theo mép bố cục. Giữ mô-típ ngoài vùng bảo vệ của logo và điều kiện.",
+      "how_to_check": "Xem mô-típ gần số liệu để loại ngụ ý về dự báo, lợi suất hoặc bảo đảm.",
+      "test_case": "Dải chéo đặt sau số lợi suất trông như đồ thị tăng. Dời ra khỏi vùng số liệu.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-09",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Hình ảnh và quyền sử dụng",
+      "page": 27,
+      "standard_text": "Lưu chủ ảnh, quyền, thời hạn và ghi công nếu có. Dùng dữ liệu giả cho ảnh giao diện. Kiểm logo bên thứ ba và nguy cơ mạo danh trong ảnh AI.",
+      "how_to_check": "Giữ chủ thể trong vùng cắt an toàn. Thử crop và kiểm quyền mẫu ảnh. Làm rõ ngữ cảnh đối với nội dung dễ bị hiểu là kết quả thật.",
+      "test_case": "Ảnh tạo bằng AI làm người xem tưởng một người nổi tiếng đã chứng thực. Thay hình và kiểm lại ngữ cảnh.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-10",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Biểu tượng và trạng thái",
+      "page": 28,
+      "standard_text": "Giữ nét đều trong lưới 24 px của giao diện. Dùng ký hiệu và nhãn như Đạt, Cần rà soát, Có lỗi. Dành biểu tượng N cho danh tính thương hiệu.",
+      "how_to_check": "Kiểm phần hình cần thiết để hiểu hoặc thao tác theo mục tiêu tương phản phù hợp. Rà cả chế độ không phân biệt được màu.",
+      "test_case": "Hai chấm xanh và đỏ không có chữ. Thêm nhãn và hình phân biệt trạng thái.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-11",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Đồ thị và dữ liệu minh họa",
+      "page": 29,
+      "standard_text": "Dùng trục gốc bằng 0 cho đồ thị cột. Ghi kỳ đo và nguồn. Nhãn minh họa xuất hiện khi trình bày dữ liệu giả lập.",
+      "how_to_check": "Kiểm giá trị trên hình so với dữ liệu. Nếu đồ thị nói về lợi suất, áp dụng quy tắc về claim và rủi ro.",
+      "test_case": "Đồ thị cắt trục làm chênh lệch giả lớn hơn thực tế. Khôi phục thang đo và kiểm nguồn.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-VI-12",
+      "chapter": "HỆ THỐNG THỊ GIÁC",
+      "title": "Kiểm khả năng tiếp cận",
+      "page": 30,
+      "standard_text": "Kiểm tương phản, văn bản thay thế, phụ đề và điểm focus. Rà web tại bề rộng 320 CSS px theo phạm vi và ngoại lệ của WCAG 2.2.",
+      "how_to_check": "Thử trên thiết bị nhỏ và bàn phím. Lưu vùng mất nội dung, chữ tràn hoặc nút không thể kích hoạt.",
+      "test_case": "CTA và điều kiện khuất ở 320 CSS px. Sửa trước khi duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-01",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Bài đăng vuông",
+      "page": 31,
+      "standard_text": "Mẫu 1080 × 1080 px dùng lề 72 px. Canh logo, tiêu đề và nhãn theo một trục. Nếu có đề nghị, đặt điều kiện trọng yếu gần lợi ích.",
+      "how_to_check": "Xem ảnh hiển thị ở chiều rộng 360 px. Kiểm tên, điều kiện và crop của vị trí phân phối.",
+      "test_case": "Logo dọc hiển thị rộng 128 px. Tăng vùng đặt để đạt tối thiểu 144 CSS px.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-02",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Story và quảng cáo dọc",
+      "page": 32,
+      "standard_text": "Mẫu 1080 × 1920 px dự phòng 192 px ở đầu, 260 px cuối và 64 px hai bên. Dùng preview kênh để điều chỉnh vùng tránh.",
+      "how_to_check": "Giữ tiêu đề, logo, điều kiện và CTA trong vùng an toàn. Kiểm cả khung đầu và cuối.",
+      "test_case": "Nút trả lời che mất ngày kết thúc. Dời ngày vào vùng an toàn và kiểm lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-03",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Carousel nhiều thẻ",
+      "page": 33,
+      "standard_text": "Giữ trục thiết kế giữa các thẻ. Khi một thẻ có claim sản phẩm, đặt điều kiện trọng yếu trên chính thẻ đó.",
+      "how_to_check": "Duyệt bản xuất từng ảnh, đúng thứ tự và cùng caption cuối. Tóm tắt hành động ở thẻ cuối khi phù hợp.",
+      "test_case": "Thẻ 1 ghi Không phí, thẻ 3 mới có điều kiện. Bổ sung phạm vi trên thẻ 1.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-04",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Banner nhiều kích thước",
+      "page": 34,
+      "standard_text": "Mẫu 1200 × 300 và 320 × 100 px. Dùng logo ngang, một tiêu đề và một CTA chính. Chọn nội dung khác nếu khổ hẹp thiếu chỗ cho điều kiện.",
+      "how_to_check": "So preview ở kích thước thực và giữ đúng nội dung qua các tỷ lệ. Kiểm link và lề an toàn.",
+      "test_case": "Banner 320 × 100 thiếu chỗ cho kỳ hạn đi cùng lãi suất. Đổi nội dung hoặc vị trí.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-05",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Trang đích và phiên bản mobile",
+      "page": 35,
+      "standard_text": "Đặt tiêu đề, mô tả, điều kiện trọng yếu và CTA theo thứ tự đọc. Mobile dùng một cột khi cần để giữ cụm thông tin.",
+      "how_to_check": "Thử ở 320 CSS px và với bàn phím. So trang đích với claim, ngày, sản phẩm và ngôn ngữ của quảng cáo.",
+      "test_case": "Banner nói về nội dung giáo dục nhưng dẫn đến form vay. Đổi CTA hoặc URL.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-06",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Email và chữ ký",
+      "page": 36,
+      "standard_text": "Dùng logo ngang, chủ đề rõ, một nút chính. Chữ ký có tên, chức danh, tổ chức và đầu mối liên hệ đã xác minh.",
+      "how_to_check": "Xem bản tắt ảnh, mobile và chế độ tối. Rà người gửi, CTA, link và nội dung sau chuyển tiếp.",
+      "test_case": "Điều kiện chỉ nằm trong ảnh header. Chuyển thành chữ trong nội dung email.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-07",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Video và đồ họa chuyển động",
+      "page": 37,
+      "standard_text": "Xem đoạn có claim cùng công bố trọng yếu. Dùng thời lượng đủ để đọc, phụ đề khớp lời. Có thể đặt logo ở đoạn kết.",
+      "how_to_check": "Lưu timestamp, thử bản tắt tiếng và bản crop dọc. Xem toàn bộ clip được giao.",
+      "test_case": "Đoạn điều kiện nhiều chữ xuất hiện 0,5 giây. Kéo thời lượng hoặc rút gọn theo phê duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-08",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Poster và tờ rơi",
+      "page": 38,
+      "standard_text": "Mẫu A4 210 × 297 mm có bleed 3 mm và lề an toàn nội bộ 10 mm hoặc X nếu lớn hơn. Xác nhận thông số cho từng đơn in.",
+      "how_to_check": "In proof 1:1. Đo logo và lề, đọc điều kiện và quét QR ở khoảng cách dự kiến.",
+      "test_case": "Ảnh nền lấn vùng trắng của QR. Tăng khoảng trống rồi in thử lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-09",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Brochure nhiều trang",
+      "page": 39,
+      "standard_text": "Đặt thương hiệu trên bìa. Giữ chữ và logo ra khỏi gáy và nếp gấp. Dùng số trang để kiểm đúng thứ tự.",
+      "how_to_check": "Xem bản in gấp, PDF từng trang và preview liên kết. Kiểm phần điều kiện ở kích thước thật.",
+      "test_case": "Dòng phí rơi vào nếp gấp. Dời về trong lề an toàn và duyệt proof mới.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-10",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Danh thiếp và thẻ tên",
+      "page": 40,
+      "standard_text": "Mẫu 90 × 54 mm. Chừa 5 mm từ mép cắt hoặc X nếu lớn hơn. Cụm logo ngang rộng tối thiểu 36 mm.",
+      "how_to_check": "In proof. Xác thực tên, chức danh, kênh liên hệ và mã QR nếu có.",
+      "test_case": "Logo bị thu còn 30 mm vì chức danh dài. Tách chức danh sang hai dòng hoặc dùng hai mặt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-11",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Giấy tiêu đề",
+      "page": 41,
+      "standard_text": "Mẫu A4 dùng lề 20 mm. Canh cùng trục cho logo, ngày, tiêu đề và thân bài. Giữ thông tin bên phát hành ở vị trí thống nhất.",
+      "how_to_check": "Xem trang nhiều chữ, bản in một màu và vị trí ngắt sang trang sau. Xác minh tên pháp nhân theo hồ sơ thật nếu áp dụng.",
+      "test_case": "Chân trang đè lên đoạn cuối ở trang 2. Sửa lề và dàn trang lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-12",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Slide thuyết trình",
+      "page": 42,
+      "standard_text": "Mẫu 16:9 dùng logo đủ lớn trên bìa. Trang nội dung dùng logo ngang nếu cần và một thông điệp chính. Nền Ink dùng bản đảo.",
+      "how_to_check": "Xem cả trình chiếu và PDF. Thử khoảng cách đọc. Ghi rõ dữ liệu minh họa và nguồn.",
+      "test_case": "Slide ghi Kết quả thực tế trên dữ liệu giả. Sửa nhãn ở mọi bản dùng lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-13",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Roll-up và biển sự kiện",
+      "page": 43,
+      "standard_text": "Mẫu roll-up 600 × 1600 mm. Xác nhận vùng che khuất theo khung thực tế. Đặt logo, chữ chính và QR đủ cao.",
+      "how_to_check": "Kiểm proof sau lắp, quyền logo đối tác và QR ở nơi dùng. Giữ mép logo ngoài vùng thiết bị che.",
+      "test_case": "Logo đối tác bị nẹp cắt mất tên. Dời vào vùng an toàn và xác nhận proof.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-CH-14",
+      "chapter": "MẪU ỨNG DỤNG",
+      "title": "Thông số xuất tệp",
+      "page": 44,
+      "standard_text": "Web và social ưu tiên sRGB cho raster. Video chọn MP4 theo thông số kênh. In theo profile thống nhất, ví dụ PDF/X-4 nếu nhà in hỗ trợ.",
+      "how_to_check": "Kiểm SVG hoặc PNG, ảnh preview, crop và caption. Với in, kiểm font, bleed, proof màu và hash bản giao.",
+      "test_case": "File gửi nhà in lệch hash của manifest. Chặn handoff và lấy đúng phiên bản.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-01",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Định phạm vi quảng cáo",
+      "page": 45,
+      "standard_text": "Phân loại nhận diện, giáo dục hoặc đề nghị sản phẩm. Nội dung pha trộn cần REVIEW để xác định phạm vi. Gắn rule pack theo phạm vi đã chốt.",
+      "how_to_check": "Đọc artwork, caption, CTA và trang đích. Chọn N/A cho check ngoài phạm vi kèm lý do và người xác nhận.",
+      "test_case": "Infographic kiến thức dẫn đến đăng ký sản phẩm có phí. Đưa qua rà phạm vi đề nghị.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-02",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Bằng chứng cho claim",
+      "page": 46,
+      "standard_text": "Ghi claim_id, nguyên văn, source_ref, giới hạn, thời hạn, chủ nguồn và vị trí trong version. Rà cả miễn phí, bảo đảm và tốt nhất.",
+      "how_to_check": "Mở biểu phí hoặc điều khoản thật. Đối chiếu phạm vi, ngày và cách tính. Chuyển REVIEW khi chưa có nguồn để xác minh.",
+      "test_case": "Nguồn miễn phí thiết lập nhưng quảng cáo ghi Phí S$0. FAIL do mở rộng phạm vi.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-03",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Điều kiện và công bố rủi ro",
+      "page": 47,
+      "standard_text": "Đặt điều kiện có thể thay đổi cách hiểu lợi ích gần claim, đủ cỡ chữ và tương phản. Trang chi tiết bổ sung nội dung liên quan.",
+      "how_to_check": "Xem cả bản độc lập, bản crop và thời lượng đọc. Lưu bằng chứng vị trí, thiết bị hoặc timestamp.",
+      "test_case": "Khung nêu lợi suất cao, toàn bộ rủi ro chỉ có ở trang sau. Chặn cho tới khi đủ ngữ cảnh.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-04",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Hiệu suất, lợi suất và dự báo",
+      "page": 48,
+      "standard_text": "Lưu kỳ đo, nguồn, cách tính và giả định. Hiển thị rõ giới hạn và rủi ro. Nếu nêu bảo đảm, chuyển kiểm thủ công với căn cứ cụ thể.",
+      "how_to_check": "So số liệu, phí trong phép tính và lựa chọn kỳ đo. Với minh họa, xác nhận nhãn ở ngay vùng thông tin.",
+      "test_case": "Kết quả giả lập được gọi là lợi suất đã đạt. Sửa thông điệp và thẩm định lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-05",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Lãi suất, phí và ưu đãi",
+      "page": 49,
+      "standard_text": "Ghi cơ sở tính, kỳ hạn, phạm vi áp dụng, loại phí, tiền tệ và ngày kết thúc. Đặt điều kiện trọng yếu trong vùng nhìn cùng claim.",
+      "how_to_check": "So với biểu phí, điều lệ và múi giờ. Rà mọi bản dịch, biến thể kênh và hiệu lực ở thời điểm sẽ đăng.",
+      "test_case": "Banner ghi hết hạn 30 Nov và trang đích ghi 29 Nov. FAIL cho tới khi khớp nguồn.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-06",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "So sánh, chứng thực và danh hiệu",
+      "page": 50,
+      "standard_text": "So sánh trên cùng chỉ tiêu và kỳ đo. Chứng thực cần nguồn, quyền và ngữ cảnh. Danh hiệu cần hạng mục, năm và quyền dùng dấu.",
+      "how_to_check": "Xem toàn bộ ngữ cảnh khi đăng lại. Kiểm ngụ ý một trải nghiệm cá biệt là kết quả phổ biến hoặc chắc chắn.",
+      "test_case": "Nhãn Số 1 Singapore dựa trên khảo sát nội bộ hẹp. Chặn claim thiếu căn cứ.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-07",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "CTA và trang đích khớp nhau",
+      "page": 51,
+      "standard_text": "Khớp tên sản phẩm, lợi ích, giới hạn, ngôn ngữ và ngày. Dùng nhãn đúng việc như Xem điều kiện hoặc Đọc hướng dẫn.",
+      "how_to_check": "Mở URL với tham số theo dõi, kiểm chuyển hướng cuối và lưu ảnh preview, kể cả phiên bản mobile.",
+      "test_case": "CTA Xem thông tin mở form thu dữ liệu không báo trước. Sửa nội dung hoặc URL.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-08",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Đánh giá kênh trước khi dùng",
+      "page": 52,
+      "standard_text": "Kiểm kênh cho phép nội dung, đúng khách hàng, hiển thị điều kiện và có khả năng sửa, dừng hoặc gỡ. Ghi đầu mối quản lý.",
+      "how_to_check": "Lưu preview với bố cục, crop, nén và liên kết. Chuyển REVIEW nếu kênh hoặc vị trí chưa được đánh giá.",
+      "test_case": "Tài khoản agency chưa có đầu mối gỡ nội dung. Giữ REVIEW đến khi xác minh quyền.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-09",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Agency, đối tác và người sáng tạo",
+      "page": 53,
+      "standard_text": "Đánh giá đối tác, điều khoản và xung đột lợi ích. Giao rule pack, nội dung được phép và cách nêu quan hệ thương mại nếu liên quan.",
+      "how_to_check": "So clip đầy đủ, lời thoại, caption và link. Xác nhận đúng tài khoản đăng và lưu bản cuối của mọi phần.",
+      "test_case": "Người sáng tạo thêm câu cam kết vào video cuối. Duyệt lại toàn bộ clip sau chỉnh sửa.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-10",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Theo dõi nội dung sau khi đăng",
+      "page": 54,
+      "standard_text": "Kiểm bản live so với manifest. Khi phát hiện khác bản duyệt, bảo toàn bằng chứng và dừng hoặc sửa theo quy trình. Theo dõi lịch và hiệu lực.",
+      "how_to_check": "Lưu ảnh live, file chuẩn, thời điểm, hành động và người xử lý. Khi đổi artwork, mở phiên bản mới.",
+      "test_case": "Agency đăng v2 dù manifest là v3. Tắt bản sai, ghi sự cố và dùng bản đã duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-11",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Đối chiếu MAS FSG-03",
+      "page": 55,
+      "standard_text": "Trong demo, dùng MAS để rà phạm vi quảng cáo tài chính số ở Singapore. Dẫn chính xác đoạn nguồn. Thông số thiết kế và cách chấm thuộc quy chuẩn nội bộ.",
+      "how_to_check": "Khi áp dụng thật, xác định định chế, sản phẩm, khách hàng và kênh. Ghi tài liệu nguồn, version pack và điều khoản liên quan.",
+      "test_case": "Tờ rơi in cần định phạm vi riêng. Kiểm nguồn dành cho kênh và sản phẩm trước khi kết luận.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-AD-12",
+      "chapter": "QUẢNG CÁO TÀI CHÍNH",
+      "title": "Checklist quảng cáo trước duyệt",
+      "page": 56,
+      "standard_text": "Kiểm claim, công bố, kênh, link và quyền. Ghi PASS, FAIL, REVIEW hoặc N/A có lý do. Xử lý lỗi blocking đã xác minh trước release.",
+      "how_to_check": "Lưu claim ID, nguồn, ảnh hoặc timestamp, URL preview và kết quả. Xem cả artwork, caption, phụ đề và trang đích.",
+      "test_case": "Claim có vẻ đúng nhưng nguồn chưa mở được. Giữ REVIEW để bổ sung chứng cứ.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-01",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Từ bản nháp đến phát hành",
+      "page": 57,
+      "standard_text": "Maker chuẩn bị, AI hỗ trợ chấm, Checker quyết định, Admin phát hành. Khi artwork bị trả về, bản sửa thành version Draft mới.",
+      "how_to_check": "Kiểm trạng thái và quyền ở từng bước. Approved ghi quyết định duyệt. Released ghi lần giao bản đúng tệp.",
+      "test_case": "Checker từ chối v2 và Maker sửa thành v3. Hồ sơ v2 giữ Rejected.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-02",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Quyền theo vai trò",
+      "page": 58,
+      "standard_text": "Maker tải và nộp. Checker duyệt bản do người khác nộp. Admin quản lý vai trò và phát hành. Người kiêm vai vẫn phải tách nhiệm vụ trên từng version.",
+      "how_to_check": "Kiểm quyền khi thao tác được gửi. Thử cả người ngoài chiến dịch, lời mời hết hạn và Maker kiêm Checker.",
+      "test_case": "Maker kiêm Checker tự duyệt file mình nộp. Từ chối và lưu lý do.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-03",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Hồ sơ nộp duyệt",
+      "page": 59,
+      "standard_text": "Ghi campaign, market, channel, intent, file, hash, version, caption, link, quyền sử dụng, mã claim và rule pack.",
+      "how_to_check": "Mở bản xuất theo đúng kênh. Xác nhận hồ sơ quyền, nguồn claim và tài liệu áp dụng còn hiệu lực.",
+      "test_case": "Banner có mức phí nhưng thiếu biểu phí. Đưa về REVIEW để bổ sung.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-04",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Phiên bản và đối chiếu",
+      "page": 60,
+      "standard_text": "Mỗi sửa artwork sinh version mới. Giữ hash, nguồn, nhận định và quyết định của bản cũ. Cả tệp và caption cuối trỏ đúng revision.",
+      "how_to_check": "So song song bản mới và bản trước. Kiểm vị trí đã thay đổi và tác động quanh khu vực đó.",
+      "test_case": "v3 sửa điều kiện nhưng caption vẫn của v2. Ghi lỗi cho thành phần sai trước khi phát hành.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-05",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "AI hỗ trợ chấm",
+      "page": 61,
+      "standard_text": "71–100 đề xuất PASS, 31–70 REVIEW, 0–30 FAIL. N/A có lý do phạm vi. Lỗi kỹ thuật ghi trạng thái và run_id riêng, không tự gán điểm.",
+      "how_to_check": "Giữ score gốc, lý do, mã rule, đoạn nguồn, vùng bằng chứng, model_version và run_id. Nếu thiếu căn cứ, chuyển REVIEW.",
+      "test_case": "AI chấm 95 nhưng xác minh dấu ngoài thiếu quyền. Giữ chặn và lưu quyết định người duyệt.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-06",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Quyết định của Checker",
+      "page": 62,
+      "standard_text": "Approve khi các gate đóng. Reject khi artwork cần sửa. Override một nhận định AI sai khi rule cho phép và có chứng cứ. Escalate khi cần ý kiến.",
+      "how_to_check": "Kiểm quyền, phiên bản và lỗi blocking. Giữ nhận định AI gốc, kết quả mới, nguồn, người duyệt và thời gian.",
+      "test_case": "AI nhầm hình minh họa là dấu đối tác. Checker đính kèm nguồn hình trước khi override.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-07",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Admin phát hành đúng phiên bản",
+      "page": 63,
+      "standard_text": "Kiểm quyền Admin, Approved, phiên bản hiện hành, hash, thời hạn và các gate. Khóa bản Released để giữ tệp đã giao.",
+      "how_to_check": "Ghi release_id, campaign_id, version_id, file hash, approval_id, pack, người và thời gian. Giao đúng file theo record.",
+      "test_case": "Manifest chuẩn bị v2 nhưng hệ thống đã có v3. Chặn phát hành v2.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-08",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Luồng chặn phát hành",
+      "page": 64,
+      "standard_text": "Chặn khi campaign hết hạn, quyền không hợp lệ, thiếu pack, pack bị thu hồi hoặc version/hash lệch. Ghi lý do cụ thể.",
+      "how_to_check": "Kiểm lại trong giao dịch. Giữ lịch sử cũ, rà lại theo phạm vi hiện hành và tránh bản phát hành trùng khi gửi đồng thời.",
+      "test_case": "Campaign hết hạn sau Approved. Giữ quyết định Checker và không phát hành.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-09",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Retry, offline và mất kết nối",
+      "page": 65,
+      "standard_text": "Retry tạo run_id mới trên cùng version. Lưu cục bộ khi offline nếu hệ thống hỗ trợ. Chỉ đổi trạng thái sau xác nhận máy chủ.",
+      "how_to_check": "Thử gửi lại cùng khóa thao tác. Kiểm mất mạng, reconnect, reload và xung đột version. Một yêu cầu chỉ tạo một kết quả logic.",
+      "test_case": "Sau reconnect, Checker gửi lặp hai lần. Lịch sử có một quyết định hiệu lực.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-10",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Nhật ký và bằng chứng",
+      "page": 66,
+      "standard_text": "Lưu event_id, actor_id, role, timestamp, version, hash, run_id, pack, nguồn, bằng chứng và approval/release ID tương ứng.",
+      "how_to_check": "Giữ các sự kiện trước. Giới hạn quyền xem và tải. Xác định thời hạn lưu trong triển khai thực. Dùng định danh giả khi test.",
+      "test_case": "Log ghi Approved nhưng thiếu version_id. Cần khôi phục liên kết hoặc đánh giá lại.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-OP-11",
+      "chapter": "DUYỆT VÀ PHÁT HÀNH",
+      "title": "Đóng gói rule pack",
+      "page": 67,
+      "standard_text": "Kèm manifest phạm vi, NF-BG v1.0, tài sản nhận diện, quyền dấu ngoài, nguồn MAS áp dụng và các ca QA có kỳ vọng.",
+      "how_to_check": "Snapshot pack theo run. Khi đổi nguồn, tạo pack version mới, ghi ảnh hưởng và chạy lại ca liên quan.",
+      "test_case": "Campaign chỉ có logo và PDF nhận diện nhưng thuộc quảng cáo tài chính số. Bổ sung nguồn kiểm phù hợp.",
+      "last_section": "CA KIỂM THỬ"
+    },
+    {
+      "code": "NF-RF-01",
+      "chapter": "TRA CỨU VÀ KIỂM THỬ",
+      "title": "Chỉ mục quy tắc nhận diện",
+      "page": 68,
+      "standard_text": "Mã quy tắc gắn trang mô tả, phép đo hoặc điều kiện cần quan sát. Dùng tài liệu này cùng tệp logo nguồn.",
+      "how_to_check": "Ghi đơn vị, vùng bằng chứng, version và kết quả. Một lỗi có thể liên quan tới nhiều kiểm tra.",
+      "test_case": "Logo kéo dãn nhưng màu đúng. Báo NF-LG-10 theo trang 14.",
+      "last_section": "GHI KẾT QUẢ"
+    },
+    {
+      "code": "NF-RF-02",
+      "chapter": "TRA CỨU VÀ KIỂM THỬ",
+      "title": "Chỉ mục quảng cáo và quy trình",
+      "page": 69,
+      "standard_text": "Finding cần rule_id, version_id, evidence_location và source_ref. Với MAS, source_ref trỏ đoạn tài liệu gốc.",
+      "how_to_check": "Chuyển REVIEW nếu căn cứ chưa rõ. Ghi riêng lỗi đã xác minh cùng lý do và người xử lý.",
+      "test_case": "NF-AD-03 · AS-101 v2 · p1, chân CTA · FAIL, kèm ảnh proof.",
+      "last_section": "GHI KẾT QUẢ"
+    },
+    {
+      "code": "NF-RF-03",
+      "chapter": "TRA CỨU VÀ KIỂM THỬ",
+      "title": "Ca mẫu nhận diện và quảng cáo",
+      "page": 70,
+      "standard_text": "Giữ cùng kênh, thị trường và pack giữa ca đạt và ca lỗi. Với kích thước, thử mốc vừa đạt và ngay dưới ngưỡng.",
+      "how_to_check": "Lưu expected_result, actual_result, version và ảnh crop. Kỳ vọng trên slide áp dụng cho quy tắc được nêu.",
+      "test_case": "Nếu một check PASS, vẫn xem toàn bộ nhóm check trước kết luận cho asset.",
+      "last_section": "GHI KẾT QUẢ"
+    },
+    {
+      "code": "NF-RF-04",
+      "chapter": "TRA CỨU VÀ KIỂM THỬ",
+      "title": "Ca mẫu luồng phê duyệt",
+      "page": 71,
+      "standard_text": "Chuẩn bị campaign, quyền, pack và version trước từng ca. Kiểm record sau thao tác và tài liệu handoff có được tạo đúng lúc.",
+      "how_to_check": "Lưu trạng thái trước/sau, thông báo, actor và version. Với ca bị chặn, kiểm chưa có bản phát hành hoặc tệp giao.",
+      "test_case": "WF-03 cần ảnh phản hồi và cả version hiện hành lẫn version Admin đã chọn.",
+      "last_section": "GHI KẾT QUẢ"
+    },
+    {
+      "code": "NF-RF-05",
+      "chapter": "TRA CỨU VÀ KIỂM THỬ",
+      "title": "Phiên bản và thuật ngữ",
+      "page": 72,
+      "standard_text": "Lần ban hành đầu xác định nhận diện, mẫu kênh, quy tắc quảng cáo và quy trình duyệt. Vai trò quản trị thương hiệu demo được đề xuất quản lý lần cập nhật tiếp.",
+      "how_to_check": "Khi đổi quy tắc, ghi phiên bản, lý do, ngày, owner, trang/mã bị đổi và ca test phải chạy lại. Giữ bản nguồn để đọc asset cũ.",
+      "test_case": "Đổi cỡ logo tối thiểu cần cập nhật NF-LG-04 và ca BR-01/02.",
+      "last_section": "GHI KẾT QUẢ"
+    }
+  ]
+}

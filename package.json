@@ -1,0 +1,26 @@
+{
+  "name": "brand-compliance-ai",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen": "node scripts/gen/registries.mjs && pnpm --filter @bcai/contracts openapi",
+    "gen:check": "node scripts/gen/registries.mjs --check && pnpm --filter @bcai/contracts openapi:check",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "docs:ac": "node scripts/docs/gen-ac.mjs",
+    "docs:check": "node scripts/docs/gen-ac.mjs --check && node scripts/docs/check-refs.mjs",
+    "fixtures:validate": "pnpm --filter @bcai/fixtures validate",
+    "db:generate": "pnpm --filter @bcai/db generate",
+    "gatekeeper": "node scripts/gatekeeper/run.mjs",
+    "gatekeeper:checks": "node scripts/gatekeeper/run.mjs --local",
+    "prepare": "node scripts/hooks/install.mjs"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

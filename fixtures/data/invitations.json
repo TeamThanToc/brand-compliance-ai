@@ -1,0 +1,44 @@
+[
+  {
+    "id": "inv_accepted_01",
+    "campaignId": "cmp_q1",
+    "campaignName": "Nera Q1 Launch",
+    "email": "linh@example.com",
+    "roles": ["checker"],
+    "tokenPreview": "tok_linh_accepted",
+    "expiresAt": "2026-12-08T08:00:00Z",
+    "acceptedAt": "2026-12-01T09:00:00Z",
+    "revokedAt": null,
+    "emailStatus": "sent",
+    "createdBy": "usr_an",
+    "createdAt": "2026-12-01T08:00:00Z"
+  },
+  {
+    "id": "inv_pending_01",
+    "campaignId": "cmp_q1",
+    "campaignName": "Nera Q1 Launch",
+    "email": "agency.maker@example.com",
+    "roles": ["maker"],
+    "tokenPreview": "tok_agency_pending_2026",
+    "expiresAt": "2026-12-13T10:00:00Z",
+    "acceptedAt": null,
+    "revokedAt": null,
+    "emailStatus": "failed",
+    "createdBy": "usr_an",
+    "createdAt": "2026-12-06T10:00:00Z"
+  },
+  {
+    "id": "inv_expired_01",
+    "campaignId": "cmp_q1",
+    "campaignName": "Nera Q1 Launch",
+    "email": "expired.guest@example.com",
+    "roles": ["checker"],
+    "tokenPreview": "tok_expired_nov20",
+    "expiresAt": "2026-11-20T00:00:00Z",
+    "acceptedAt": null,
+    "revokedAt": null,
+    "emailStatus": "sent",
+    "createdBy": "usr_an",
+    "createdAt": "2026-11-13T00:00:00Z"
+  }
+]

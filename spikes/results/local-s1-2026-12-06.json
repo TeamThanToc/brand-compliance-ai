@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-06T17:29:11.473Z",
+  "target": "local",
+  "base": "http://localhost:8787",
+  "mb": 20,
+  "count": 3,
+  "rows": [
+    {
+      "i": 1,
+      "status": 200,
+      "ms": 3329,
+      "ok": true
+    },
+    {
+      "i": 2,
+      "status": 200,
+      "ms": 2943,
+      "ok": true
+    },
+    {
+      "i": 3,
+      "status": 200,
+      "ms": 2940,
+      "ok": true
+    }
+  ],
+  "wrongHash": {
+    "status": 400,
+    "rejected": true,
+    "error": "Error: put: The SHA-256 checksum you specified did not match what we received.\nYou provided a SHA-256 checksum with value: 425050034a4cae7b67d99a63544bb9acc7829d786e83feb77746cb081eb231ad\nActual SHA-256 was: 3619a33a51c1aa6b07f5d5c68e78759c4f280da64ba3bb5f119f8fa48df4ad05 (10037)"
+  },
+  "headHasSha256": true,
+  "assetOk": 20,
+  "verdict": "LOCAL-WORKS (CPU limit not enforced locally)"
+}

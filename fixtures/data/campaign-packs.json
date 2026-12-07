@@ -1,0 +1,65 @@
+[
+  {
+    "campaignId": "cmp_q1",
+    "channel": "social",
+    "packId": "pck_dig_100",
+    "packCode": "NF-PACK-SG-DIGITAL",
+    "packVersion": "1.0.0"
+  },
+  {
+    "campaignId": "cmp_q1",
+    "channel": "web",
+    "packId": "pck_dig_100",
+    "packCode": "NF-PACK-SG-DIGITAL",
+    "packVersion": "1.0.0"
+  },
+  {
+    "campaignId": "cmp_q1",
+    "channel": "email",
+    "packId": "pck_dig_100",
+    "packCode": "NF-PACK-SG-DIGITAL",
+    "packVersion": "1.0.0"
+  },
+  {
+    "campaignId": "cmp_q1",
+    "channel": "print",
+    "packId": "pck_prt_101",
+    "packCode": "NF-PACK-SG-PRINT",
+    "packVersion": "1.0.1"
+  },
+  {
+    "campaignId": "cmp_q1",
+    "channel": "event",
+    "packId": "pck_prt_101",
+    "packCode": "NF-PACK-SG-PRINT",
+    "packVersion": "1.0.1"
+  },
+  {
+    "campaignId": "cmp_q2",
+    "channel": "print",
+    "packId": "pck_prt_100",
+    "packCode": "NF-PACK-SG-PRINT",
+    "packVersion": "1.0.0"
+  },
+  {
+    "campaignId": "cmp_q2",
+    "channel": "event",
+    "packId": "pck_prt_101",
+    "packCode": "NF-PACK-SG-PRINT",
+    "packVersion": "1.0.1"
+  },
+  {
+    "campaignId": "cmp_2025",
+    "channel": "social",
+    "packId": "pck_dig_100",
+    "packCode": "NF-PACK-SG-DIGITAL",
+    "packVersion": "1.0.0"
+  },
+  {
+    "campaignId": "cmp_2025",
+    "channel": "print",
+    "packId": "pck_prt_101",
+    "packCode": "NF-PACK-SG-PRINT",
+    "packVersion": "1.0.1"
+  }
+]

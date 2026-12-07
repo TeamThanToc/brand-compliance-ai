@@ -1,0 +1,22 @@
+[
+  { "id": "ast_101", "displayId": "AS-101", "campaignId": "cmp_q1", "name": "Standee Orchard Road", "createdBy": "usr_mai", "versionCounter": 3, "createdAt": "2026-12-01T02:00:00Z" },
+  { "id": "ast_102", "displayId": "AS-102", "campaignId": "cmp_q1", "name": "Brochure Cashback", "createdBy": "usr_mai", "versionCounter": 2, "createdAt": "2026-12-01T03:00:00Z" },
+  { "id": "ast_103", "displayId": "AS-103", "campaignId": "cmp_q1", "name": "Campaign Artwork Social Hero", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-02T02:00:00Z" },
+  { "id": "ast_104", "displayId": "AS-104", "campaignId": "cmp_q1", "name": "Carousel Wealth Brand Story", "createdBy": "usr_dung", "versionCounter": 1, "createdAt": "2026-12-02T04:00:00Z" },
+  { "id": "ast_105", "displayId": "AS-105", "campaignId": "cmp_q1", "name": "Carousel 0% Interest Promo", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-03T02:00:00Z" },
+  { "id": "ast_106", "displayId": "AS-106", "campaignId": "cmp_q1", "name": "Campaign Artwork Banner Series", "createdBy": "usr_mai", "versionCounter": 2, "createdAt": "2026-12-03T03:00:00Z" },
+  { "id": "ast_107", "displayId": "AS-107", "campaignId": "cmp_q1", "name": "Social Carousel Scoring Live", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-07T00:10:00Z" },
+  { "id": "ast_108", "displayId": "AS-108", "campaignId": "cmp_q1", "name": "Brochure Quota Limit Case", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-07T00:05:00Z" },
+  { "id": "ast_109", "displayId": "AS-109", "campaignId": "cmp_q1", "name": "Standee Raffles Place Draft", "createdBy": "usr_mai", "versionCounter": 2, "createdAt": "2026-12-06T08:00:00Z" },
+  { "id": "ast_110", "displayId": "AS-110", "campaignId": "cmp_q1", "name": "Web Hero Cashback Saver", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-04T02:00:00Z" },
+  { "id": "ast_111", "displayId": "AS-111", "campaignId": "cmp_q1", "name": "Email Header Fee Waiver", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-04T03:00:00Z" },
+  { "id": "ast_112", "displayId": "AS-112", "campaignId": "cmp_q1", "name": "Social Post PayNow Instant", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-04T04:00:00Z" },
+  { "id": "ast_113", "displayId": "AS-113", "campaignId": "cmp_q1", "name": "Event Flyer Blurred Scan", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-04T05:00:00Z" },
+  { "id": "ast_114", "displayId": "AS-114", "campaignId": "cmp_q1", "name": "Web Banner Unclear Scope", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-05T02:00:00Z" },
+  { "id": "ast_115", "displayId": "AS-115", "campaignId": "cmp_q1", "name": "Social Brand Identity Minimal", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-05T03:00:00Z" },
+  { "id": "ast_116", "displayId": "AS-116", "campaignId": "cmp_q2", "name": "Print Brochure Revoked Pack", "createdBy": "usr_mai", "versionCounter": 2, "createdAt": "2026-11-28T02:00:00Z" },
+  { "id": "ast_117", "displayId": "AS-117", "campaignId": "cmp_q1", "name": "Web Banner SGFinDex Mark", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-01T04:00:00Z" },
+  { "id": "ast_118", "displayId": "AS-118", "campaignId": "cmp_q1", "name": "Social Post Unnamed Badge", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-05T04:00:00Z" },
+  { "id": "ast_119", "displayId": "AS-119", "campaignId": "cmp_q1", "name": "Standee Ready For Release", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-12-05T05:00:00Z" },
+  { "id": "ast_120", "displayId": "AS-120", "campaignId": "cmp_2025", "name": "Brochure Year-End Expired", "createdBy": "usr_mai", "versionCounter": 1, "createdAt": "2026-11-20T02:00:00Z" }
+]

@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Secrets: never commit (Cybersecurity.md T14)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Per-task notes stay on the member's machine (process doc, Current_Task_Docs)
+Current_Task_Docs/
+
+# Third-party clone used for reference only
+spec-kit/
+# spec-kit scaffolding stays local; the team process is AGENTS.md and Process.md (S-12)
+.specify/
+.claude/skills/speckit-*/
+
+# Spike leftovers
+spikes/node_modules/
+spikes/.wrangler/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

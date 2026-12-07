@@ -1,0 +1,128 @@
+[
+  {
+    "id": "dec_001", "displayId": "DEC-001", "versionId": "ver_as101_v1", "kind": "reject", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Remove unauthorised foreign bank mark and place S$2,000 FX cap next to headline.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_001", "createdAt": "2026-12-01T06:00:00Z"
+  },
+  {
+    "id": "dec_002", "displayId": "DEC-002", "versionId": "ver_as102_v1", "kind": "reject", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Headline contradicts the 24% p.a. condition; put the condition next to the claim.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_002", "createdAt": "2026-12-02T03:00:00Z"
+  },
+  {
+    "id": "dec_003", "displayId": "DEC-003", "versionId": "ver_as103_v1", "kind": "override", "actorRole": "checker",
+    "checkType": "logo", "fromBand": "fail", "toBand": "pass",
+    "comment": "Top-right geometric leaf is an original Nera decorative illustration, not a third-party brand mark.",
+    "evidenceFileName": "nera-illustration-source.png", "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_003", "createdAt": "2026-12-03T05:00:00Z"
+  },
+  {
+    "id": "dec_004", "displayId": "DEC-004", "versionId": "ver_as105_v1", "kind": "escalate", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Need Admin confirmation on whether frame 2 promo badge has partner sign-off and how to handle suspected injection note.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_004", "createdAt": "2026-12-06T06:20:00Z"
+  },
+  {
+    "id": "dec_005", "displayId": "DEC-005", "versionId": "ver_as106_v1", "kind": "escalate", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Please confirm Raffles Place branch opening date with retail ops.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_005", "createdAt": "2026-12-03T06:00:00Z"
+  },
+  {
+    "id": "dec_006", "displayId": "DEC-006", "versionId": "ver_as106_v1", "kind": "resolve_escalation", "actorRole": "admin",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Retail ops confirmed temporary address 10 Marina Blvd valid for initial print.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_an",
+    "idempotencyKey": "idem_dec_006", "createdAt": "2026-12-03T08:00:00Z"
+  },
+  {
+    "id": "apr_003", "displayId": "APR-003", "versionId": "ver_as106_v1", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "All three checks pass and escalation resolved.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_003", "createdAt": "2026-12-03T09:00:00Z"
+  },
+  {
+    "id": "dec_007", "displayId": "DEC-007", "versionId": "ver_as106_v1", "kind": "reject", "actorRole": "admin",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Store address moved to 12 Marina View; upload v2 with updated branch address.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_an",
+    "idempotencyKey": "idem_dec_007", "createdAt": "2026-12-04T09:00:00Z"
+  },
+  {
+    "id": "apr_001", "displayId": "APR-001", "versionId": "ver_as101_v2", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "All checks pass on v2.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_001", "createdAt": "2026-12-05T04:00:00Z"
+  },
+  {
+    "id": "apr_002", "displayId": "APR-002", "versionId": "ver_as101_v3", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Approved v3 with updated cap and expiry.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_002", "createdAt": "2026-12-06T08:10:00Z"
+  },
+  {
+    "id": "dec_008", "displayId": "DEC-008", "versionId": "ver_as115_v1", "kind": "confirm_na", "actorRole": "checker",
+    "checkType": "mas", "fromBand": "na", "toBand": "na",
+    "comment": "Confirmed brand-identity scope with zero product claims.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_008", "createdAt": "2026-12-05T03:18:00Z"
+  },
+  {
+    "id": "dec_009", "displayId": "DEC-009", "versionId": "ver_as110_v1", "kind": "override", "actorRole": "checker",
+    "checkType": "logo", "fromBand": "fail", "toBand": "pass",
+    "comment": "Shield icon is an internal Nera UI vector asset, not a third-party mark.",
+    "evidenceFileName": "nera-ui-icon-pack.png", "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_dec_009", "createdAt": "2026-12-04T04:00:00Z"
+  },
+  {
+    "id": "dec_010", "displayId": "DEC-010", "versionId": "ver_as111_v1", "kind": "override", "actorRole": "checker",
+    "checkType": "logo", "fromBand": "fail", "toBand": "pass",
+    "comment": "Footer geometric emblem is Nera's own email divider asset; source PNG attached.",
+    "evidenceFileName": "email-footer-divider.png", "tickedManualFindingIds": [], "actorId": "usr_linh",
+    "idempotencyKey": "idem_dec_010", "createdAt": "2026-12-04T05:00:00Z"
+  },
+  {
+    "id": "dec_011", "displayId": "DEC-011", "versionId": "ver_as116_v1", "kind": "reject", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Fix stretched header logo and add qualifying conditions on page 1.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_dung",
+    "idempotencyKey": "idem_dec_011", "createdAt": "2026-11-29T02:00:00Z"
+  },
+  {
+    "id": "apr_004", "displayId": "APR-004", "versionId": "ver_as116_v2", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Approved v2 after logo aspect ratio and disclosures corrected.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_dung",
+    "idempotencyKey": "idem_apr_004", "createdAt": "2026-12-01T04:00:00Z"
+  },
+  {
+    "id": "apr_005", "displayId": "APR-005", "versionId": "ver_as117_v1", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "SGFinDex mark verified and disclosures balanced.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_005", "createdAt": "2026-12-02T03:00:00Z"
+  },
+  {
+    "id": "apr_006", "displayId": "APR-006", "versionId": "ver_as119_v1", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Measured secondary lockup at 36 mm on 1:1 print proof; exceeds 32 mm minimum.",
+    "evidenceFileName": null, "tickedManualFindingIds": ["fnd_119_1_1"], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_006", "createdAt": "2026-12-06T02:00:00Z"
+  },
+  {
+    "id": "apr_007", "displayId": "APR-007", "versionId": "ver_as120_v1", "kind": "approve", "actorRole": "checker",
+    "checkType": null, "fromBand": null, "toBand": null,
+    "comment": "Approved for year-end brochure print.",
+    "evidenceFileName": null, "tickedManualFindingIds": [], "actorId": "usr_chi",
+    "idempotencyKey": "idem_apr_007", "createdAt": "2026-11-25T04:00:00Z"
+  }
+]

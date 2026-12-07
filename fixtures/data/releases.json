@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rel_001",
+    "displayId": "REL-001",
+    "versionId": "ver_as101_v3",
+    "approvalId": "apr_002",
+    "packIds": ["pck_prt_101"],
+    "sha256": "4a8d91000000000000000000000000000000000000000000000000000000e02b",
+    "releasedBy": "usr_an",
+    "releasedAt": "2026-12-06T08:45:00Z",
+    "manifest": {
+      "releaseId": "rel_001",
+      "displayId": "REL-001",
+      "campaignId": "cmp_q1",
+      "campaignName": "Nera Q1 Launch",
+      "assetDisplayId": "AS-101",
+      "assetName": "Standee Orchard Road",
+      "versionNo": 3,
+      "fileSha256": "4a8d91000000000000000000000000000000000000000000000000000000e02b",
+      "mime": "application/pdf",
+      "sizeBytes": 3210400,
+      "approvalId": "apr_002",
+      "approvalDisplayId": "APR-002",
+      "approvingCheckerName": "Chi Nguyen",
+      "packsPerCheck": {
+        "logo": "NF-PACK-SG-PRINT@1.0.1",
+        "brand": "NF-PACK-SG-PRINT@1.0.1",
+        "mas": "NF-PACK-SG-PRINT@1.0.1"
+      },
+      "modelsAndPrompts": [
+        { "checkType": "logo", "modelId": "gemini-2.5-flash", "promptVersion": "p2" },
+        { "checkType": "brand", "modelId": "gemini-2.5-flash", "promptVersion": "p2" },
+        { "checkType": "mas", "modelId": "gemini-2.5-flash", "promptVersion": "p2" }
+      ],
+      "finalBands": {
+        "logo": "pass",
+        "brand": "pass",
+        "mas": "pass",
+        "overall": "pass"
+      },
+      "releasedById": "usr_an",
+      "releasedByName": "An Pham",
+      "releasedAtUtc": "2026-12-06T08:45:00Z",
+      "releasedAtSgt": "2026-12-06 16:45:00 SGT"
+    },
+    "exportFiles": {
+      "releasedAssetFileName": "(Standee) banners.pdf",
+      "releasedAssetUrl": "placeholder://exports/rel_001/standee-banners.pdf",
+      "manifestJsonFileName": "REL-001-manifest.json",
+      "manifestJsonUrl": "placeholder://exports/rel_001/REL-001-manifest.json",
+      "htmlSummaryFileName": "REL-001-summary.html",
+      "htmlSummaryUrl": "placeholder://exports/rel_001/REL-001-summary.html"
+    }
+  }
+]

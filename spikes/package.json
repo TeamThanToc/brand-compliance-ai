@@ -1,0 +1,20 @@
+{
+  "name": "bcai-spikes",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spikes S1-S8 for Brand Compliance AI. Not product code.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail --format json"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "latest",
+    "better-auth": "latest",
+    "hono": "latest"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "latest",
+    "wrangler": "latest"
+  }
+}

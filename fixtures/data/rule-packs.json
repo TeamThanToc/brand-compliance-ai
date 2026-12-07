@@ -1,0 +1,140 @@
+[
+  {
+    "id": "pck_dig_100",
+    "code": "NF-PACK-SG-DIGITAL",
+    "version": "1.0.0",
+    "market": "SG",
+    "channels": ["social", "web", "email"],
+    "validFrom": "2026-11-06T04:00:00Z",
+    "validUntil": null,
+    "status": "published",
+    "ruleIds": [
+      "rul_nf_lg_03",
+      "rul_nf_lg_04",
+      "rul_nf_lg_09",
+      "rul_nf_lg_10",
+      "rul_nf_vi_03",
+      "rul_nf_ch_03",
+      "rul_nf_ad_01",
+      "rul_nf_ad_02",
+      "rul_nf_ad_03",
+      "rul_nf_ad_05",
+      "rul_fsg_5_4",
+      "rul_fsg_ex21_a",
+      "rul_fsg_ex21_d",
+      "rul_fsg_5_6"
+    ],
+    "manifest": {
+      "rules": [
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
+        { "ruleId": "rul_nf_ad_03", "code": "NF-AD-03", "textHash": "d100000000000000000000000000000000000000000000000000000000000002" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+      ],
+      "qaCaseRefs": ["BR-01", "BR-02", "BR-03", "AD-01", "AD-02", "AD-03"]
+    },
+    "publishedBy": "usr_olivia",
+    "publishedAt": "2026-11-06T04:00:00Z",
+    "revokedReason": null
+  },
+  {
+    "id": "pck_prt_100",
+    "code": "NF-PACK-SG-PRINT",
+    "version": "1.0.0",
+    "market": "SG",
+    "channels": ["print", "event"],
+    "validFrom": "2026-11-06T04:00:00Z",
+    "validUntil": null,
+    "status": "revoked",
+    "ruleIds": [
+      "rul_nf_lg_03",
+      "rul_nf_lg_04",
+      "rul_nf_lg_09",
+      "rul_nf_lg_10",
+      "rul_nf_ad_01",
+      "rul_nf_ad_02",
+      "rul_nf_ad_03",
+      "rul_nf_ad_05",
+      "rul_fsg_5_4",
+      "rul_fsg_ex21_a",
+      "rul_fsg_5_6"
+    ],
+    "manifest": {
+      "rules": [
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+      ],
+      "qaCaseRefs": ["BR-01", "AD-01", "WF-03"]
+    },
+    "publishedBy": "usr_olivia",
+    "publishedAt": "2026-11-06T04:00:00Z",
+    "revokedReason": "Missing NF-CH-09 brochure bleed and fold rule on print assets."
+  },
+  {
+    "id": "pck_prt_101",
+    "code": "NF-PACK-SG-PRINT",
+    "version": "1.0.1",
+    "market": "SG",
+    "channels": ["print", "event"],
+    "validFrom": "2026-12-01T01:00:00Z",
+    "validUntil": null,
+    "status": "published",
+    "ruleIds": [
+      "rul_nf_lg_03",
+      "rul_nf_lg_04",
+      "rul_nf_lg_09",
+      "rul_nf_lg_10",
+      "rul_nf_ch_09",
+      "rul_nf_ad_01",
+      "rul_nf_ad_02",
+      "rul_nf_ad_03",
+      "rul_nf_ad_05",
+      "rul_fsg_5_4",
+      "rul_fsg_ex21_a",
+      "rul_fsg_5_6"
+    ],
+    "manifest": {
+      "rules": [
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
+        { "ruleId": "rul_nf_ch_09", "code": "NF-CH-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000004" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+      ],
+      "qaCaseRefs": ["BR-01", "BR-02", "AD-01", "WF-03"]
+    },
+    "publishedBy": "usr_olivia",
+    "publishedAt": "2026-12-01T01:00:00Z",
+    "revokedReason": null
+  },
+  {
+    "id": "pck_dig_101",
+    "code": "NF-PACK-SG-DIGITAL",
+    "version": "1.0.1",
+    "market": "SG",
+    "channels": ["social", "web", "email"],
+    "validFrom": "2026-12-10T00:00:00Z",
+    "validUntil": null,
+    "status": "draft",
+    "ruleIds": [
+      "rul_nf_lg_03",
+      "rul_nf_lg_04",
+      "rul_nf_lg_09",
+      "rul_nf_lg_10",
+      "rul_nf_vi_03",
+      "rul_nf_ch_03",
+      "rul_nf_ad_01",
+      "rul_nf_ad_02",
+      "rul_nf_ad_03",
+      "rul_nf_ad_05",
+      "rul_fsg_5_4",
+      "rul_fsg_ex21_a",
+      "rul_fsg_ex21_d",
+      "rul_fsg_5_6"
+    ],
+    "manifest": {
+      "rules": [],
+      "qaCaseRefs": ["BR-01", "AD-01"]
+    },
+    "publishedBy": null,
+    "publishedAt": null,
+    "revokedReason": null
+  }
+]

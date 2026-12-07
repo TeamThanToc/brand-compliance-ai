@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ntf_001", "userId": "usr_chi", "kind": "version_scored",
+    "title": "Version scored and ready for review",
+    "message": "AS-102 v2 finished scoring (REVIEW) and is ready for review.",
+    "targetUrl": "/campaigns/cmp_q1/assets/ast_102/versions/ver_as102_v2/review",
+    "versionId": "ver_as102_v2", "createdAt": "2026-12-04T06:12:00Z", "readAt": null, "emailStatus": "none"
+  },
+  {
+    "id": "ntf_002", "userId": "usr_mai", "kind": "scoring_failed",
+    "title": "Scoring failed — retry required",
+    "message": "AS-108 v1 failed AI scoring (quota_reached, blocked). Review and retry.",
+    "targetUrl": "/campaigns/cmp_q1/assets/ast_108/versions/ver_as108_v1",
+    "versionId": "ver_as108_v1", "createdAt": "2026-12-07T00:09:00Z", "readAt": null, "emailStatus": "none"
+  },
+  {
+    "id": "ntf_003", "userId": "usr_mai", "kind": "version_rejected",
+    "title": "Version rejected by Checker",
+    "message": "AS-102 v1 was rejected by Chi Nguyen: \"Headline contradicts the 24% p.a. condition.\"",
+    "targetUrl": "/campaigns/cmp_q1/assets/ast_102/versions/ver_as102_v1",
+    "versionId": "ver_as102_v1", "createdAt": "2026-12-02T03:00:00Z", "readAt": "2026-12-02T03:30:00Z", "emailStatus": "sent"
+  },
+  {
+    "id": "ntf_004", "userId": "usr_an", "kind": "version_escalated",
+    "title": "Escalation requires Admin guidance",
+    "message": "AS-105 v1 was escalated by Chi Nguyen for Admin review.",
+    "targetUrl": "/escalations",
+    "versionId": "ver_as105_v1", "createdAt": "2026-12-06T06:20:00Z", "readAt": null, "emailStatus": "sent"
+  },
+  {
+    "id": "ntf_005", "userId": "usr_chi", "kind": "escalation_resolved",
+    "title": "Escalation resolved by Admin",
+    "message": "Escalation on AS-106 v1 was resolved by An Pham.",
+    "targetUrl": "/campaigns/cmp_q1/assets/ast_106/versions/ver_as106_v1/review",
+    "versionId": "ver_as106_v1", "createdAt": "2026-12-03T08:00:00Z", "readAt": "2026-12-03T08:15:00Z", "emailStatus": "none"
+  },
+  {
+    "id": "ntf_006", "userId": "usr_an", "kind": "version_approved",
+    "title": "Version approved for release",
+    "message": "AS-119 v1 was approved by Chi Nguyen (APR-006) and is ready for release.",
+    "targetUrl": "/releases",
+    "versionId": "ver_as119_v1", "createdAt": "2026-12-06T02:00:00Z", "readAt": null, "emailStatus": "none"
+  },
+  {
+    "id": "ntf_007", "userId": "usr_an", "kind": "approval_superseded",
+    "title": "Approved version superseded",
+    "message": "Approved AS-101 v2 was superseded by new upload v3.",
+    "targetUrl": "/campaigns/cmp_q1/assets/ast_101",
+    "versionId": "ver_as101_v2", "createdAt": "2026-12-06T07:32:00Z", "readAt": null, "emailStatus": "none"
+  },
+  {
+    "id": "ntf_008", "userId": "usr_mai", "kind": "version_released",
+    "title": "Version released to vendor export",
+    "message": "AS-101 v3 was released (REL-001) by An Pham. Export is ready.",
+    "targetUrl": "/releases/rel_001",
+    "versionId": "ver_as101_v3", "createdAt": "2026-12-06T08:45:00Z", "readAt": null, "emailStatus": "failed"
+  }
+]

@@ -1,0 +1,248 @@
+{
+  "at": "2026-12-06T17:29:00.992Z",
+  "target": "local",
+  "base": "http://localhost:8787",
+  "baseline": {
+    "n": 10,
+    "min": 21,
+    "p50": 27,
+    "p95": 253,
+    "max": 253
+  },
+  "series": [
+    {
+      "name": "better-auth default (scrypt) hash+verify",
+      "ok": 10,
+      "count": 10,
+      "rows": [
+        {
+          "status": 200,
+          "ms": 554,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 543,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 547,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 542,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 544,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 543,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 542,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 540,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 537,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 546,
+          "cpuLimit": false
+        }
+      ]
+    },
+    {
+      "name": "PBKDF2-SHA256 10000 iterations (one derive)",
+      "ok": 10,
+      "count": 10,
+      "rows": [
+        {
+          "status": 200,
+          "ms": 56,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 43,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 43,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 50,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 47,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 59,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 45,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 46,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 33,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 24,
+          "cpuLimit": false
+        }
+      ]
+    },
+    {
+      "name": "PBKDF2-SHA256 50000 iterations (one derive)",
+      "ok": 10,
+      "count": 10,
+      "rows": [
+        {
+          "status": 200,
+          "ms": 159,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 131,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 138,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 137,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 132,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 155,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 132,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 131,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 144,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 129,
+          "cpuLimit": false
+        }
+      ]
+    },
+    {
+      "name": "PBKDF2-SHA256 100000 iterations (one derive)",
+      "ok": 10,
+      "count": 10,
+      "rows": [
+        {
+          "status": 200,
+          "ms": 245,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 235,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 236,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 257,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 229,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 268,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 239,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 246,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 234,
+          "cpuLimit": false
+        },
+        {
+          "status": 200,
+          "ms": 250,
+          "cpuLimit": false
+        }
+      ]
+    }
+  ],
+  "pbkdf2_600k": {
+    "ok": true,
+    "iterations": 600000,
+    "bytes": 32
+  },
+  "verdict": "LOCAL-WORKS (CPU limit not enforced locally)"
+}

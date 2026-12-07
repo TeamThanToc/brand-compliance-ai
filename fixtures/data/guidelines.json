@@ -1,0 +1,44 @@
+[
+  {
+    "id": "gdl_nf_bg",
+    "code": "NF-BG",
+    "title": "Nera Finance Brand Compliance Guidelines",
+    "versionLabel": "v1.0",
+    "kind": "brand",
+    "language": "vi",
+    "fileName": "Sample_Brand_Nera_Finance_Guidlines_and_Compliance.pdf",
+    "pageCount": 73,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ingestionStatus": "approved",
+    "createdBy": "usr_olivia",
+    "createdAt": "2026-11-05T02:00:00Z"
+  },
+  {
+    "id": "gdl_fsg03",
+    "code": "FSG-03",
+    "title": "Guidelines on Standards of Conduct for Digital Advertising Activities",
+    "versionLabel": "2025-09",
+    "kind": "regulation",
+    "language": "en",
+    "fileName": "Guidelines on Standards of Conduct for Digital Advertising Activities.pdf",
+    "pageCount": 15,
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "ingestionStatus": "approved",
+    "createdBy": "usr_olivia",
+    "createdAt": "2026-11-05T02:30:00Z"
+  },
+  {
+    "id": "gdl_wealth_supp",
+    "code": "SG-WLT",
+    "title": "Nera Wealth Campaign Visual Supplement",
+    "versionLabel": "v0.9",
+    "kind": "brand",
+    "language": "en",
+    "fileName": "Nera_Wealth_Supplement_v09.pdf",
+    "pageCount": 12,
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "ingestionStatus": "in_review",
+    "createdBy": "usr_olivia",
+    "createdAt": "2026-12-05T04:00:00Z"
+  }
+]
