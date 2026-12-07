@@ -5,3 +5,4 @@ export * from "./provider.js";
 export * from "./gemini.js";
 export * from "./config.js";
 export * from "./provider-file.js";
+export * from "./scoring/index.js";

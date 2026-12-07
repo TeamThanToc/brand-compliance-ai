@@ -59,8 +59,8 @@ export interface LlmProvider {
   generate(req: GenerateRequest): Promise<GenerateResult>;
 }
 
-/** Error codes an adapter can raise; the same values as `check_run.error_code` (`quota_reached` is ours, not the provider's). */
-export type LlmErrorCode = Exclude<RunErrorCode, "quota_reached">;
+/** The same values as `check_run.error_code`. Adapters never raise `quota_reached`; our own limiter does (FR-SCORE-11). */
+export type LlmErrorCode = RunErrorCode;
 
 /**
  * The only error an adapter throws. `transient` says whether FR-SCORE-08 retries it; `retryAfterMs` carries the
