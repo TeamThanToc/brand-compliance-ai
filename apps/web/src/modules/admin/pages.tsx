@@ -67,7 +67,7 @@ export function AiUsagePage() {
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={t.dailyCap}
-          aria-valuenow={t.calls}
+          aria-valuenow={Math.min(t.calls, t.dailyCap)}
           aria-valuetext={`${t.calls} of ${t.dailyCap} daily calls used`}
           className="h-3 overflow-hidden rounded-full bg-subtle"
         >
