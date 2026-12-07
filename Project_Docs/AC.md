@@ -207,9 +207,9 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Not written |
 | AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/web/src/modules/history/demo-flow.test.ts` | Passing |
 | AC-HIST-02.1 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
