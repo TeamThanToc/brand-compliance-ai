@@ -1,4 +1,10 @@
-import type { CheckType, Claim, ClaimDiff, FindingDiff, VersionComparisonResponse, VersionDetailResponse } from "@bcai/contracts";
+import type { AssetVersion, CheckType, Claim, ClaimDiff, FindingDiff, VersionComparisonResponse, VersionDetailResponse } from "@bcai/contracts";
+
+export function comparisonPredecessor<T extends Pick<AssetVersion, "versionNo" | "status">>(versions: readonly T[], currentNo: number) {
+  const earlier = versions.filter((version) => version.versionNo < currentNo)
+    .toSorted((left, right) => right.versionNo - left.versionNo);
+  return earlier.find((version) => version.status !== "draft" && version.status !== "discarded") ?? earlier[0];
+}
 
 export type ComparableFinding = Omit<FindingDiff, "status">;
 const findingKey = (finding: ComparableFinding) => JSON.stringify([finding.checkType, finding.ruleCode]);

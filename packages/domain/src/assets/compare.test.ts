@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareFindings, type ComparableFinding } from "./compare.js";
+import { compareFindings, comparisonPredecessor, type ComparableFinding } from "./compare.js";
 
 function finding(checkType: ComparableFinding["checkType"], ruleCode: string): ComparableFinding {
   return { checkType, ruleCode, summary: ruleCode };
@@ -21,4 +21,15 @@ describe("FR-ASSET-07 finding comparison", () => {
     const first = finding("brand", "NF-BG-02");
     expect(compareFindings([], [first, first])).toEqual([{ ...first, status: "new" }]);
   });
+});
+
+it("AC-ASSET-07.1 prefers a usable predecessor and retains a fallback for a draft-only history", () => {
+  const rows = [
+    { versionNo: 4, status: "in_review" },
+    { versionNo: 2, status: "rejected" },
+    { versionNo: 3, status: "discarded" },
+  ] as const;
+  expect(comparisonPredecessor(rows, 4)?.versionNo).toBe(2);
+  expect(comparisonPredecessor([{ versionNo: 1, status: "discarded" }], 2)?.versionNo).toBe(1);
+  expect(comparisonPredecessor(rows, 1)).toBeUndefined();
 });

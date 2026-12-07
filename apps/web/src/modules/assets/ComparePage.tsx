@@ -1,3 +1,4 @@
+import { api } from "../../data/client";
 // Owner: M1 (Ownership.md). SCR-11 Version comparison (FR-ASSET-07, ADR-049): the version against its
 // predecessor side by side (page, zoom and pan locked together) or as an opacity overlay, with the
 // metadata, claim, score and finding differences. View changes are client state only.
@@ -10,7 +11,6 @@ import { QueryError } from "../../app/errors";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
 import { BandBadge, Pill, VersionStatusBadge } from "../../components/badges";
 import { Card, LinkButton, LoadingBlock, Notice, PageHeader, cx } from "../../components/ui";
-import { loadComparison } from "./comparison";
 import { useVersionFile } from "../../data/files";
 import { CHECK_LABEL, CHECK_NO, INTENT_LABEL, NOTICES } from "../../lib/copy";
 import { useWideScreen } from "../../lib/useMediaQuery";
@@ -78,7 +78,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function ComparePage() {
   const { versionId = "" } = useParams();
   const wide = useWideScreen();
-  const q = useQuery({ queryKey: ["assets", "compare", versionId], queryFn: () => loadComparison(versionId) });
+  const q = useQuery({ queryKey: ["assets", "compare", versionId], queryFn: () => api.getVersionComparison(versionId) });
   const prevFile = useVersionFile(q.data?.previous.version.id);
   const curFile = useVersionFile(q.data?.current.version.id);
   const [sync, setSync] = useState(true);
