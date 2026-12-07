@@ -1,6 +1,6 @@
 # Ownership — Brand Compliance AI
 
-**Status:** v1.0 (Stage 5, 2026-12-07) · **Decisions:** slots M1–M6 (ADR-056), module assignment and generated hot files (ADR-057), gatekeeper (ADR-055)
+**Status:** v1.1 (Stage 5, 2026-12-07; slot holders filled, M6 moved to the M1 holder) · **Decisions:** slots M1–M6 (ADR-056), module assignment and generated hot files (ADR-057), gatekeeper (ADR-055, ADR-062)
 Related: `Process.md` (how work flows), `SRS.md` §3.1 (FR mapping), `UX-UI.md` §6.4 (screens), `Data.md` (tables).
 
 Each slot owns a **vertical slice**: its tables, contract files, API routes, domain rules, screens and E2E specs. A slot is filled by one person or one agent; the holder's name and GitHub handle are added when it is filled (ADR-056). The gatekeeper reads §3 to check that a pull request stays inside its slot's touch zone.
@@ -11,16 +11,16 @@ Each slot owns a **vertical slice**: its tables, contract files, API routes, dom
 
 | Slot | Holder | GitHub | Main agent | Modules | FRs | Screens |
 |---|---|---|---|---|---|---|
-| **M1** | — | — | — | `assets` | FR-ASSET-01 … 08 (8) | SCR-07, SCR-08, SCR-09, SCR-11 |
-| **M2** | — | — | — | `scoring`, `packages/llm`, `evals` | FR-SCORE-01 … 14 (14) | SCR-10 |
-| **M3** | — | — | — | `review` | FR-REVIEW-01 … 10 (10) | SCR-12, SCR-13, SCR-14, SCR-23 |
-| **M4** | — | — | — | `release`, `history` | FR-REL-01 … 07, FR-HIST-01 … 03 (10) | SCR-15, SCR-16, SCR-17, SCR-18 |
-| **M5** | — | — | — | `campaigns`, `roles`, `notifications` | FR-CAMP-01 … 06, FR-ROLE-01 … 04, FR-NOTIF-01 … 02 (12) | SCR-04, SCR-05, SCR-06, SCR-19 |
-| **M6** | — | — | — | `auth`, `rules`, `admin` | FR-AUTH-01 … 04, FR-RULE-01 … 06, FR-OPS-03 (11) | SCR-01, SCR-02, SCR-03, SCR-20, SCR-21, SCR-22, SCR-24, SCR-25 |
-| **Leader** | KEM | — | — | foundation (`ops`) | FR-OPS-01, FR-OPS-02 (2) | SCR-26, app shell and navigation |
-| **Gatekeeper** | gatekeeper account | — | Codex CLI | merge queue (ADR-055) | — | — |
+| **M1** | Member 4 | guest2150504-cmd | Codex | `assets` | FR-ASSET-01 … 08 (8) | SCR-07, SCR-08, SCR-09, SCR-11 |
+| **M2** | Member 6 | hilnaim9-cmyk | Claude Code | `scoring`, `packages/llm`, `evals` | FR-SCORE-01 … 14 (14) | SCR-10 |
+| **M3** | Member 5 | phuongtra2006 | Codex | `review` | FR-REVIEW-01 … 10 (10) | SCR-12, SCR-13, SCR-14, SCR-23 |
+| **M4** | Member 7 | tamdm1105 | Claude Code | `release`, `history` | FR-REL-01 … 07, FR-HIST-01 … 03 (10) | SCR-15, SCR-16, SCR-17, SCR-18 |
+| **M5** | Member 3 | ntdcecmat-max | Codex | `campaigns`, `roles`, `notifications` | FR-CAMP-01 … 06, FR-ROLE-01 … 04, FR-NOTIF-01 … 02 (12) | SCR-04, SCR-05, SCR-06, SCR-19 |
+| **M6** | Member 4 | guest2150504-cmd | Codex | `auth`, `rules`, `admin` | FR-AUTH-01 … 04, FR-RULE-01 … 06, FR-OPS-03 (11) | SCR-01, SCR-02, SCR-03, SCR-20, SCR-21, SCR-22, SCR-24, SCR-25 |
+| **Leader** | KEM | DK999vn | Claude Code | foundation (`ops`) | FR-OPS-01, FR-OPS-02 (2) | SCR-26, app shell and navigation |
+| **Gatekeeper** | gatekeeper account | — | none: GitHub-hosted runner, conflicts go back to the holder (ADR-062) | merge queue (ADR-055, ADR-062) | — | — |
 
-Totals: 67 FRs. The main agent column records which agent writes most of the slot's code; a pull request is always reviewed by an agent from another vendor (`Process.md` §5).
+Totals: 67 FRs. M1 and M6 share one holder (the first M6 holder's machine failed); their touch zones do not overlap. The main agent column records which agent writes most of the slot's code; a pull request is always reviewed by an agent from another vendor (`Process.md` §5).
 
 ## 2. Use cases and E2E specs
 
