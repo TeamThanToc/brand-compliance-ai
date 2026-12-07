@@ -23899,10 +23899,7 @@
         "summary": "FR-ASSET-05 · SCR-09",
         "x-owner": "M1",
         "x-access": {
-          "kind": "campaign_role",
-          "roles": [
-            "maker"
-          ]
+          "kind": "campaign_member"
         },
         "parameters": [
           {
