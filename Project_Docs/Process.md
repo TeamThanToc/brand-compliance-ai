@@ -1,6 +1,6 @@
 # Process — Brand Compliance AI
 
-**Status:** v1.0 (Stage 5, 2026-12-07) · **Decisions:** gatekeeper on a self-hosted runner (ADR-055), slots (ADR-056), module assignment (ADR-057), pnpm (ADR-058); working defaults S-01 … S-14 in §15 (ADR-059)
+**Status:** v1.1 (Stage 5, 2026-12-07) · **Decisions:** gatekeeper workflow (ADR-055) on GitHub-hosted runners (ADR-062), slots (ADR-056), module assignment (ADR-057), pnpm (ADR-058); working defaults S-01 … S-14 in §15 (ADR-059)
 Related: `Ownership.md` (who owns what), `AGENTS.md` (rules for agents), `DevOps-SRE.md` (pipeline and runbooks), `QA-Testing.md` (test layers).
 
 How seven people, or one person with several agents, change the code in parallel without stepping on each other. Every change reaches `main` through one door: the gatekeeper.
@@ -9,7 +9,7 @@ How seven people, or one person with several agents, change the code in parallel
 
 ## 1. Modes and sessions
 
-- **Team mode:** the team works together in a session of 4–6 hours. The gatekeeper machine is on for the whole session; the leader is present to approve document changes and settle spec conflicts at once.
+- **Team mode:** the team works together in a session of 4–6 hours. The gatekeeper runs on GitHub-hosted runners, so no member's machine has to stay on; the leader is present to approve document changes and settle spec conflicts at once.
 - **One-person mode:** one person runs several agents (Claude Code, Codex, Antigravity). Each agent fills a slot in `Ownership.md`, with its own worktree, branch and touch zone, and still opens pull requests through the gatekeeper.
 - Outside a session, pull requests wait. An urgent merge uses the fallback in §8.6.
 
@@ -18,7 +18,7 @@ How seven people, or one person with several agents, change the code in parallel
 | Who | GitHub access | How they work |
 |---|---|---|
 | Leader (KEM) | Admin of the organization | Approves `Project_Docs/` and protected files; settles spec conflicts |
-| Gatekeeper account | Write on the repository; the only account that merges | Runs the self-hosted runner and Codex CLI on the gatekeeper machine |
+| Gatekeeper account | Write on the repository; the only account that merges | Its token (`GATEKEEPER_TOKEN`) lets the gatekeeper workflow merge, label and comment; nobody works from it day to day |
 | Slot holders | **Triage** (can label, cannot push) | Work on a fork of the private repository; open pull requests from it |
 
 - The organization setting **"Allow forking of private repositories"** is on, and **"Run workflows from fork pull requests"** is on for private repositories, so the gatekeeper workflow sees fork pull requests.
@@ -39,8 +39,8 @@ All GitHub secrets are **repository** secrets: GitHub Free gives private reposit
 |---|---|---|
 | `LEADER_LOGINS` | Comma-separated GitHub logins of the leader (no spaces) | Gatekeeper (approval of protected files), production deploy |
 | `GATEKEEPER_LOG_ISSUE` | Number of the merge log issue | Gatekeeper |
-| `GATEKEEPER_RUNNER` | Empty (= `gatekeeper`, the self-hosted runner) or `ubuntu-latest` (§8.6) | Gatekeeper |
-| `GATEKEEPER_AGENT_CMD` | Command that starts Codex CLI on a trivial rebase conflict; empty = return every conflict | Gatekeeper |
+| `GATEKEEPER_RUNNER` | Empty (= `ubuntu-latest`, GitHub-hosted, ADR-062) or the label of a self-hosted runner (§8.6) | Gatekeeper |
+| `GATEKEEPER_AGENT_CMD` | Command that starts an agent on a trivial rebase conflict; empty = return every conflict. Stays empty on GitHub-hosted runners (ADR-062) | Gatekeeper |
 | `DEV_APP_URL`, `PROD_APP_URL` | Public URL of each environment | Smoke test after deploy |
 
 One-time repository setup by the leader: create the labels with `node scripts/gatekeeper/setup-labels.mjs`, open the merge log issue, then set the secrets and variables above. `pnpm install` points Git at `scripts/hooks/`, whose pre-commit hook runs Gitleaks on staged files when it is installed.
@@ -84,18 +84,19 @@ The contract is `packages/contracts/` (schemas and the route table) and the gene
 3. **Expand first, contract later** (`Data.md` §9): add columns and tables in one release, remove old ones in a later one. Destructive changes need PO/PM approval.
 4. The gatekeeper lints every migration with Squawk and applies it to the `ci` branch before the tests.
 
-## 8. The gatekeeper (ADR-055)
+## 8. The gatekeeper (ADR-055, ADR-062)
 
 ### 8.1 Setup
 
-- A member's machine with at least 4 cores, 16 GB RAM, an NVMe SSD, Linux or WSL2, on during sessions.
-- A GitHub Actions **self-hosted runner** registered to the repository with the label `gatekeeper`, running as its own OS user.
-- Installed once on that machine: Node 22+, pnpm, Git, GitHub CLI, Playwright browsers, Gitleaks, Semgrep, OSV-Scanner, oasdiff, Squawk, Codex CLI (signed in with the gatekeeper account's ChatGPT plan).
-- The machine holds no production secrets. The gatekeeper job is given only `GATEKEEPER_TOKEN` and the Neon `ci` branch URL; the production secrets are named only in `deploy.yml`, which runs on GitHub-hosted runners.
+- The workflow runs on **GitHub-hosted runners** (`ubuntu-latest`; for a private repository 2 CPU and 8 GB RAM). No member's machine has to be on.
+- Each run installs what it needs: Node 22, pnpm and the check tools (Gitleaks, Semgrep, OSV-Scanner, oasdiff, Squawk) at the versions pinned in the workflow.
+- **Budget:** GitHub Free includes about 2,000 Linux minutes a month for private repositories, shared with `deploy.yml`. A run takes about 15–20 minutes per pull request, so the month holds about 100–130 pull requests. The spending limit stays at 0 USD: when the minutes run out, the gatekeeper stops until the next month (§8.6). Running `pnpm gatekeeper:checks` before the `ready` label (§3 step 7) keeps failed runs, and wasted minutes, rare.
+- **No conflict agent:** `GATEKEEPER_AGENT_CMD` stays empty, so every rebase conflict returns the pull request to its holder.
+- The job is given only `GATEKEEPER_TOKEN` and the Neon `ci` branch URL; the production secrets are named only in `deploy.yml`.
 
 ### 8.2 The loop
 
-`.github/workflows/gatekeeper.yml` starts when a pull request gets the label `ready` (or by hand). It runs `scripts/gatekeeper/run.mjs` on the runner labelled by the repository variable `GATEKEEPER_RUNNER` (default `gatekeeper`). A concurrency group keeps one loop at a time. The loop takes every open pull request labelled `ready`, oldest first:
+`.github/workflows/gatekeeper.yml` starts when a pull request gets the label `ready` (or by hand). It runs `scripts/gatekeeper/run.mjs` on the runner labelled by the repository variable `GATEKEEPER_RUNNER` (default `ubuntu-latest`). A concurrency group keeps one loop at a time. The loop takes every open pull request labelled `ready`, oldest first:
 
 1. **Rules.** Returned if it touches `Project_Docs/` (other than the generated `AC.md`) or another protected file without an approving review from the leader, or touches files outside the slot's touch zone (`Ownership.md` §3; the slot is read from the pull request body).
 2. **Rebase** onto the latest `main`. A conflict is handed to the gatekeeper agent only if it is trivial (imports, line order, lockfile); otherwise the pull request is returned.
@@ -131,7 +132,7 @@ The list lives in `scripts/gatekeeper/checks.mjs`; this table and that file chan
 
 | May | May not |
 |---|---|
-| Rebase; resolve trivial text conflicts (imports, line order, regenerate the lockfile) | Change a member's business logic |
+| Rebase; resolve trivial text conflicts (imports, line order, regenerate the lockfile) only through `GATEKEEPER_AGENT_CMD`, which is empty under ADR-062, so today every conflict goes back to the holder | Change a member's business logic |
 | Run the checks, merge, deploy behind flags | Edit, skip or delete a test to get green |
 | Revert at once a commit that turns `main` red | Edit `Project_Docs/` or merge without the leader's approval where it is needed |
 | Return a pull request with the reason and the log | Turn off any check |
@@ -140,9 +141,9 @@ The list lives in `scripts/gatekeeper/checks.mjs`; this table and that file chan
 
 `AC.md` already shows the new tests because the pull request regenerated it (check 3). The weekly indicators in `DevOps-SRE.md` §5 come from the merge log: pull requests returned, returns per pull request, AC rows passing.
 
-### 8.6 When the gatekeeper machine is off
+### 8.6 When the included minutes run out
 
-See `DevOps-SRE.md` §8: the leader registers their own machine as a runner with the label `gatekeeper`, or sets `GATEKEEPER_RUNNER=ubuntu-latest` for the same workflow on GitHub-hosted runners (uses the included minutes; the workflow then installs the tools itself).
+See `DevOps-SRE.md` §8: pull requests wait for the next month, or a member registers their machine as a self-hosted runner and the leader sets `GATEKEEPER_RUNNER` to its label until the month resets. A self-hosted runner needs the tools of §8.1 installed once; self-hosted minutes are free.
 
 ## 9. Generated and hot files
 
@@ -182,8 +183,8 @@ Each module ships behind `<module>.enabled` (OpenFeature with the `feature_flag`
 
 ## 14. Session checklist
 
-**Start:** gatekeeper machine on, runner online; `main` green; each holder pulls `main` and picks an issue; spec questions from the last session answered.
-**End:** no pull request left `ready`; merge log reviewed (returns, causes); open `need-PO` items listed for the leader; worktrees and Neon branches of merged tasks deleted; gatekeeper machine off.
+**Start:** Actions minutes left for the month (Settings → Billing); `main` green; each holder pulls `main` and picks an issue; spec questions from the last session answered.
+**End:** no pull request left `ready`; merge log reviewed (returns, causes); open `need-PO` items listed for the leader; worktrees and Neon branches of merged tasks deleted.
 
 ## 15. Working defaults (accepted by KEM on 2026-12-07, ADR-059)
 
@@ -207,6 +208,6 @@ Each module ships behind `<module>.enabled` (OpenFeature with the `feature_flag`
 ## 16. Stage 5 exit gate
 
 1. KEM creates the GitHub organization (Free), the private repository, the gatekeeper account and the secrets in §2, and pushes the first commit.
-2. The gatekeeper machine registers the runner and passes one run of `pnpm gatekeeper:checks` on `main`.
+2. The gatekeeper workflow, started by hand on `main`, passes one run on a GitHub-hosted runner.
 3. KEM tags `docs-v1.0` on the commit that holds this set of documents.
 4. Each filled slot opens its test pull request (S-14); the gatekeeper merges all of them without a conflict.
