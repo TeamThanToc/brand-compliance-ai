@@ -11,7 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkEnv, run, runChecks } from "./checks.mjs";
+import { checkEnv, run, runChecks, show } from "./checks.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const local = process.argv.includes("--local");
@@ -31,19 +31,20 @@ const GENERATED = [
 ];
 const MIGRATIONS = /^packages\/db\/migrations\//;
 
-const sh = (cmd, opts = {}) => run(cmd, { cwd: root, env: process.env, quiet: true, ...opts });
-const must = (cmd) => {
-  const r = sh(cmd);
-  if (!r.ok) throw new Error(`${cmd}\n${r.output}`);
+// Every command is an argument list (no shell): branch names, titles and file names come from pull requests.
+const sh = (argv, opts = {}) => run(argv, { cwd: root, env: process.env, quiet: true, ...opts });
+const must = (argv) => {
+  const r = sh(argv);
+  if (!r.ok) throw new Error(`${show(argv)}\n${r.output}`);
   return r.output.trim();
 };
-const gh = (args) => JSON.parse(must(`gh ${args}`) || "null");
+const gh = (...args) => JSON.parse(must(["gh", ...args]) || "null");
 // Git talks to GitHub with the gatekeeper token through the GitHub CLI; nothing is stored in .git/config,
 // and check commands (which run without GH_TOKEN) get no credentials.
-const GIT_AUTH = `-c credential.helper= -c credential.helper="!gh auth git-credential"`;
+const GIT_AUTH = ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"];
 
 function hasRef(ref) {
-  return sh(`git rev-parse --verify --quiet ${ref}`).ok;
+  return sh(["git", "rev-parse", "--verify", "--quiet", ref]).ok;
 }
 
 // ---------------------------------------------------------------- local mode
@@ -117,11 +118,11 @@ function tail(text, lines = 60) {
 function comment(n, body) {
   const file = path.join(os.tmpdir(), `gk-comment-${n}.md`);
   fs.writeFileSync(file, body);
-  must(`gh pr comment ${n} --body-file "${file}"`);
+  must(["gh", "pr", "comment", String(n), "--body-file", file]);
 }
 
 function giveBack(pr, reason, log = "") {
-  const since = sh(`git log --oneline ${pr.baseOid ?? "origin/main"}..origin/main`).output.trim();
+  const since = sh(["git", "log", "--oneline", `${pr.baseOid ?? "origin/main"}..origin/main`]).output.trim();
   comment(
     pr.number,
     [
@@ -131,7 +132,7 @@ function giveBack(pr, reason, log = "") {
       "\nFix it, then label `ready` again (Process.md §3).",
     ].join("\n"),
   );
-  must(`gh pr edit ${pr.number} --remove-label ready --add-label returned`);
+  must(["gh", "pr", "edit", String(pr.number), "--remove-label", "ready", "--add-label", "returned"]);
 }
 
 function logLine(text) {
@@ -139,30 +140,31 @@ function logLine(text) {
   if (logIssue) {
     const file = path.join(os.tmpdir(), "gk-log.md");
     fs.writeFileSync(file, text);
-    sh(`gh issue comment ${Number(logIssue)} --body-file "${file}"`);
+    sh(["gh", "issue", "comment", String(Number(logIssue)), "--body-file", file]);
   }
 }
 
 /** Rebase the PR onto origin/main in a local branch. Returns { ok, reason }. */
 function rebase(pr) {
   const n = pr.number;
-  must(`git ${GIT_AUTH} fetch --quiet origin main`);
-  must(`git ${GIT_AUTH} fetch --quiet --force origin pull/${n}/head:gk/pr-${n}`);
-  must(`git checkout --quiet --force gk/pr-${n}`);
-  pr.baseOid = must(`git merge-base gk/pr-${n} origin/main`);
-  if (sh(`git rebase origin/main`).ok) return { ok: true, resolved: false };
+  must(["git", ...GIT_AUTH, "fetch", "--quiet", "origin", "main"]);
+  must(["git", ...GIT_AUTH, "fetch", "--quiet", "--force", "origin", `pull/${n}/head:gk/pr-${n}`]);
+  must(["git", "checkout", "--quiet", "--force", `gk/pr-${n}`]);
+  pr.baseOid = must(["git", "merge-base", `gk/pr-${n}`, "origin/main"]);
+  if (sh(["git", "rebase", "origin/main"]).ok) return { ok: true, resolved: false };
 
-  const conflicted = sh(`git diff --name-only --diff-filter=U`).output.trim();
+  const conflicted = sh(["git", "diff", "--name-only", "--diff-filter=U"]).output.trim();
   const agent = process.env.GATEKEEPER_AGENT_CMD;
   if (agent) {
     // The agent may only resolve trivial conflicts (Process.md §8.4); it is told the files and the rule.
-    // It runs without the gatekeeper token, like the checks.
-    sh(agent, { env: { ...checkEnv(), GK_PR: String(n), GK_CONFLICTS: conflicted } });
-    const left = sh(`git diff --name-only --diff-filter=U`).output.trim();
-    if (!left && sh(`git -c core.editor=true rebase --continue`, { env: { ...process.env, GIT_EDITOR: "true" } }).ok)
+    // It runs without the gatekeeper token, like the checks. The command is the leader's repository
+    // variable, never pull request text; the PR number and file names reach it only as environment variables.
+    sh(["bash", "-c", agent], { env: { ...checkEnv(), GK_PR: String(n), GK_CONFLICTS: conflicted } });
+    const left = sh(["git", "diff", "--name-only", "--diff-filter=U"]).output.trim();
+    if (!left && sh(["git", "-c", "core.editor=true", "rebase", "--continue"], { env: { ...process.env, GIT_EDITOR: "true" } }).ok)
       return { ok: true, resolved: true };
   }
-  sh(`git rebase --abort`);
+  sh(["git", "rebase", "--abort"]);
   return { ok: false, reason: `Rebase onto main has conflicts in: ${conflicted.split("\n").join(", ")}` };
 }
 
@@ -171,11 +173,10 @@ function merge(pr, resolved) {
   if (resolved) {
     // Push the resolved rebase to the PR branch (fork PRs allow maintainer edits by default), then merge that head.
     const remote = `https://github.com/${pr.headRepositoryOwner.login}/${pr.headRepository.name}.git`;
-    must(`git ${GIT_AUTH} push --force-with-lease=${pr.headRefName}:${pr.headRefOid} ${remote} HEAD:${pr.headRefName}`);
-    pr.headRefOid = must(`git rev-parse HEAD`);
+    must(["git", ...GIT_AUTH, "push", `--force-with-lease=${pr.headRefName}:${pr.headRefOid}`, remote, `HEAD:refs/heads/${pr.headRefName}`]);
+    pr.headRefOid = must(["git", "rev-parse", "HEAD"]);
   }
-  const subject = `${pr.title} (#${n})`.replace(/"/g, "'");
-  must(`gh pr merge ${n} --squash --match-head-commit ${pr.headRefOid} --subject "${subject}"`);
+  must(["gh", "pr", "merge", String(n), "--squash", "--match-head-commit", pr.headRefOid, "--subject", `${pr.title} (#${n})`]);
 }
 
 // ---------------------------------------------------------------- main loop
@@ -183,7 +184,8 @@ const zones = touchZones();
 const seen = new Set();
 for (;;) {
   const prs = gh(
-    `pr list --state open --label ready --limit 50 --json number,title,body,createdAt,headRefOid,headRefName,headRepository,headRepositoryOwner,files,labels,reviews`,
+    "pr", "list", "--state", "open", "--label", "ready", "--limit", "50", "--json",
+    "number,title,body,createdAt,headRefOid,headRefName,headRepository,headRepositoryOwner,files,labels,reviews",
   )
     .filter((p) => !seen.has(`${p.number}:${p.headRefOid}`))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -221,9 +223,9 @@ for (;;) {
     console.error(err);
     logLine(`${stamp} · #${pr.number} · gatekeeper error, left labelled ready · ${String(err.message).split("\n")[0]}`);
   } finally {
-    sh(`git checkout --quiet --force main`);
-    sh(`git reset --quiet --hard origin/main`);
-    sh(`git branch -D gk/pr-${pr.number}`);
+    sh(["git", "checkout", "--quiet", "--force", "main"]);
+    sh(["git", "reset", "--quiet", "--hard", "origin/main"]);
+    sh(["git", "branch", "-D", `gk/pr-${pr.number}`]);
   }
 }
 console.log("\nNo pull request left labelled ready.");

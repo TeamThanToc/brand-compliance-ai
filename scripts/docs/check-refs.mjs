@@ -39,7 +39,9 @@ const scr = new Set(ux ? [...ux.matchAll(/^#{2,4} (SCR-\d+)/gm)].map((m) => m[1]
 const problems = [];
 const expand = (t, prefix) => {
   const out = new Set();
-  const re = new RegExp(`(?<![A-Z])${prefix}-([A-Z]+)-(\\d+)((?:\\s*(?:,|…|\\.\\.\\.)\\s*\\d+)*)`, "g");
+  // Only FR references are expanded, so the pattern is a literal.
+  if (prefix !== "FR") throw new Error(`expand: only FR references are supported, not ${prefix}`);
+  const re = /(?<![A-Z])FR-([A-Z]+)-(\d+)((?:\s*(?:,|…|\.\.\.)\s*\d+)*)/g;
   for (const m of t.matchAll(re)) {
     const g = m[1];
     out.add(`${prefix}-${g}-${m[2]}`);

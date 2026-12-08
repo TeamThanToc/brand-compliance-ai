@@ -17,7 +17,6 @@ let failed = 0;
 for (const [name, color, description] of LABELS) {
   const r = spawnSync("gh", ["label", "create", name, "--color", color, "--description", description, "--force"], {
     stdio: "inherit",
-    shell: process.platform === "win32",
   });
   if (r.status !== 0) failed++;
 }
