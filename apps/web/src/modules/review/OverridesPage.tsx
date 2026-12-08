@@ -52,21 +52,21 @@ export function OverridesPage() {
   const toast = useToast();
   const [campaignId, setCampaignId] = useState("");
   const [days, setDays] = useState(30);
-  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns() });
-  const filters = { campaignId: campaignId || undefined, days };
-  const q = useQuery({ queryKey: ["review", "overrides", filters], queryFn: () => api.getOverrideRateAnalytics(filters), placeholderData: (p) => p });
-
   const allowed = isOrgAdmin(me) || Object.keys(me.campaignRoles).some((c) => can(me, "overrides.view", c));
+  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: allowed });
+  const filters = { campaignId: campaignId || undefined, days };
+  const q = useQuery({ queryKey: ["review", "overrides", filters], queryFn: () => api.getOverrideRateAnalytics(filters), enabled: allowed, placeholderData: (p) => p });
+
   if (!allowed) return <Navigate to="/403" replace />;
   if (q.isPending) return <LoadingBlock rows={6} />;
   if (q.error) return <QueryError error={q.error} onRetry={() => void q.refetch()} />;
   const visible = (campaigns.data ?? []).filter((c) => isOrgAdmin(me) || me.campaignRoles[c.id]?.includes("admin"));
 
   // Decision references carry the version only; its page needs the asset, so look it up on click.
-  const openVersion = async (versionId: string) => {
+  const openDecision = async (versionId: string, decisionId: string) => {
     try {
       const d = await qc.fetchQuery({ queryKey: ["review", "version", versionId], queryFn: () => api.getVersionDetail(versionId) });
-      void navigate(`/campaigns/${d.campaign.id}/assets/${d.asset.id}/versions/${versionId}`);
+      void navigate(`/campaigns/${d.campaign.id}/assets/${d.asset.id}/versions/${versionId}/review?decision=${encodeURIComponent(decisionId)}`);
     } catch (e) {
       toast(toApiError(e).message, "error");
     }
@@ -116,7 +116,7 @@ export function OverridesPage() {
                     <ul className="mt-1 flex flex-wrap gap-2">
                       {r.decisionRefs.map((ref) => (
                         <li key={ref.decisionId}>
-                          <button type="button" className="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs hover:bg-info-bg" onClick={() => void openVersion(ref.versionId)}>
+                          <button type="button" className="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs hover:bg-info-bg" onClick={() => void openDecision(ref.versionId, ref.decisionId)}>
                             <span className="font-mono">{ref.displayId}</span> ({ref.displayRef})
                           </button>
                         </li>

@@ -2,6 +2,7 @@ import { createDb, schema, uuidv7 } from "@bcai/db";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { Session } from "../../env.js";
+import { queryOverrideRate } from "./analytics.js";
 import { commitReviewDecision, type DecisionContext } from "./decision-repository.js";
 import { queryEscalations } from "./escalations.js";
 import type { ReviewTransaction } from "./review-db.js";
@@ -37,7 +38,8 @@ async function setup(tx: ReviewTransaction, options: { logoFail?: boolean; masNa
   const maker = uuidv7();
   const checker = uuidv7();
   const admin = uuidv7();
-  await tx.insert(user).values([maker, checker, admin].map((id, index) => ({
+  const reviewerMaker = uuidv7();
+  await tx.insert(user).values([maker, checker, admin, reviewerMaker].map((id, index) => ({
     id,
     name: `Review fixture ${index}`,
     displayName: `Review fixture ${index}`,
@@ -52,6 +54,7 @@ async function setup(tx: ReviewTransaction, options: { logoFail?: boolean; masNa
     { campaignId, userId: maker, role: "checker", grantedBy: admin },
     { campaignId, userId: checker, role: "checker", grantedBy: admin },
     { campaignId, userId: admin, role: "admin", grantedBy: admin },
+    { campaignId, userId: reviewerMaker, role: "maker", grantedBy: admin },
   ]);
   const assetId = uuidv7();
   await tx.insert(asset).values({ id: assetId, campaignId, name: "Review fixture artwork", createdBy: maker, versionCounter: 1 });
@@ -88,7 +91,7 @@ async function setup(tx: ReviewTransaction, options: { logoFail?: boolean; masNa
       versionId, session: member(actorId), input, key: `idem_${uuidv7()}`, requestId: "review-test", now, ...overrides,
     }, () => bucket);
   }
-  return { submit, maker, checker, admin, versionId, manualId, resultIds, campaignId, bucket };
+  return { submit, maker, checker, admin, reviewerMaker, versionId, manualId, resultIds, campaignId, bucket };
 }
 
 describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => {
@@ -171,5 +174,15 @@ describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => 
     const s = await setup(tx);
     await s.submit({ kind: "reject", expectedStatus: "in_review", comment });
     await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "STALE_VERSION" });
+  }));
+
+  it("AC-REVIEW-09.2 refuses analytics to Makers and Checkers without Admin access", () => withRollback(async (tx) => {
+    const s = await setup(tx);
+    for (const actor of [s.reviewerMaker, s.checker]) {
+      await expect(queryOverrideRate(tx, member(actor), { campaignId: s.campaignId, days: 30 }, now))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    await expect(queryOverrideRate(tx, member(s.admin), { campaignId: s.campaignId, days: 30 }, now))
+      .resolves.toEqual({ rows: [], topRules: [] });
   }));
 });

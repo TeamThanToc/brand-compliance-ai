@@ -5,7 +5,7 @@ import type { Band, CheckType, DecisionKind, VersionDetailResponse } from "@bcai
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleCheck, Flag, GitCompare, History, Keyboard, Monitor, ShieldX, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer, clampZoom } from "../../components/ArtworkViewer";
@@ -64,6 +64,12 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const [dialog, setDialog] = useState<DialogState>(null);
   const [locked, setLocked] = useState<Set<CheckType>>(() => new Set());
   const [help, setHelp] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const helpOrigin = useRef<HTMLElement | null>(null);
+  const decisionSection = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useSearchParams();
+  const decisionId = search.get("decision");
+  const selectedDecision = decisionId ? d.decisions.find(({ id }) => id === decisionId) : undefined;
   const [shortcutsOn, setShortcutsOn] = useState(() => localStorage.getItem(SHORTCUTS_KEY) !== "off");
   const key = useRef(idempotencyKey());
   const dialogTrigger = useRef<HTMLElement | null>(null);
@@ -119,6 +125,25 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
     requestAnimationFrame(() => trigger?.focus());
   };
 
+  const openHelp = useCallback(() => {
+    helpOrigin.current = document.activeElement instanceof HTMLElement && document.activeElement.tabIndex >= 0
+      ? document.activeElement
+      : helpButton.current;
+    setHelp(true);
+  }, []);
+  const closeHelp = () => {
+    const origin = helpOrigin.current;
+    setHelp(false);
+    requestAnimationFrame(() => (origin?.isConnected ? origin : helpButton.current)?.focus());
+  };
+
+  useEffect(() => {
+    if (!decisionId) return;
+    const section = decisionSection.current;
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [decisionId]);
+
   const selectFromList = useCallback(
     (id: string) => {
       const f = items.find((i) => i.finding.id === id)?.finding;
@@ -151,17 +176,17 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   // Single-key shortcuts outside text fields; they never decide anything (FR-REVIEW-10, WCAG 2.1.4).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || dialog) return;
-      if (e.key === "?") {
-        e.preventDefault();
-        setHelp(true);
-        return;
-      }
-      if (!shortcutsOn) return;
-      const idx = items.findIndex((i) => i.finding.id === selected);
-      if ((e.key === "j" || e.key === "J") && items.length) selectFromList(items[(idx + 1) % items.length]!.finding.id);
-      else if ((e.key === "k" || e.key === "K") && items.length) selectFromList(items[(idx - 1 + items.length) % items.length]!.finding.id);
-      else if (e.key === "]") setPage((p) => Math.min(v.pageCount, p + 1));
+      if (!shortcutsOn || help || dialog || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === "?") openHelp();
+      else if ((key === "j" || key === "k") && items.length) {
+        const index = items.findIndex((i) => i.finding.id === selected);
+        const offset = key === "j" ? 1 : -1;
+        const next = index < 0 ? (offset === 1 ? 0 : items.length - 1) : (index + offset + items.length) % items.length;
+        const findingId = items[next]!.finding.id;
+        selectFromList(findingId);
+        requestAnimationFrame(() => document.getElementById(`finding-${findingId}`)?.focus({ preventScroll: true }));
+      } else if (e.key === "]") setPage((p) => Math.min(v.pageCount, p + 1));
       else if (e.key === "[") setPage((p) => Math.max(1, p - 1));
       else if (e.key === "+" || e.key === "=") setZoom((z) => clampZoom(z + 0.25));
       else if (e.key === "-") setZoom((z) => clampZoom(z - 0.25));
@@ -171,7 +196,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shortcutsOn, items, selected, selectFromList, v.pageCount, dialog]);
+  }, [shortcutsOn, items, selected, selectFromList, v.pageCount, dialog, help, openHelp]);
 
   const base = `/campaigns/${campaign.id}/assets/${asset.id}/versions/${v.id}`;
   const approveButton = (
@@ -218,7 +243,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
             <LinkButton size="sm" to={`${base}/history`} icon={<History className="size-4" aria-hidden />}>
               History
             </LinkButton>
-            <Button size="sm" variant="ghost" icon={<Keyboard className="size-4" aria-hidden />} onClick={() => setHelp(true)} aria-label="Keyboard shortcuts">
+            <Button size="sm" variant="ghost" icon={<Keyboard className="size-4" aria-hidden />} ref={helpButton} onClick={openHelp} aria-label="Keyboard shortcuts">
               ?
             </Button>
           </>
@@ -380,9 +405,23 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
             </div>
           </Card>
 
-          <Card title="Decisions">
-            <DecisionList decisions={d.decisions} nameOf={(id) => names.get(id)} />
-          </Card>
+          <div ref={decisionSection} tabIndex={-1} className="scroll-mt-40">
+            <Card title="Decisions">
+              {decisionId && (
+                <>
+                  {!selectedDecision && <p className="mb-2 text-sm text-muted">This decision could not be found.</p>}
+                  <Button size="sm" onClick={() => {
+                    const next = new URLSearchParams(search);
+                    next.delete("decision");
+                    setSearch(next, { replace: true });
+                  }}>
+                    Show all decisions
+                  </Button>
+                </>
+              )}
+              <DecisionList decisions={selectedDecision ? [selectedDecision] : d.decisions} nameOf={(id) => names.get(id)} />
+            </Card>
+          </div>
         </div>
       </div>
 
@@ -427,7 +466,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           setShortcutsOn(on);
           localStorage.setItem(SHORTCUTS_KEY, on ? "on" : "off");
         }}
-        onClose={() => setHelp(false)}
+        onClose={closeHelp}
       />
     </div>
   );

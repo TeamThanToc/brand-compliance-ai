@@ -132,11 +132,11 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-REVIEW-07.1 | FR-REVIEW-07 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
 | AC-REVIEW-08.1 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
 | AC-REVIEW-08.2 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
-| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/a11y-review.spec.ts` | Not written |
-| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
+| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/analytics.test.ts` | Passing |
+| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
 
 ### Admin approval and print release — `Modules/Release.md`
 

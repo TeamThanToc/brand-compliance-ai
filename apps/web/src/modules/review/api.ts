@@ -10,12 +10,12 @@ export type ReviewApi = Pick<DataAccessClient, "listReviewQueue" | "listEscalati
   submitDecision(versionId: string, input: DecisionInput): ReturnType<DataAccessClient["submitDecision"]>;
 };
 
-const [queueRoute, decisionRoute, escalationsRoute] = reviewRoutes;
+const [queueRoute, decisionRoute, escalationsRoute, analyticsRoute] = reviewRoutes;
 
 export const reviewApi: ReviewApi = import.meta.env.VITE_DATA_MODE !== "http" ? mockClient : {
   listReviewQueue: (query) => request(queueRoute.method, queueRoute.path, { query }),
   listEscalations: () => request(escalationsRoute.method, escalationsRoute.path),
-  getOverrideRateAnalytics: mockClient.getOverrideRateAnalytics,
+  getOverrideRateAnalytics: (query) => request(analyticsRoute.method, analyticsRoute.path, { query }),
   submitDecision: async (versionId, input) => {
     const { idempotencyKey, evidenceFile, evidenceFileName: _fileName, ...meta } = input;
     const body = new FormData();

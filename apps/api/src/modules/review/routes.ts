@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { bindRoute } from "../../bind.js";
 import type { AppEnv } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
+import { readOverrideRate } from "./analytics.js";
 import { submitReviewDecision } from "./decision-repository.js";
 import { readDecisionRequest } from "./decision-request.js";
 import { readEscalations } from "./escalations.js";
@@ -13,6 +14,7 @@ import { listQueue } from "./queue.js";
 const listReviewQueue = reviewRoutes.find((route) => route.operationId === "listReviewQueue")!;
 const submitDecision = reviewRoutes.find((route) => route.operationId === "submitDecision")!;
 const listEscalations = reviewRoutes.find((route) => route.operationId === "listEscalations")!;
+const getOverrideRate = reviewRoutes.find((route) => route.operationId === "getOverrideRateAnalytics")!;
 const app = new Hono<AppEnv>();
 const reviewFlag = { flag: "review.enabled" };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +51,12 @@ bindRoute(app, submitDecision, async (c, { session, params }) => {
 bindRoute(app, listEscalations, async (c, { session }) => {
   if (!session) throw new ApiFailure("FORBIDDEN");
   return c.json(await readEscalations(c.env, session.userId));
+}, reviewFlag);
+
+bindRoute(app, getOverrideRate, async (c, { session, query }) => {
+  if (!session) throw new ApiFailure("FORBIDDEN");
+  if (query.campaignId && !uuid.test(query.campaignId)) throw new ApiFailure("FORBIDDEN");
+  return c.json(await readOverrideRate(c.env, session, query, c.get("deps").now()));
 }, reviewFlag);
 
 export default app;
