@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@bcai/contracts": "workspace:*",
+    "@bcai/domain": "workspace:*",
     "@bcai/fixtures": "workspace:*",
     "@fontsource-variable/lexend": "5.3.0",
     "@fontsource-variable/outfit": "5.3.0",
