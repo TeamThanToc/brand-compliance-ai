@@ -142,20 +142,20 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-REL-01.1 | FR-REL-01 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-02.1 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-01.1 | FR-REL-01 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-02.1 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-02.2 | FR-REL-02 | db | UC-07, UC-08 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
-| AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/release.test.ts` | Not written |
-| AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/gates.test.ts` | Passing |
+| AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-03.1 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
 | AC-REL-03.2 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
-| AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-06.1 | FR-REL-06 | db | UC-07 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
-| AC-REL-07.1 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-07.2 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-07.3 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-07.1 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
+| AC-REL-07.2 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
+| AC-REL-07.3 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
 
 ### Campaign management — `Modules/Campaigns.md`
 
@@ -203,9 +203,9 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Passing |
 | AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Not written |
-| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/web/src/modules/history/demo-flow.test.ts` | Passing |
 | AC-HIST-02.1 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
 | AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
