@@ -9,7 +9,7 @@ const deps: AppDeps = {
   probes: { database: vi.fn(), r2: vi.fn(), llmProvider: vi.fn() },
 };
 
-it("FR-CAMP-04 gates the mounted mark upload route before opening a database connection", async () => {
+it("gates the mounted mark upload route before opening a database connection", async () => {
   const app = createApp({ ...deps, flags: { isEnabled: async () => false } });
   const response = await app.request("/api/campaigns/019abcde-0000-7000-8000-000000000001/marks", { method: "POST" });
   expect(response.status).toBe(404);

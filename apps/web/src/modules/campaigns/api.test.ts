@@ -6,7 +6,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("FR-CAMP-04 sends the reference image and permission metadata through the shared client", async () => {
+it("sends the reference image and permission metadata through the shared client", async () => {
   vi.stubEnv("VITE_DATA_MODE", "http");
   vi.stubGlobal("location", { origin: "https://example.com" });
   const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "mark" }));

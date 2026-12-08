@@ -168,7 +168,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
 | AC-CAMP-03.2 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
-| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/references.test.ts` | Passing |
 | AC-CAMP-05.1 | FR-CAMP-05 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-06.1 | FR-CAMP-06 | integration | UC-01 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 

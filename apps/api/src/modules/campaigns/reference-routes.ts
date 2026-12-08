@@ -1,11 +1,12 @@
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { AllowedMarkInputSchema, campaignRoutes, UPLOAD_LIMITS } from "@bcai/contracts";
+import { AllowedMarkInputSchema, UPLOAD_LIMITS } from "@bcai/contracts";
 import { uuidv7 } from "@bcai/db";
 import { ApiFailure } from "../../errors.js";
 import type { AppEnv, ModuleApp } from "../../env.js";
 import { bindModuleRoute } from "../roles/bind.js";
 import { historyFor } from "../roles/history.js";
+import { campaignRoute } from "./contract-route.js";
 import { createCampaignReferenceService, type MarkStorage } from "./references.js";
 
 interface MarkBucket {
@@ -32,7 +33,11 @@ function service(db: Parameters<typeof createCampaignReferenceService>[0], c: Co
   return createCampaignReferenceService(db, { newId: uuidv7, ...historyFor(c.get("deps")), storage: storage(c) });
 }
 export function addReferenceRoutes(app: ModuleApp) {
-  const [, , , , , , packs, setPack, marks, create, end] = campaignRoutes;
+  const packs = campaignRoute("listCampaignPacks");
+  const setPack = campaignRoute("setCampaignPack");
+  const marks = campaignRoute("listAllowedMarks");
+  const create = campaignRoute("createAllowedMark");
+  const end = campaignRoute("endAllowedMark");
   const flag = "campaigns.enabled";
   bindModuleRoute(app, packs, flag, (db, actor, { params }, c) => service(db, c).listPacks(actor, params.campaignId));
   bindModuleRoute(app, setPack, flag, (db, actor, { params, body }, c) =>
