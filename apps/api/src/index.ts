@@ -6,7 +6,6 @@ import { eq, sql } from "drizzle-orm";
 import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
 import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
-import { readAiTelemetry } from "./modules/scoring/usage-storage.js";
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import type { AppDeps, Bindings } from "./env.js";
@@ -21,8 +20,7 @@ async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["d
   }
 }
 
-const deps: AppDeps & { readAiTelemetry: typeof readAiTelemetry } = {
-  readAiTelemetry,
+const deps: AppDeps = {
   version: "dev",
   now: () => new Date(),
   resolveSession: resolveAuthSession,

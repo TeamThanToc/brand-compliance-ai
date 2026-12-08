@@ -204,6 +204,9 @@ importers:
       '@bcai/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@bcai/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@neondatabase/serverless@1.2.2)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))

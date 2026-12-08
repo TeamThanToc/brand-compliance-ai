@@ -10,13 +10,7 @@ export interface Bindings {
   DATABASE_URL?: string;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
-  WORK?: { send(body: unknown, options?: { delaySeconds?: number }): Promise<void> };
-  LLM_PROVIDER?: string;
-  LLM_MODEL?: string;
   GEMINI_API_KEY?: string;
-  AI_DAILY_CAP?: string;
-  AI_CONCURRENCY?: string;
-  AI_TIMEOUT_S?: string;
   BUCKET?: { head(key: string): Promise<unknown> };
   /** Queue producer for scoring and extraction work (M2). */
   WORK?: { send(body: unknown, options?: { delaySeconds?: number }): Promise<void> };
