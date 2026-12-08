@@ -356,8 +356,9 @@ function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolea
   const marks = useQuery({ queryKey: ["campaigns", "marks", campaign.id], queryFn: () => api.listAllowedMarks(campaign.id) });
   const [adding, setAdding] = useState(false);
   const [ending, setEnding] = useState<AllowedMark | null>(null);
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
-  const [form, setForm] = useState({ label: "", ownerName: "", permissionRef: "", validFrom: new Date().toISOString().slice(0, 10), validUntil: "", channels: [] as Channel[] });
+  const today = toDateInput(new Date().toISOString());
+  const [endDate, setEndDate] = useState(today);
+  const [form, setForm] = useState({ label: "", ownerName: "", permissionRef: "", validFrom: today, validUntil: "", channels: [] as Channel[] });
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -366,14 +367,16 @@ function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolea
       if (!file) throw new Error("Choose the reference image.");
       const mime = await sniffMime(file);
       if (mime !== "image/png" && mime !== "image/jpeg") throw new Error("Only PNG or JPG is accepted; SVG is refused.");
-      return api.createAllowedMark(campaign.id, {
+      const input = {
         ...form,
+        file,
         fileName: file.name,
         mime,
         sha256: await sha256File(file),
         validFrom: startOfSgtDay(form.validFrom),
         validUntil: endOfSgtDay(form.validUntil),
-      });
+      };
+      return api.createAllowedMark(campaign.id, input);
     },
     onSuccess: async (m) => {
       await invalidate(["campaigns", "history", "release"]);

@@ -43,7 +43,24 @@ export const campaignsApi: CampaignsApi = useHttp ? {
   createCampaign: (json) => request("POST", "/api/campaigns", { json }),
   getCampaignOverview: (id, filters) => request("GET", path(id), { query: { ...filters } }),
   updateCampaign: (id, json) => request("PATCH", path(id), { json }),
-} : mockClient;
+  listCampaignPacks: (id) => request("GET", `${path(id)}/packs`),
+  setCampaignPack: (id, channel, packId) => request("PUT", `${path(id)}/packs/${encodeURIComponent(channel)}`, { json: { packId } }),
+  listAllowedMarks: (id) => request("GET", `${path(id)}/marks`),
+  createAllowedMark: uploadAllowedMark,
+  endAllowedMark: (id, markId, validUntil) => request("PATCH", `${path(id)}/marks/${encodeURIComponent(markId)}`, { json: { validUntil } }),
+} : { ...mockClient, createAllowedMark: uploadAllowedMark };
 
 export const createCampaignAsset: DataAccessClient["createAsset"] = (id, json) =>
   useHttp ? request("POST", `${path(id)}/assets`, { json }) : mockClient.createAsset(id, json);
+
+function uploadAllowedMark(
+  id: string, { file, ...input }: Parameters<CampaignsApi["createAllowedMark"]>[1] & { file?: File },
+): ReturnType<CampaignsApi["createAllowedMark"]> {
+  if (!useHttp) return mockClient.createAllowedMark(id, input);
+  if (!file) return Promise.reject(new Error("Choose the reference image."));
+  const { fileName, mime, ...meta } = input;
+  const body = new FormData();
+  body.append("file", file, fileName);
+  body.append("meta", JSON.stringify(meta));
+  return request("POST", `${path(id)}/marks`, { body });
+}

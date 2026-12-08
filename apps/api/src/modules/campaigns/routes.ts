@@ -5,6 +5,7 @@ import type { AppEnv } from "../../env.js";
 import { bindModuleRoute } from "../roles/bind.js";
 import { historyFor } from "../roles/history.js";
 import { createCampaignService } from "./campaigns.js";
+import { addReferenceRoutes } from "./reference-routes.js";
 
 type Dependencies = Parameters<typeof createCampaignService>[1];
 declare module "../../env.js" {
@@ -36,4 +37,5 @@ bindModuleRoute(app, update, flag, (db, actor, { params, body }, c) =>
   service(db, c.get("deps")).update(actor, params.campaignId, body));
 bindModuleRoute(app, asset, flag, (db, actor, { params, body }, c) =>
   service(db, c.get("deps")).createAsset(actor, params.campaignId, body));
+addReferenceRoutes(app);
 export default app;
