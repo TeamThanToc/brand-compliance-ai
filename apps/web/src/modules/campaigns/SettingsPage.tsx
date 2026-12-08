@@ -1,6 +1,8 @@
 // Owner: M5 (Ownership.md). SCR-06 Campaign settings (FR-CAMP-02 … 04, FR-AUTH-02, FR-ROLE-01, 02):
 // details and status, members and invitations, rule pack per channel, allowed marks.
 import type { AllowedMark, Campaign, CampaignStatus, Channel, Role } from "@bcai/contracts";
+import { canChangeCampaignStatus } from "../../../../../packages/domain/src/campaigns/index";
+import { isEnabled } from "../../app/flags";
 import { UPLOAD_LIMITS } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, CirclePause, CirclePlay, ImagePlus, Save, UserPlus } from "lucide-react";
@@ -31,7 +33,7 @@ const CHANNELS = Object.keys(CHANNEL_LABEL) as Channel[];
 function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolean }) {
   const invalidate = useInvalidate();
   const toast = useToast();
-  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id) });
+  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id), enabled: isEnabled("roles.enabled") });
   const [name, setName] = useState(campaign.name);
   const [ownerId, setOwnerId] = useState(campaign.ownerId);
   const [deadline, setDeadline] = useState(toDateInput(campaign.reviewDeadline));
@@ -77,7 +79,7 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
               <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Owner" htmlFor="s-owner" hint="Ownership moves only to another Admin of this campaign.">
-              <Select id="s-owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+              <Select id="s-owner" value={ownerId} disabled={!isEnabled("roles.enabled") || !members.isSuccess} onChange={(e) => setOwnerId(e.target.value)}>
                 {admins.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.displayName}
@@ -110,17 +112,17 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
           hidden from lists; it cannot be reopened.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {campaign.status === "locked" && (
+          {canChangeCampaignStatus(campaign.status, "active") && (
             <Button icon={<CirclePlay className="size-4" aria-hidden />} onClick={() => setConfirm("active")}>
               Unlock
             </Button>
           )}
-          {campaign.status === "active" && (
+          {canChangeCampaignStatus(campaign.status, "locked") && (
             <Button icon={<CirclePause className="size-4" aria-hidden />} onClick={() => setConfirm("locked")}>
               Lock
             </Button>
           )}
-          {campaign.status !== "archived" && (
+          {canChangeCampaignStatus(campaign.status, "archived") && (
             <Button variant="destructive" icon={<Archive className="size-4" aria-hidden />} onClick={() => setConfirm("archived")}>
               Archive
             </Button>

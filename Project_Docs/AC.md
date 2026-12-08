@@ -162,7 +162,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
 | AC-CAMP-01.1 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaign-routes.test.ts` | Passing |
 | AC-CAMP-02.1 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-02.2 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |

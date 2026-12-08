@@ -39,4 +39,11 @@ export const campaignsApi: CampaignsApi = useHttp ? {
     if (previous) return { ...previous, roles: [] };
     throw new Error("The member was removed from the campaign.");
   },
+  listCampaigns: () => request("GET", "/api/campaigns"),
+  createCampaign: (json) => request("POST", "/api/campaigns", { json }),
+  getCampaignOverview: (id, filters) => request("GET", path(id), { query: { ...filters } }),
+  updateCampaign: (id, json) => request("PATCH", path(id), { json }),
 } : mockClient;
+
+export const createCampaignAsset: DataAccessClient["createAsset"] = (id, json) =>
+  useHttp ? request("POST", `${path(id)}/assets`, { json }) : mockClient.createAsset(id, json);
