@@ -38,6 +38,9 @@ export function show(argv) {
 export function run(argv, { cwd = process.cwd(), env = checkEnv(), quiet = false } = {}) {
   const started = Date.now();
   const [cmd, args] = resolve(argv);
+  // The command is always the first element of a fixed array in this file or run.mjs (git, gh, pnpm, the
+  // scanners), never PR data; PR data reaches only `args`, and no shell is involved, so nothing is interpreted.
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
   const r = spawnSync(cmd, args, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const output = `${r.stdout ?? ""}${r.stderr ?? ""}${r.error ? `${r.error.message}\n` : ""}`;
   if (!quiet) process.stdout.write(output);
