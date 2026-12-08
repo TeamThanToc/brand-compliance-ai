@@ -1,20 +1,9 @@
 import type { CampaignMember, Role } from "@bcai/contracts";
 import {
-  createAuthorizer, ModuleError, requireDatabaseId, type AuthorizedActor, type RecordDenial, type RequestActor,
-  type SqlExecutor, type TransactionalStore,
+  createAuthorizer, ModuleError, requireDatabaseId, type RecordDenial, type RequestActor,
+  type TransactionalStore,
 } from "./authorization.js";
-
-export interface CampaignEvent {
-  action: string;
-  actor: AuthorizedActor;
-  campaignId: string;
-  detail: Record<string, unknown>;
-  assetId?: string;
-  packRef?: string;
-}
-
-/** Adapt to M4's recordEvent() with the supplied transaction. */
-export type RecordCampaignEvent = (tx: SqlExecutor, event: CampaignEvent) => Promise<void>;
+import type { RecordCampaignEvent } from "./events.js";
 
 type MemberRow = Omit<CampaignMember, "grantedAt"> & { grantedAt: Date | string };
 

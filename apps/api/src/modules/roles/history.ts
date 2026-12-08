@@ -1,5 +1,5 @@
 import type { AppDeps } from "../../env.js";
-import type { RecordCampaignEvent } from "./members.js";
+import type { RecordCampaignEvent } from "./events.js";
 import type { RecordDenial } from "./authorization.js";
 
 export interface RoleHistory {
