@@ -1,7 +1,8 @@
 // Owner: Leader (Ownership.md) for the shell; each slot owns its src/modules/<module>/ folder.
 // Worker entry (Architecture.md §4). Module routes live in src/modules/<module>/routes.ts and are
 // registered through the generated src/modules.gen.ts: add the folder, run `pnpm gen`.
-// Queue consumers and the hourly sweep are added by M2 (FR-SCORE-09) next to `fetch` below.
+// Queue consumers and the hourly sweep are M2's (FR-SCORE-08, FR-SCORE-09): they replace the two
+// placeholders at the end of this file.
 import { eq, sql } from "drizzle-orm";
 import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
@@ -45,4 +46,20 @@ const deps: AppDeps = {
   newRequestId: () => crypto.randomUUID(),
 };
 
-export default createApp(deps);
+const app = createApp(deps);
+
+export default {
+  fetch: app.fetch,
+
+  // Placeholder until M2's consumer lands. The database is the source of truth and the hourly
+  // sweep re-sends lost work (Architecture.md §7), so acknowledging here loses nothing for good.
+  async queue(batch: { messages: readonly { ack(): void }[] }) {
+    deps.logSink({ level: "info", event: "queue_placeholder", count: batch.messages.length });
+    for (const m of batch.messages) m.ack();
+  },
+
+  // Placeholder for the hourly backstop sweep (FR-SCORE-09).
+  async scheduled() {
+    deps.logSink({ level: "info", event: "sweep_placeholder" });
+  },
+};
