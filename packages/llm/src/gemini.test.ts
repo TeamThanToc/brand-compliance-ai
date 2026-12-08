@@ -47,8 +47,8 @@ function provider(replies: Reply[]) {
   return { p, ...f };
 }
 
-describe("Gemini adapter: file store (FR-SCORE-02, ADR-033)", () => {
-  it("FR-SCORE-02 uploads with the resumable protocol, streaming the body as is, and returns the handle", async () => {
+describe("Gemini adapter: file store (ADR-033)", () => {
+  it("uploads with the resumable protocol, streaming the body as is, and returns the handle", async () => {
     const body = new Uint8Array([1, 2, 3, 4]);
     const { p, calls } = provider([
       { status: 200, headers: { "x-goog-upload-url": "https://upload.example.com/session/1" } },
@@ -71,7 +71,7 @@ describe("Gemini adapter: file store (FR-SCORE-02, ADR-033)", () => {
     expect(calls[1]!.body).toBe(body); // passed through, never copied or base64-encoded
   });
 
-  it("FR-SCORE-02 waits while the provider is still processing the file", async () => {
+  it("waits while the provider is still processing the file", async () => {
     const { p, calls } = provider([
       { status: 200, headers: { "x-goog-upload-url": "https://upload.example.com/session/1" } },
       { status: 200, json: fileJson("PROCESSING") },
@@ -83,7 +83,7 @@ describe("Gemini adapter: file store (FR-SCORE-02, ADR-033)", () => {
     expect(calls.map((c) => c.method)).toEqual(["POST", "POST", "GET", "GET"]);
   });
 
-  it("FR-SCORE-02 an upload the provider refuses is a transient upload_failed error", async () => {
+  it("an upload the provider refuses is a transient upload_failed error", async () => {
     const { p } = provider([{ status: 503, json: { error: { message: "unavailable" } } }]);
     await expect(p.uploadFile({ body: new Uint8Array(1), sizeBytes: 1, mimeType: "application/pdf" })).rejects.toMatchObject({
       code: "upload_failed",
@@ -91,7 +91,7 @@ describe("Gemini adapter: file store (FR-SCORE-02, ADR-033)", () => {
     });
   });
 
-  it("FR-SCORE-02 deletes the file by its handle; a file the provider already removed counts as deleted", async () => {
+  it("deletes the file by its handle; a file the provider already removed counts as deleted", async () => {
     const { p, calls } = provider([{ status: 200, json: {} }, { status: 404, json: { error: { message: "not found" } } }]);
     await p.deleteFile("files/abc123");
     await p.deleteFile("files/abc123");
@@ -102,8 +102,8 @@ describe("Gemini adapter: file store (FR-SCORE-02, ADR-033)", () => {
   });
 });
 
-describe("Gemini adapter: one call (FR-SCORE-03, FR-SCORE-08)", () => {
-  it("FR-SCORE-02 a call references the uploaded file by its handle; instructions stay apart from the data parts", async () => {
+describe("Gemini adapter: one call", () => {
+  it("a call references the uploaded file by its handle; instructions stay apart from the data parts", async () => {
     const { p, calls } = provider([{ status: 200, json: okAnswer('{"model_score": 80}') }]);
     const out = await p.generate({
       system: "You are a compliance checker.",
@@ -138,7 +138,7 @@ describe("Gemini adapter: one call (FR-SCORE-03, FR-SCORE-08)", () => {
     expect(sent.tools).toBeUndefined();
   });
 
-  it("FR-SCORE-08 maps a 429 to rate_limited with the provider's retry hint", async () => {
+  it("maps a 429 to rate_limited with the provider's retry hint", async () => {
     const { p } = provider([
       { status: 429, json: { error: { message: "quota", details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "20s" }] } } },
     ]);
@@ -147,26 +147,26 @@ describe("Gemini adapter: one call (FR-SCORE-03, FR-SCORE-08)", () => {
     expect(err).toMatchObject({ code: "rate_limited", transient: true, retryAfterMs: 20_000 });
   });
 
-  it("FR-SCORE-08 maps 5xx to a transient provider_error and other 4xx to a permanent one", async () => {
+  it("maps 5xx to a transient provider_error and other 4xx to a permanent one", async () => {
     const a = await provider([{ status: 500, json: { error: { message: "boom" } } }]).p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(a).toMatchObject({ code: "provider_error", transient: true });
     const b = await provider([{ status: 400, json: { error: { message: "bad" } } }]).p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(b).toMatchObject({ code: "provider_error", transient: false });
   });
 
-  it("FR-SCORE-08 a safety block or a blocked prompt is not retried", async () => {
+  it("a safety block or a blocked prompt is not retried", async () => {
     const a = await provider([{ status: 200, json: { promptFeedback: { blockReason: "SAFETY" } } }]).p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(a).toMatchObject({ code: "blocked", transient: false });
     const b = await provider([{ status: 200, json: okAnswer("", "SAFETY") }]).p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(b).toMatchObject({ code: "blocked", transient: false });
   });
 
-  it("FR-SCORE-04 output that is not JSON is a transient invalid_output error", async () => {
+  it("output that is not JSON is a transient invalid_output error", async () => {
     const err = await provider([{ status: 200, json: okAnswer("not json") }]).p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(err).toMatchObject({ code: "invalid_output", transient: true });
   });
 
-  it("FR-SCORE-08 a call that takes longer than its timeout is a transient timeout error", async () => {
+  it("a call that takes longer than its timeout is a transient timeout error", async () => {
     const slow: FetchLike = (_url, init) =>
       new Promise((_resolve, reject) => {
         init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
@@ -176,7 +176,7 @@ describe("Gemini adapter: one call (FR-SCORE-03, FR-SCORE-08)", () => {
     expect(err).toMatchObject({ code: "timeout", transient: true });
   });
 
-  it("FR-SCORE-03 never puts the API key in a URL or an error message", async () => {
+  it("never puts the API key in a URL or an error message", async () => {
     const { p, calls } = provider([{ status: 403, json: { error: { message: `API key ${KEY} not valid` } } }]);
     const err = await p.generate({ system: "s", parts: [], responseSchema: {} }).catch((e) => e);
     expect(calls[0]!.url).not.toContain(KEY);
@@ -184,14 +184,14 @@ describe("Gemini adapter: one call (FR-SCORE-03, FR-SCORE-08)", () => {
   });
 });
 
-describe("provider from configuration (FR-SCORE-03, ADR-022)", () => {
-  it("FR-SCORE-03 LLM_PROVIDER and LLM_MODEL choose the adapter and the model without a code change", () => {
+describe("provider from configuration (ADR-022)", () => {
+  it("LLM_PROVIDER and LLM_MODEL choose the adapter and the model without a code change", () => {
     const p = createLlmProvider({ LLM_PROVIDER: "gemini", LLM_MODEL: "gemini-2.5-flash-lite", GEMINI_API_KEY: KEY });
     expect(p.name).toBe("gemini");
     expect(p.modelId).toBe("gemini-2.5-flash-lite");
   });
 
-  it("FR-SCORE-03 refuses an unknown provider or a missing key", () => {
+  it("refuses an unknown provider or a missing key", () => {
     expect(() => createLlmProvider({ LLM_PROVIDER: "other", LLM_MODEL: "m", GEMINI_API_KEY: KEY })).toThrow(/LLM_PROVIDER/);
     expect(() => createLlmProvider({ LLM_PROVIDER: "gemini", LLM_MODEL: "m" })).toThrow(/GEMINI_API_KEY/);
     expect(() => createLlmProvider({ LLM_PROVIDER: "gemini", GEMINI_API_KEY: KEY })).toThrow(/LLM_MODEL/);

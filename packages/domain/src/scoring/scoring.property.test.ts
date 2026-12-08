@@ -24,7 +24,7 @@ function expectedOverall(outcomes: readonly CheckOutcome[]): ResultBand | null {
   return effective[0] ?? null;
 }
 
-describe("overall result (FR-SCORE-07)", () => {
+describe("overall result", () => {
   it("AC-SCORE-07.1 equals the lowest non-N/A band for every combination of three check outcomes", () => {
     let combinations = 0;
     for (const a of OUTCOMES)

@@ -72,7 +72,7 @@ const openObject = async () => ({
   mimeType: "application/pdf",
 });
 
-describe("send the file to the model once (FR-SCORE-02)", () => {
+describe("send the file to the model once", () => {
   it("AC-SCORE-02.1 three applicable checks: exactly one provider upload and all three calls reference the same handle", async () => {
     const { provider, uploads, calls } = fakeProvider();
     const { store, rows } = memoryStore();
@@ -132,7 +132,7 @@ describe("send the file to the model once (FR-SCORE-02)", () => {
   });
 });
 
-describe("delete the provider file when the version settles (FR-SCORE-02)", () => {
+describe("delete the provider file when the version settles", () => {
   it("AC-SCORE-02.2 a version that reached in_review: the provider delete call is made and provider_file.deleted_at is set", async () => {
     const { provider, deletes } = fakeProvider();
     const { store, rows } = memoryStore();
