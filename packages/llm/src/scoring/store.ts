@@ -1,0 +1,97 @@
+// Owner: M2 (Ownership.md). What the scoring job needs from storage (Architecture.md §7: the rows are the job
+// state; the queue only delivers work). apps/api implements it over Postgres and R2; tests use memory-store.ts.
+import type { Channel, CheckType, FindingKind, Intent, ResultBand, RuleSeverity, RunErrorCode, RunStatus, ScoreGate, Uncertainty, VersionStatus } from "@bcai/contracts";
+import type { ScoringRule } from "./domain.js";
+import type { ProviderFileStore } from "../provider-file.js";
+import type { UploadInput } from "../provider.js";
+import type { PromptAllowedMark, PromptClaim } from "./request.js";
+
+/** A version being scored, with only what the job may use. */
+export interface ScoringVersion {
+  id: string;
+  status: VersionStatus;
+  channel: Channel;
+  intent: Intent;
+  caption: string | null;
+  sha256: string;
+  claims: PromptClaim[];
+  /** Rules of the pack each check uses: the pack recorded on the runs. */
+  packRules: ScoringRule[];
+}
+
+export interface RunRow {
+  id: string;
+  versionId: string;
+  checkType: CheckType;
+  round: number;
+  status: RunStatus;
+  attempts: number;
+  leaseUntil: Date | null;
+  errorCode: RunErrorCode | null;
+  createdAt: Date;
+  settledAt: Date | null;
+}
+
+export interface NewFinding {
+  kind: FindingKind;
+  ruleId: string | null;
+  ruleCode: string | null;
+  quote: string | null;
+  quoteVerified: boolean;
+  evidence: string;
+  page: number;
+  region: { x: number; y: number; width: number; height: number; label?: string };
+  severity: RuleSeverity | null;
+  confidence: number;
+}
+
+/** One `check_result` row (insert-only, FR-SCORE-06). */
+export interface NewResult {
+  runId: string;
+  versionId: string;
+  checkType: CheckType;
+  modelScore: number;
+  finalScore: number;
+  band: ResultBand;
+  gatesApplied: ScoreGate[];
+  reason: string;
+  scopeNote: string | null;
+  uncertainty: Uncertainty;
+  modelId: string;
+  promptVersion: string;
+  schemaVersion: string;
+  rawRef: string;
+  reused: boolean;
+  reusedFromResultId: string | null;
+}
+
+export interface StoredResult extends NewResult {
+  id: string;
+  createdAt: Date;
+  findings: NewFinding[];
+}
+
+export interface ScoringStore {
+  getVersion(versionId: string): Promise<ScoringVersion | null>;
+  /** Runs of the latest round of each check. */
+  listRuns(versionId: string): Promise<RunRow[]>;
+  /**
+   * Conditional update: a `pending` run, or a `running` run whose lease expired, becomes `running` with
+   * `lease_until = now + leaseMs` and `attempts + 1`. Returns null when another delivery holds it (FR-SCORE-03).
+   */
+  takeLease(runId: string, now: Date, leaseMs: number): Promise<RunRow | null>;
+  /** In one transaction: insert the result and its findings, mark the run `succeeded`. A second call for the same run is ignored. */
+  completeRun(result: NewResult, findings: NewFinding[], now: Date): Promise<void>;
+  /** Transient failure: back to `pending`, lease cleared, attempts kept. */
+  releaseRun(runId: string): Promise<void>;
+  failRun(runId: string, code: RunErrorCode, message: string, now: Date): Promise<void>;
+  /** `scoring` → `in_review` or `scoring_failed`; false when the version is no longer `scoring`. */
+  settleVersion(versionId: string, to: "in_review" | "scoring_failed", now: Date): Promise<boolean>;
+  /** Stores the raw model answer in R2 and returns its key; never shown in the UI (FR-SCORE-06). */
+  saveRaw(runId: string, text: string): Promise<string>;
+  /** Opens the version's file in R2 as a stream. */
+  openObject(versionId: string): Promise<Pick<UploadInput, "body" | "sizeBytes" | "mimeType">>;
+  /** Check 01 reference images: allowed marks valid for the channel, already in the provider's file store. */
+  allowedMarks(versionId: string): Promise<PromptAllowedMark[]>;
+  providerFiles: ProviderFileStore;
+}
