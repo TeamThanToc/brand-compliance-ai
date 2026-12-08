@@ -41,7 +41,7 @@ async function deliver(store: MemoryStore, script: Script, c = clock(), random =
 
 const timeout = () => new LlmError("timeout", "Gemini call exceeded 90000 ms", { transient: true });
 
-describe("retries (FR-SCORE-08)", () => {
+describe("retries", () => {
   it("AC-SCORE-08.1 the provider times out twice and then answers: the run succeeds on attempt 3 with one result", async () => {
     const store = oneVersion(["brand"]);
     const { log, delays } = await deliver(store, (_req, call) => (call <= 2 ? timeout() : cleanOutput()));
@@ -90,7 +90,7 @@ describe("retries (FR-SCORE-08)", () => {
   });
 });
 
-describe("never stuck in scoring (FR-SCORE-09)", () => {
+describe("never stuck in scoring", () => {
   it("AC-SCORE-09.1 a run that hangs: 10 minutes after Submit the version is scoring_failed with error timeout", async () => {
     const store = oneVersion(["logo", "brand"]);
     const c = clock();
@@ -162,7 +162,7 @@ describe("never stuck in scoring (FR-SCORE-09)", () => {
   });
 });
 
-describe("Retry by a person (FR-SCORE-10)", () => {
+describe("Retry by a person", () => {
   async function failedBrand() {
     const store = oneVersion();
     await deliver(store, (req) => (checkOf(req) === "brand" ? new LlmError("blocked", "blocked", { transient: false }) : cleanOutput()));
@@ -199,14 +199,14 @@ describe("Retry by a person (FR-SCORE-10)", () => {
     expect(sent).toEqual([]);
   });
 
-  it("FR-SCORE-10 someone who is neither the preparer nor a campaign Admin is refused", async () => {
+  it("someone who is neither the preparer nor a campaign Admin is refused", async () => {
     const store = await failedBrand();
     const { queue } = fakeQueue();
     expect(await retryScoring({ versionId: "v-1", allowed: false }, { store, queue })).toEqual({ ok: false, code: "FORBIDDEN" });
   });
 });
 
-describe("pacing and the daily cap (FR-SCORE-11)", () => {
+describe("pacing and the daily cap", () => {
   it("AC-SCORE-11.1 the cap is 6 and 6 calls were made today: the runs fail with quota_reached without calling the provider and the version is scoring_failed", async () => {
     const store = oneVersion();
     const pacing = createMemoryPacingStore();
@@ -255,7 +255,7 @@ describe("pacing and the daily cap (FR-SCORE-11)", () => {
     expect(pacing.usage.get("2026-12-07|gemini")?.calls ?? [...pacing.usage.values()][0]!.calls).toBe(15);
   });
 
-  it("FR-SCORE-11 repeated 429s pause the limiter for 60 s", async () => {
+  it("repeated 429s pause the limiter for 60 s", async () => {
     const pacing = createMemoryPacingStore();
     const c = clock();
     const limiter = createLimiter({ provider: "gemini", dailyCap: 150, maxConcurrent: 2, minIntervalMs: 0, pauseMs: 60_000, maxWaitMs: 1_000 }, { store: pacing, now: c.now, sleep: async (ms) => void c.advance(ms) });
