@@ -17,7 +17,8 @@ import { api } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { BAND_LABEL, CHANNEL_LABEL, DISABLED, EMPTY, VERSION_STATUS_LABEL } from "../../lib/copy";
 import { age } from "../../lib/format";
-import { can } from "../../lib/permissions";
+import { can } from "../roles/permissions";
+import { createCampaignAsset } from "./api";
 
 const col = createColumnHelper<CampaignOverviewItem>();
 
@@ -54,14 +55,18 @@ export function CampaignOverviewPage() {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const filters = { status: status || undefined, channel: channel || undefined, band: band || undefined, search: search || undefined };
-  const q = useQuery({ queryKey: ["campaigns", "overview", campaignId, filters], queryFn: () => api.getCampaignOverview(campaignId, filters), placeholderData: (p) => p });
+  const q = useQuery({
+    queryKey: ["campaigns", "overview", campaignId, filters],
+    queryFn: () => api.getCampaignOverview(campaignId, filters),
+    placeholderData: (previous) => previous?.campaign.id === campaignId ? previous : undefined,
+  });
   const create = useMutation({
-    mutationFn: () => api.createAsset(campaignId, { name }),
+    mutationFn: () => createCampaignAsset(campaignId, { name }),
     onSuccess: async (a) => {
       await invalidate(["campaigns"]);
       toast(`${a.displayId} created. Upload v1 next.`);
       setCreating(false);
-      void navigate(`/campaigns/${campaignId}/assets/${a.id}/upload`);
+      void navigate(`/campaigns/${a.campaignId}/assets/${a.id}`);
     },
   });
 
