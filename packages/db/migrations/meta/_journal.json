@@ -15,6 +15,13 @@
       "when": 1796655924507,
       "tag": "0001_release_gates_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796714354241,
+      "tag": "0002_history_append_only",
+      "breakpoints": true
     }
   ]
 }
