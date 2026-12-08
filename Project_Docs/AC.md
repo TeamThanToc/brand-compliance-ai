@@ -144,7 +144,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 |---|---|---|---|---|---|
 | AC-REL-01.1 | FR-REL-01 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-02.1 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
-| AC-REL-02.2 | FR-REL-02 | db | UC-07, UC-08 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
+| AC-REL-02.2 | FR-REL-02 | db | UC-07, UC-08 | `apps/api/src/modules/release/release.db.test.ts` | Passing |
 | AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/gates.test.ts` | Passing |
 | AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-03.1 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
@@ -152,7 +152,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
-| AC-REL-06.1 | FR-REL-06 | db | UC-07 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
+| AC-REL-06.1 | FR-REL-06 | db | UC-07 | `apps/api/src/modules/release/release.db.test.ts` | Passing |
 | AC-REL-07.1 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
 | AC-REL-07.2 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
 | AC-REL-07.3 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
@@ -161,14 +161,14 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-CAMP-01.1 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-01.1 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.test.ts` | Passing |
+| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaign-routes.test.ts` | Passing |
 | AC-CAMP-02.1 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-02.2 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-02.2 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.test.ts` | Passing |
+| AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
 | AC-CAMP-03.2 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
+| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/references.test.ts` | Passing |
 | AC-CAMP-05.1 | FR-CAMP-05 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-06.1 | FR-CAMP-06 | integration | UC-01 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 
@@ -176,7 +176,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/provider.test.ts` | Passing |
 | AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `packages/domain/src/auth/sign-in-attempts.test.ts` | Passing |
 | AC-AUTH-01.3 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.1 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
@@ -184,8 +184,8 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
 | AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
 | AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
-| AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Not written |
-| AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
+| AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Passing |
+| AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/members.test.ts` | Passing |
 | AC-ROLE-02.2 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-03.1 | FR-ROLE-03 | integration | UC-12 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-04.1 | FR-ROLE-04 | db | UC-12 | `apps/api/src/modules/roles/roles.db.test.ts` | Not written |
@@ -204,12 +204,12 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
 | AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Passing |
-| AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Not written |
+| AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Passing |
 | AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/web/src/modules/history/demo-flow.test.ts` | Passing |
 | AC-HIST-02.1 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
