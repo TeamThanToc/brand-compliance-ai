@@ -5,6 +5,7 @@ export const REVIEW_CHECKS: readonly CheckType[] = ["logo", "brand", "mas"];
 export type ReviewCheck = {
   band: Band | null;
   manualIds: string[];
+  locked: boolean;
 };
 
 export type ReviewFacts = {
@@ -15,9 +16,10 @@ export type ReviewFacts = {
 };
 
 export type DecisionInput = {
-  kind: "approve" | "confirm_na";
+  kind: Decision["kind"];
   expectedStatus: VersionStatus;
   checkType?: CheckType;
+  toBand?: "pass" | "review";
   comment?: string;
   tickedManualFindingIds?: string[];
 };
@@ -28,7 +30,8 @@ type DecisionPlan = {
   fromBand?: Band;
   toBand?: Band;
   manualIds?: string[];
-  status?: "approved";
+  status?: "approved" | "rejected";
+  escalated?: boolean;
 };
 
 type Refusal = { error: ApiErrorCode; message?: string };
@@ -56,12 +59,12 @@ function approvalPlan(facts: ReviewFacts, input: DecisionInput, comment: string 
   return { comment, manualIds: required, status: "approved" };
 }
 
-export function planDecision(facts: ReviewFacts, input: DecisionInput): DecisionPlan | Refusal {
+export function planDecision(facts: ReviewFacts, input: DecisionInput, hasEvidence: boolean): DecisionPlan | Refusal {
   if (facts.status !== input.expectedStatus) return { error: "STALE_VERSION" };
   if (facts.status !== "in_review") return { error: "INVALID_TRANSITION" };
 
   const comment = input.comment?.trim() || null;
-  const { checkType } = input;
+  const { checkType, toBand } = input;
   const check = checkType ? facts.checks[checkType] : undefined;
 
   switch (input.kind) {
@@ -74,5 +77,28 @@ export function planDecision(facts: ReviewFacts, input: DecisionInput): Decision
         return { error: "INVALID_TRANSITION", message: "N/A is already confirmed." };
       }
       return { comment, checkType, fromBand: "na", toBand: "na" };
+
+    case "override":
+      if (!checkType || !check || !toBand || (check.band !== "fail" && !(check.band === "review" && toBand === "pass"))) {
+        return { error: "VALIDATION_FAILED", message: "Choose a higher band for a FAIL or REVIEW check." };
+      }
+      if (check.locked) return { error: "NOT_OVERRIDABLE" };
+      if (!comment || comment.length < 20) return { error: "VALIDATION_FAILED", message: "Write a reason of at least 20 characters." };
+      if (!hasEvidence) return { error: "VALIDATION_FAILED", message: "Attach one evidence file." };
+      return { comment, checkType, fromBand: check.band, toBand };
+
+    case "reject":
+      if (!comment || comment.length < 10) return { error: "VALIDATION_FAILED", message: "Write a comment of at least 10 characters." };
+      return { comment, status: "rejected", escalated: false };
+
+    case "escalate":
+      if (!comment) return { error: "VALIDATION_FAILED", message: "Write why you are escalating." };
+      if (facts.escalated) return { error: "INVALID_TRANSITION", message: "The version is already escalated." };
+      return { comment, escalated: true };
+
+    case "resolve_escalation":
+      if (!facts.escalated) return { error: "INVALID_TRANSITION", message: "The version is not escalated." };
+      if (!comment) return { error: "VALIDATION_FAILED", message: "Write the answer to the escalation." };
+      return { comment, escalated: false };
   }
 }

@@ -1,8 +1,9 @@
 import { createDb, schema, uuidv7 } from "@bcai/db";
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Session } from "../../env.js";
 import { commitReviewDecision, type DecisionContext } from "./decision-repository.js";
+import { queryEscalations } from "./escalations.js";
 import type { ReviewTransaction } from "./review-db.js";
 
 const { asset, assetVersion, auditEvent, campaign, campaignMember, checkRun, checkResult, decision, finding, notification, user } = schema;
@@ -10,6 +11,7 @@ const node = globalThis as { process?: { env: Record<string, string | undefined>
 const databaseUrl = node.process?.env.REVIEW_TEST_DATABASE_URL;
 const now = new Date();
 const scoredAt = new Date(now.getTime() - 3_600_000).toISOString();
+const comment = "Please correct the area highlighted by the checker.";
 
 function member(userId: string): Session {
   return { userId, orgRole: "member" };
@@ -80,16 +82,16 @@ async function setup(tx: ReviewTransaction, options: { logoFail?: boolean; masNa
   const manualId = uuidv7();
   if (options.manual) await tx.insert(finding).values({ id: manualId, resultId: resultIds.brand, kind: "manual_check" });
 
+  const bucket = { put: vi.fn(async () => undefined), delete: vi.fn(async () => undefined) };
   function submit(input: DecisionContext["input"], actorId = checker, overrides: Partial<DecisionContext> = {}) {
     return commitReviewDecision(tx, {
       versionId, session: member(actorId), input, key: `idem_${uuidv7()}`, requestId: "review-test", now, ...overrides,
-    });
+    }, () => bucket);
   }
-  return { submit, maker, checker, admin, versionId, manualId };
+  return { submit, maker, checker, admin, versionId, manualId, resultIds, campaignId, bucket };
 }
 
 describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => {
-
   it("AC-REVIEW-03.1 rejects a standing FAIL through the service and the database trigger", () => withRollback(async (tx) => {
     const s = await setup(tx, { logoFail: true });
     await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
@@ -115,6 +117,38 @@ describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => 
     expect(rows).toMatchObject([{ actorId: s.maker, outcome: "denied", reason: expect.stringContaining("SEPARATION_OF_DUTIES") }]);
   }));
 
+  it("AC-REVIEW-04.1 stores an override and its evidence while preserving the original scored band", () => withRollback(async (tx) => {
+    const s = await setup(tx, { logoFail: true });
+    const file = new File(["%PDF-1.7"], "authorization.pdf", { type: "application/pdf" });
+    const saved = await s.submit({ kind: "override", expectedStatus: "in_review", checkType: "logo", toBand: "pass", comment }, s.checker, {
+      evidence: { file, contentType: "application/pdf" },
+    });
+    expect(saved).toMatchObject({ fromBand: "fail", toBand: "pass", evidenceFileName: file.name });
+    expect(s.bucket.put).toHaveBeenCalledOnce();
+    expect(await tx.select({ band: checkResult.band }).from(checkResult).where(eq(checkResult.id, s.resultIds.logo))).toEqual([{ band: "fail" }]);
+    await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).resolves.toMatchObject({ kind: "approve" });
+  }));
+
+  it("AC-REVIEW-06.1 keeps the version in review and makes the escalation visible to the campaign Admin", () => withRollback(async (tx) => {
+    const s = await setup(tx);
+    await s.submit({ kind: "escalate", expectedStatus: "in_review", comment });
+    expect(await tx.select({ status: assetVersion.status, escalated: assetVersion.escalated }).from(assetVersion).where(eq(assetVersion.id, s.versionId)))
+      .toEqual([{ status: "in_review", escalated: true }]);
+    expect(await queryEscalations(tx, s.admin)).toMatchObject([{ versionId: s.versionId, comment, escalatedById: s.checker }]);
+    expect(await queryEscalations(tx, s.checker)).toEqual([]);
+    expect(await tx.select().from(notification).where(and(eq(notification.userId, s.admin), eq(notification.kind, "version_escalated"))))
+      .toMatchObject([{ emailStatus: "pending" }]);
+  }));
+
+  it("AC-REVIEW-06.2 allows approval after an Admin resolves the escalation", () => withRollback(async (tx) => {
+    const s = await setup(tx);
+    await s.submit({ kind: "escalate", expectedStatus: "in_review", comment });
+    await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    await s.submit({ kind: "resolve_escalation", expectedStatus: "in_review", comment }, s.admin);
+    expect(await queryEscalations(tx, s.admin)).toEqual([]);
+    await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).resolves.toMatchObject({ kind: "approve" });
+  }));
+
   it("AC-REVIEW-07.1 persists N/A confirmation before allowing approval", () => withRollback(async (tx) => {
     const s = await setup(tx, { masNa: true });
     await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
@@ -135,7 +169,7 @@ describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => 
 
   it("AC-REVIEW-08.2 refuses an approval submitted after a rejection", () => withRollback(async (tx) => {
     const s = await setup(tx);
-    await tx.update(assetVersion).set({ status: "rejected" }).where(eq(assetVersion.id, s.versionId));
+    await s.submit({ kind: "reject", expectedStatus: "in_review", comment });
     await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "STALE_VERSION" });
   }));
 });

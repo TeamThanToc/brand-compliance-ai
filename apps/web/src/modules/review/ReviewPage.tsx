@@ -10,7 +10,7 @@ import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer, clampZoom } from "../../components/ArtworkViewer";
 import { EscalatedChip, VersionStatusBadge } from "../../components/badges";
-import { DecisionDialog, type DecisionPayload } from "../../components/DecisionDialog";
+import { DecisionDialog } from "../../components/DecisionDialog";
 import { useToast } from "../../components/feedback";
 import { DecisionList, ShortcutHelpDialog, type ShortcutDefinition } from "../../components/records";
 import { ApprovalReadinessBar, CheckResultPanel, FindingCard, ManualCheckChecklist } from "../../components/scoring";
@@ -25,6 +25,8 @@ import { sgtDate } from "../../lib/format";
 import { can } from "../../lib/permissions";
 import { approvalBlockers, latestResults, manualFindings, naConfirmed, overrideTargets, type Blocker } from "../../lib/review-rules";
 import { useWideScreen } from "../../lib/useMediaQuery";
+import { reviewApi } from "./api";
+import { OverrideDialog, type ReviewDecisionPayload } from "./OverrideDialog";
 
 const SHORTCUTS_KEY = "bcai.review.shortcuts";
 
@@ -81,8 +83,8 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const approveReason = actReason ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : null);
 
   const decide = useMutation({
-    mutationFn: (p: DecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
-      api.submitDecision(v.id, {
+    mutationFn: (p: ReviewDecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
+      reviewApi.submitDecision(v.id, {
         kind: p.kind,
         expectedStatus: v.status,
         idempotencyKey: key.current,
@@ -90,6 +92,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         toBand: p.toBand,
         comment: p.comment,
         evidenceFileName: p.evidenceFileName,
+        evidenceFile: p.evidenceFile,
         tickedManualFindingIds: p.kind === "approve" ? [...ticked] : undefined,
       }),
     onSuccess: async (dec) => {
@@ -383,7 +386,21 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         </div>
       </div>
 
-      {dialog && (
+      {dialog?.mode === "override" && dialog.checkType ? (
+        <OverrideDialog
+          key={dialog.checkType}
+          checkType={dialog.checkType}
+          fromBand={dialog.fromBand ?? null}
+          submitting={decide.isPending}
+          error={decide.error}
+          onSubmit={(payload) => decide.mutate({ ...payload, kind: "override", checkType: dialog.checkType })}
+          onClose={closeDialog}
+          onReload={() => {
+            closeDialog();
+            onReload();
+          }}
+        />
+      ) : dialog && (
         <DecisionDialog
           key={`${dialog.mode}-${dialog.checkType ?? ""}`}
           open

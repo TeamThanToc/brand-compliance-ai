@@ -1,33 +1,31 @@
-// Owner: M3 (Ownership.md). The review slice of the data-access layer (UX-UI.md §6.6; FR-REVIEW-01 … 10).
-// The queue has a server route. Decision, escalation and analytics stay on fixtures during the rollout.
+// Owner: M3 (Ownership.md). The review slice of the data-access layer (UX-UI.md §6.6).
 import { reviewRoutes } from "@bcai/contracts";
 import type { DataAccessClient } from "@bcai/fixtures/data-access";
 import { request } from "../../data/http";
 import { mockClient } from "../../data/mock";
+import { sha256File } from "../../lib/sha256";
 
-export type ReviewApi = Pick<
-  DataAccessClient,
-  | "listReviewQueue"
-  | "submitDecision"
-  | "listEscalations"
-  | "getOverrideRateAnalytics"
->;
+type DecisionInput = Parameters<DataAccessClient["submitDecision"]>[1] & { evidenceFile?: File };
+export type ReviewApi = Pick<DataAccessClient, "listReviewQueue" | "listEscalations" | "getOverrideRateAnalytics"> & {
+  submitDecision(versionId: string, input: DecisionInput): ReturnType<DataAccessClient["submitDecision"]>;
+};
 
-const [queueRoute, decisionRoute] = reviewRoutes;
+const [queueRoute, decisionRoute, escalationsRoute] = reviewRoutes;
 
-export const reviewApi: ReviewApi = {
-  listReviewQueue: import.meta.env.VITE_DATA_MODE === "http"
-    ? (query) => request(queueRoute.method, queueRoute.path, { query })
-    : mockClient.listReviewQueue,
-  submitDecision: import.meta.env.VITE_DATA_MODE === "http"
-    ? (versionId, input) => {
-      const { idempotencyKey, evidenceFileName: _evidence, ...meta } = input;
-      const body = new FormData();
-      body.set("meta", JSON.stringify(meta));
-      const path = decisionRoute.path.replace(":versionId", encodeURIComponent(versionId));
-      return request(decisionRoute.method, path, { body, headers: { "Idempotency-Key": idempotencyKey } });
-    }
-    : mockClient.submitDecision,
-  listEscalations: mockClient.listEscalations,
+export const reviewApi: ReviewApi = import.meta.env.VITE_DATA_MODE !== "http" ? mockClient : {
+  listReviewQueue: (query) => request(queueRoute.method, queueRoute.path, { query }),
+  listEscalations: () => request(escalationsRoute.method, escalationsRoute.path),
   getOverrideRateAnalytics: mockClient.getOverrideRateAnalytics,
+  submitDecision: async (versionId, input) => {
+    const { idempotencyKey, evidenceFile, evidenceFileName: _fileName, ...meta } = input;
+    const body = new FormData();
+    body.set("meta", JSON.stringify(meta));
+    const headers: Record<string, string> = { "Idempotency-Key": idempotencyKey };
+    if (evidenceFile) {
+      headers["X-File-SHA256"] = await sha256File(evidenceFile);
+      body.set("file", evidenceFile, evidenceFile.name);
+    }
+    const path = decisionRoute.path.replace(":versionId", encodeURIComponent(versionId));
+    return request(decisionRoute.method, path, { body, headers });
+  },
 };
