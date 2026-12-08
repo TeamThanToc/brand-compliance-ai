@@ -14,6 +14,9 @@ export function checkEnv() {
 
 export function run(cmd, { cwd = process.cwd(), env = checkEnv(), quiet = false } = {}) {
   const started = Date.now();
+  // Every cmd comes from the fixed list in checks() below (git refs and file names from the repository), never
+  // from pull request text; the commands use quotes and redirects, so they need a shell.
+  // nosemgrep: javascript.lang.security.audit.spawn-shell-true.spawn-shell-true
   const r = spawnSync(cmd, { cwd, env, shell: true, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const output = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   if (!quiet) process.stdout.write(output);
