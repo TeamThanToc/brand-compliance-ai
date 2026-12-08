@@ -1,7 +1,7 @@
 // Owner: M4 (Ownership.md). Pure rules for one history row (FR-HIST-01, Data.md §3.5).
 // No I/O: apps/api/src/modules/history/record.ts writes the row this builds, in the action's transaction.
 import { AuditOutcomeSchema, Sha256Schema, type AuditOutcome, type Role } from "@bcai/contracts";
-import { ACTION_NAME, ACTION_NAME_MAX, VERSION_ACTIONS, type AuditAction } from "./actions.js";
+import { ACTION_NAME, ACTION_NAME_MAX, REQUIRED_IDS, VERSION_ACTIONS, type AuditAction } from "./actions.js";
 
 /** A campaign role, the org admin role, or the scoring worker (same values as AuditEvent.actorRoles). */
 export type AuditActorRole = Role | "org_admin" | "system";
@@ -99,6 +99,11 @@ export function buildAuditRow(ctx: AuditContext, input: AuditEventInput): AuditR
 
   if (isAboutVersion(input) && blank(input.versionId))
     throw new AuditEventError(`History row ${action} is about a version and must carry its version id (NF-OP-10).`);
+
+  if (outcome === "ok") {
+    const missing = (REQUIRED_IDS[action as AuditAction] ?? []).filter((f) => blank(input[f]));
+    if (missing.length) throw new AuditEventError(`History row ${action} must carry ${missing.join(", ")} (FR-HIST-01).`);
+  }
 
   if (!blank(input.fileSha256) && !Sha256Schema.safeParse(input.fileSha256).success)
     throw new AuditEventError(`History row ${action} has a file hash that is not a lowercase SHA-256.`);

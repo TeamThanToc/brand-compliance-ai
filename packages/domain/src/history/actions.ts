@@ -114,3 +114,61 @@ export const VERSION_ACTIONS: ReadonlySet<string> = new Set<AuditAction>([
  */
 export const ACTION_NAME = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 export const ACTION_NAME_MAX = 64;
+
+/** Id columns a history row can carry (Data.md §3.5). */
+export const AUDIT_ID_FIELDS = ["campaignId", "assetId", "versionId", "fileSha256", "runId", "packRef", "decisionId", "releaseId"] as const;
+export type AuditIdField = (typeof AUDIT_ID_FIELDS)[number];
+
+const CAMPAIGN = ["campaignId"] as const;
+const VERSION = ["campaignId", "assetId", "versionId"] as const;
+
+/**
+ * The ids a successful action must carry (FR-HIST-01 "Each row … campaign, asset, version, file hash,
+ * run, pack, decision, release"). A denied or blocked attempt carries what was known when it was
+ * refused, so this applies to `ok` rows only. Actions not listed need no id.
+ */
+export const REQUIRED_IDS: Readonly<Partial<Record<AuditAction, readonly AuditIdField[]>>> = {
+  MEMBER_INVITED: CAMPAIGN,
+  INVITATION_CREATED: CAMPAIGN,
+  INVITATION_ACCEPTED: CAMPAIGN,
+  MEMBER_ROLES_CHANGED: CAMPAIGN,
+  CAMPAIGN_CREATED: CAMPAIGN,
+  CAMPAIGN_UPDATED: CAMPAIGN,
+  CAMPAIGN_STATUS_CHANGED: CAMPAIGN,
+  PACK_MAPPED: [...CAMPAIGN, "packRef"],
+  MARK_ADDED: CAMPAIGN,
+  MARK_ENDED: CAMPAIGN,
+  ASSET_CREATED: ["campaignId", "assetId"],
+  VERSION_UPLOADED: [...VERSION, "fileSha256"],
+  SUBMISSION_UPDATED: VERSION,
+  RECORD_EDITED: VERSION,
+  CLAIM_ADDED: VERSION,
+  CLAIM_UPDATED: VERSION,
+  CLAIM_REMOVED: VERSION,
+  VERSION_SUBMITTED: VERSION,
+  VERSION_DISCARDED: VERSION,
+  DRAFT_DISCARDED: VERSION,
+  FILE_DOWNLOADED: VERSION,
+  APPROVAL_SUPERSEDED: VERSION,
+  RUN_CREATED: [...VERSION, "runId"],
+  RUN_REUSED: [...VERSION, "runId"],
+  RUN_SUCCEEDED: [...VERSION, "runId"],
+  RUN_FAILED: [...VERSION, "runId"],
+  RUN_NA: [...VERSION, "runId"],
+  VERSION_SCORED: VERSION,
+  SCORING_FAILED: VERSION,
+  VERSION_SCORING_FAILED: VERSION,
+  SCORING_RETRIED: VERSION,
+  VERSION_APPROVED: [...VERSION, "decisionId"],
+  VERSION_REJECTED: [...VERSION, "decisionId"],
+  CHECK_OVERRIDDEN: [...VERSION, "decisionId"],
+  VERSION_ESCALATED: [...VERSION, "decisionId"],
+  ESCALATION_RESOLVED: [...VERSION, "decisionId"],
+  NA_CONFIRMED: [...VERSION, "decisionId"],
+  ADMIN_REJECTED_APPROVED: [...VERSION, "decisionId"],
+  VERSION_RELEASED: [...VERSION, "fileSha256", "releaseId"],
+  RELEASE_BLOCKED: VERSION,
+  RELEASE_EXPORTED: [...VERSION, "releaseId"],
+  PACK_PUBLISHED: ["packRef"],
+  PACK_REVOKED: ["packRef"],
+};

@@ -12,6 +12,7 @@ import { createApp } from "../../app.js";
 import type { AppDeps, AppEnv, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 import { AuditEventError, SYSTEM_ACTOR, auditContext, recordEvent, recordRefusal, withEvent, type AuditContext } from "./record.js";
+import { AUDIT_ACTIONS, REQUIRED_IDS, type AuditIdField } from "../../../../../packages/domain/src/history/index.js";
 
 type Row = Record<string, unknown>;
 interface Statement {
@@ -193,5 +194,78 @@ describe("FR-HIST-01 auditContext()", () => {
   it("refuses to build a context without a signed-in person", async () => {
     const res = await call(null, []);
     expect(res.status).toBe(500);
+  });
+});
+
+// ------------------------------------------------------------------ every action of FR-HIST-01
+
+const SAMPLE: Record<AuditIdField, string> = {
+  campaignId: "cmp_q1",
+  assetId: "ast_101",
+  versionId: "ver_101_3",
+  fileSha256: "d".repeat(64),
+  runId: "run_9",
+  packRef: "NF-PACK-SG-PRINT@1.0.0",
+  decisionId: "dec_4",
+  releaseId: "rel_1",
+};
+const COLUMN: Record<AuditIdField, string> = {
+  campaignId: "campaign_id",
+  assetId: "asset_id",
+  versionId: "version_id",
+  fileSha256: "file_sha256",
+  runId: "run_id",
+  packRef: "pack_ref",
+  decisionId: "decision_id",
+  releaseId: "release_id",
+};
+/** FR-HIST-01 "Actions recorded" (AUDIT_ACTIONS), each with the ids its row must carry (REQUIRED_IDS). */
+const ACTIONS = AUDIT_ACTIONS.map((action) => ({ action, fields: REQUIRED_IDS[action] ?? [] }));
+const ACTION_STATEMENT = sql`update asset_version set caption = 'changed' where id = 'ver_101_3'`;
+
+describe("FR-HIST-01 every recorded action", () => {
+  it("covers every action of the catalogue, each listed once", () => {
+    expect(new Set(ACTIONS.map((a) => a.action)).size).toBe(AUDIT_ACTIONS.length);
+    for (const a of Object.keys(REQUIRED_IDS)) expect(AUDIT_ACTIONS).toContain(a);
+  });
+
+  it.each(ACTIONS)("AC-HIST-01.1 $action writes exactly one row with its ids in the action's transaction", async ({ action, fields }) => {
+    const { db, events, transactions } = fakeDatabase();
+    const input = Object.fromEntries(fields.map((f) => [f, SAMPLE[f]]));
+    await withEvent(db, ctx, { action, ...input }, async (tx) => {
+      await tx.execute(ACTION_STATEMENT);
+    });
+    expect(transactions).toEqual([["begin", expect.stringContaining("update asset_version"), "insert audit_event", "commit"]]);
+    const rows = events();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ action, outcome: "ok", request_id: ctx.requestId, actor_id: "usr_chen" });
+    for (const f of fields) expect(rows[0]![COLUMN[f]], `${action}.${f}`).toBe(SAMPLE[f]);
+  });
+
+  it.each(ACTIONS)("AC-HIST-01.1 $action writes no row when the action fails", async ({ action, fields }) => {
+    const { db, committed, transactions } = fakeDatabase();
+    const input = Object.fromEntries(fields.map((f) => [f, SAMPLE[f]]));
+    const failure = new ApiFailure("INVALID_TRANSITION");
+    await expect(
+      withEvent(db, ctx, { action, ...input }, async (tx) => {
+        await tx.execute(ACTION_STATEMENT);
+        throw failure;
+      }),
+    ).rejects.toBe(failure);
+    expect(committed).toEqual([]);
+    expect(transactions).toEqual([["begin", expect.stringContaining("update asset_version"), "rollback"]]);
+  });
+
+  it.each(ACTIONS.filter((a) => a.fields.length > 0))("AC-HIST-01.1 $action rolls the action back when a required id is missing", async ({ action, fields }) => {
+    for (const dropped of fields) {
+      const { db, committed } = fakeDatabase();
+      const input = Object.fromEntries(fields.filter((f) => f !== dropped).map((f) => [f, SAMPLE[f]]));
+      await expect(
+        withEvent(db, ctx, { action, ...input }, async (tx) => {
+          await tx.execute(ACTION_STATEMENT);
+        }),
+      ).rejects.toBeInstanceOf(AuditEventError);
+      expect(committed, `${action} without ${dropped}`).toEqual([]);
+    }
   });
 });

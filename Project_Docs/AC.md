@@ -205,7 +205,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 |---|---|---|---|---|---|
 | AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Passing |
 | AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Not written |
-| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `packages/domain/src/history/event.test.ts` | Passing |
+| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/web/src/modules/history/demo-flow.test.ts` | Passing |
 | AC-HIST-02.1 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
 | AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |

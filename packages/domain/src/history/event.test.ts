@@ -64,13 +64,13 @@ describe("FR-HIST-01 history row rules", () => {
   });
 
   it("AC-HIST-01.1 refuses an unknown outcome, a hash that is not SHA-256 and a detail that is not an object", () => {
-    expect(() => buildAuditRow(checker, { action: "ASSET_CREATED", outcome: "maybe" as never })).toThrow(AuditEventError);
+    expect(() => buildAuditRow(checker, { action: "SIGNED_IN", outcome: "maybe" as never })).toThrow(AuditEventError);
     expect(() => buildAuditRow(checker, { action: "VERSION_UPLOADED", ...version, fileSha256: "ABC" })).toThrow(/SHA-256/);
-    expect(() => buildAuditRow(checker, { action: "ASSET_CREATED", detail: [] as never })).toThrow(/detail/);
+    expect(() => buildAuditRow(checker, { action: "SIGNED_IN", detail: [] as never })).toThrow(/detail/);
   });
 
   it("AC-HIST-01.1 stores empty optional ids as null and removes repeated roles", () => {
-    const row = buildAuditRow({ actor: { userId: "u", roles: ["maker", "checker", "maker"] }, requestId: "r-1" }, { action: "ASSET_CREATED", campaignId: "cmp_q1", assetId: "", reason: " " });
+    const row = buildAuditRow({ actor: { userId: "u", roles: ["maker", "checker", "maker"] }, requestId: "r-1" }, { action: "GUIDELINE_UPLOADED", campaignId: "cmp_q1", assetId: "", reason: " " });
     expect(row).toMatchObject({ assetId: null, reason: null, versionId: null, actorRoles: ["maker", "checker"] });
   });
 });
@@ -79,7 +79,7 @@ describe("FR-HIST-01 every row about a version carries its version id", () => {
   it("AC-HIST-01.3 refuses a version action without a version id", () => {
     for (const action of VERSION_ACTIONS) {
       expect(() => buildAuditRow(checker, { action, campaignId: "cmp_q1", assetId: "ast_101" }), action).toThrow(/version id/);
-      expect(() => buildAuditRow(checker, { action, ...version })).not.toThrow();
+      expect(() => buildAuditRow(checker, { action, ...version, fileSha256: HASH, runId: "run_1", decisionId: "dec_1", releaseId: "rel_1" })).not.toThrow();
     }
   });
 
