@@ -17,7 +17,7 @@ import { bytes, shortHash } from "../../lib/format";
 import { pdfPageCount, sniffMime } from "../../lib/pdf";
 import { can } from "../../lib/permissions";
 import { sha256File } from "../../lib/sha256";
-import { DEMO_SAMPLES, keepUploadedFile } from "./api";
+import { DEMO_SAMPLES, uploadVersionFile } from "./api";
 import { assetUrl, versionPath } from "./AssetPage";
 
 type Mime = "image/png" | "image/jpeg" | "application/pdf";
@@ -67,8 +67,7 @@ export function UploadPage() {
 
   const upload = useMutation({
     mutationFn: async (c: Checked) => {
-      await keepUploadedFile(c.sha256, c.file);
-      return api.uploadVersion(assetId, { fileName: c.file.name, mime: c.mime, sizeBytes: c.file.size, pageCount: c.pageCount, sha256: c.sha256, idempotencyKey: c.key });
+      return uploadVersionFile(assetId, c.file, { fileName: c.file.name, mime: c.mime, sizeBytes: c.file.size, pageCount: c.pageCount, sha256: c.sha256, idempotencyKey: c.key });
     },
     onSuccess: async (v) => {
       await invalidate();
