@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { canChangeCampaignStatus, summarizeCampaign } from "./index.js";
 import type { AllowedMark, CampaignOverviewItem } from "@bcai/contracts";
 
-it("FR-CAMP-02 requires a lock before archival and keeps archived campaigns final", () => {
+it("requires a lock before archival and keeps archived campaigns final", () => {
   expect(canChangeCampaignStatus("active", "locked")).toBe(true);
   expect(canChangeCampaignStatus("locked", "active")).toBe(true);
   expect(canChangeCampaignStatus("locked", "archived")).toBe(true);

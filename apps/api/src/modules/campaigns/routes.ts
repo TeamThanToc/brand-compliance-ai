@@ -12,8 +12,14 @@ declare module "../../env.js" {
 }
 const app = new Hono<AppEnv>();
 const flag = "campaigns.enabled";
-const [list, create, overview, update] = campaignRoutes;
-const asset = campaignRoutes.find((r) => r.operationId === "createAsset")!;
+type CampaignRoute = (typeof campaignRoutes)[number];
+const route = <Id extends CampaignRoute["operationId"]>(operationId: Id) =>
+  campaignRoutes.find((r): r is Extract<CampaignRoute, { operationId: Id }> => r.operationId === operationId)!;
+const list = route("listCampaigns");
+const create = route("createCampaign");
+const overview = route("getCampaignOverview");
+const update = route("updateCampaign");
+const asset = route("createAsset");
 function service(db: Parameters<typeof createCampaignService>[0], deps: AppEnv["Variables"]["deps"]) {
   function missing(): never { throw new Error("Campaign asset integration is not configured"); }
   return createCampaignService(db, {
