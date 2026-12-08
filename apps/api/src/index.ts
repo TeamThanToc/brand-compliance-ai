@@ -1,11 +1,14 @@
 // Owner: Leader (Ownership.md) for the shell; each slot owns its src/modules/<module>/ folder.
 // Worker entry (Architecture.md §4). Module routes live in src/modules/<module>/routes.ts and are
 // registered through the generated src/modules.gen.ts: add the folder, run `pnpm gen`.
-// Queue consumers and the hourly sweep are M2's (FR-SCORE-08, FR-SCORE-09): they replace the two
-// placeholders at the end of this file.
+// Queue consumers and the hourly sweep are added by M2 (FR-SCORE-09) next to `fetch` below.
 import { eq, sql } from "drizzle-orm";
 import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
+import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
+import { readAiTelemetry } from "./modules/scoring/usage-storage.js";
+import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
+import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
@@ -18,11 +21,12 @@ async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["d
   }
 }
 
-const deps: AppDeps = {
+const deps: AppDeps & { readAiTelemetry: typeof readAiTelemetry } = {
+  readAiTelemetry,
   version: "dev",
   now: () => new Date(),
-  // Until M6 wires Better Auth (FR-AUTH-01, #26), nobody is signed in: every non-public route answers FORBIDDEN.
-  resolveSession: async () => null,
+  resolveSession: resolveAuthSession,
+  authProvider,
   probes: {
     database: (env) => withDb(env, async (db) => void (await db.execute(sql`select 1`))),
     r2: async (env) => {
@@ -48,18 +52,33 @@ const deps: AppDeps = {
 
 const app = createApp(deps);
 
+interface WorkMessage {
+  body: unknown;
+  attempts: number;
+  ack(): void;
+  retry(options: { delaySeconds: number }): void;
+}
+
 export default {
   fetch: app.fetch,
 
-  // Placeholder until M2's consumer lands. The database is the source of truth and the hourly
-  // sweep re-sends lost work (Architecture.md §7), so acknowledging here loses nothing for good.
-  async queue(batch: { messages: readonly { ack(): void }[] }) {
-    deps.logSink({ level: "info", event: "queue_placeholder", count: batch.messages.length });
-    for (const m of batch.messages) m.ack();
+  async queue(batch: { messages: readonly WorkMessage[] }, env: Bindings) {
+    for (const message of batch.messages) {
+      const guideline = readGuidelineWork(message.body);
+      if (!guideline) {
+        // M2 attaches the scoring handler to this shared queue.
+        deps.logSink({ level: "info", event: "queue_unhandled" });
+        message.retry({ delaySeconds: 60 });
+        continue;
+      }
+      const result = await consumeGuidelineWork(env, guideline, message.attempts, (db) =>
+        createWorkerLlmProvider(env, db, "guideline"));
+      if (result.ack) message.ack();
+      else message.retry({ delaySeconds: result.retryDelaySeconds });
+    }
   },
 
-  // Placeholder for the hourly backstop sweep (FR-SCORE-09).
-  async scheduled() {
-    deps.logSink({ level: "info", event: "sweep_placeholder" });
+  async scheduled(_controller: unknown, env: Bindings) {
+    if (await deps.flags.isEnabled("rules.enabled", env)) await requeueGuidelineWork(env);
   },
 };
