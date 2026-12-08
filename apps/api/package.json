@@ -12,6 +12,7 @@
   "dependencies": {
     "@bcai/contracts": "workspace:*",
     "@bcai/db": "workspace:*",
+    "@bcai/domain": "workspace:*",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "zod": "4.6.7"
