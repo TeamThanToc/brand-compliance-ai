@@ -13,7 +13,7 @@ function requestsIn(seconds: number): number[] {
   }
 }
 
-describe("progress refresh (FR-SCORE-13)", () => {
+describe("progress refresh", () => {
   it("AC-SCORE-13.2 given the refresh schedule, when 2 minutes pass, then no more than 15 refresh requests are made", () => {
     const times = requestsIn(120);
     expect(times.length).toBeLessThanOrEqual(15);
@@ -32,7 +32,7 @@ describe("progress refresh (FR-SCORE-13)", () => {
     expect(Math.max(...gaps)).toBeLessThanOrEqual(15);
   });
 
-  it("FR-SCORE-13 each run status maps to the state shown per check", () => {
+  it("each run status maps to the state shown per check", () => {
     expect((["pending", "running", "succeeded", "failed", "na"] as const).map(checkProgress)).toEqual(["waiting", "running", "done", "failed", "na"]);
   });
 });
