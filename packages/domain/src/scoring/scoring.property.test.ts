@@ -58,7 +58,7 @@ describe("overall result", () => {
   });
 });
 
-describe("score gates (FR-SCORE-05)", () => {
+describe("score gates", () => {
   /** Finding variants that matter to the gates; every subset of them is tried. */
   const VARIANTS: GateFinding[] = [
     { kind: "violation", severity: "blocking", quoteVerified: true, confidence: 0.9 },

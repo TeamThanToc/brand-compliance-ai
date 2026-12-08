@@ -24,7 +24,7 @@ const input = (checkType: CheckRequestInput["checkType"]) =>
     allowedMarks: [{ label: "Nera Finance", fileUri: "https://provider.example.com/files/m1", mimeType: "image/png" }],
   }) as CheckRequestInput;
 
-describe("one check's request (FR-SCORE-03)", () => {
+describe("one check's request", () => {
   it("AC-SCORE-03.1 a snapshot of the prompt shows no email, user id, user name or campaign name, and the asset text is only in data parts", () => {
     const req = buildCheckRequest(input("brand"));
     const sent = JSON.stringify(req);
@@ -64,7 +64,7 @@ describe("one check's request (FR-SCORE-03)", () => {
   });
 });
 
-describe("output validation (FR-SCORE-04)", () => {
+describe("output validation", () => {
   const ok = { model_score: 80, reason: "Fine.", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [] };
 
   it("AC-SCORE-04.3 an answer that fits the schema is accepted; one that breaks it is refused", () => {

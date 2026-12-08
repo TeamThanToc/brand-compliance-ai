@@ -19,7 +19,7 @@ function setup(versionExtra: Parameters<typeof sampleVersion>[1] = {}) {
   return { store, runs };
 }
 
-describe("scoring job (FR-SCORE-01, FR-SCORE-03, FR-SCORE-06)", () => {
+describe("scoring job", () => {
   it("AC-SCORE-01.4 intent unclear: all three checks run and each result has a scope manual_check finding", async () => {
     const { store } = setup({ intent: "unclear" });
     const { provider, log } = scriptedProvider(() => cleanOutput({ model_score: 95 }));
@@ -126,7 +126,7 @@ describe("scoring job (FR-SCORE-01, FR-SCORE-03, FR-SCORE-06)", () => {
     expect(logo.findings[0]).toMatchObject({ ruleId: "r-lg09", severity: "blocking", quoteVerified: true });
   });
 
-  it("FR-SCORE-06 a succeeded run stores every field needed to explain and reproduce it", async () => {
+  it("a succeeded run stores every field needed to explain and reproduce it", async () => {
     const { store, runs } = setup({ channel: "print" });
     const { provider } = scriptedProvider();
     await runScoringJob("v-1", { store, provider, now });
@@ -155,7 +155,7 @@ describe("scoring job (FR-SCORE-01, FR-SCORE-03, FR-SCORE-06)", () => {
     expect(store.state.raw.get(mas.rawRef)).toContain('"model_score":90');
   });
 
-  it("FR-SCORE-03 each check gets its own static prompt and only its applicable rules", async () => {
+  it("each check gets its own static prompt and only its applicable rules", async () => {
     const { store } = setup();
     const { provider, log } = scriptedProvider();
     await runScoringJob("v-1", { store, provider, now });
@@ -169,7 +169,7 @@ describe("scoring job (FR-SCORE-01, FR-SCORE-03, FR-SCORE-06)", () => {
     }
   });
 
-  it("FR-SCORE-08 a safety block fails the run at once; the version goes to scoring_failed and the file is deleted", async () => {
+  it("a safety block fails the run at once; the version goes to scoring_failed and the file is deleted", async () => {
     const { store, runs } = setup();
     const { provider, log } = scriptedProvider((req) => (checkOf(req) === "mas" ? new LlmError("blocked", "blocked", { transient: false }) : cleanOutput()));
     const out = await runScoringJob("v-1", { store, provider, now });
@@ -178,7 +178,7 @@ describe("scoring job (FR-SCORE-01, FR-SCORE-03, FR-SCORE-06)", () => {
     expect(log.deletes).toEqual(["files/f1"]);
   });
 
-  it("FR-SCORE-02 a version that is no longer scoring calls nothing and only cleans up the provider copy", async () => {
+  it("a version that is no longer scoring calls nothing and only cleans up the provider copy", async () => {
     const { store } = setup();
     store.setVersionStatus("v-1", "discarded");
     const { provider, log } = scriptedProvider();

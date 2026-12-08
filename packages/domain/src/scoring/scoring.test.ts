@@ -42,7 +42,7 @@ const printPack: ScoringRule[] = [
   rule("NF-CH-02", "brand", { status: "draft" }),
 ];
 
-describe("which checks run (FR-SCORE-01)", () => {
+describe("which checks run", () => {
   it("AC-SCORE-01.1 print, product_offer and the print pack: all three checks pending and Check 03 carries the FSG-03 scope note", () => {
     const plan = resolveRuns({ channel: "print", intent: "product_offer", claimCount: 1, rules: printPack });
     expect(plan.runs.map((r) => [r.checkType, r.status])).toEqual([
@@ -94,7 +94,7 @@ describe("which checks run (FR-SCORE-01)", () => {
   });
 });
 
-describe("quote verification (FR-SCORE-04)", () => {
+describe("quote verification", () => {
   const LG09 =
     "Không đặt logo, nhãn hiệu hoặc biểu tượng của bên thứ ba cạnh logo Nera Finance khi chưa có thỏa thuận đồng thương hiệu được phê duyệt.";
   const pack = new Map([["NF-LG-09", LG09]]);
@@ -129,7 +129,7 @@ describe("quote verification (FR-SCORE-04)", () => {
 const base: GateInput = { checkType: "brand", modelScore: 80, findings: [], uncertainty: "low", unreadableAreas: 0, unnamedMark: false, suspectedInjection: false };
 const blocking: GateFinding = { kind: "violation", severity: "blocking", quoteVerified: true, confidence: 0.8 };
 
-describe("score gates (FR-SCORE-05)", () => {
+describe("score gates", () => {
   it("AC-SCORE-05.1 model score 95 and a verified blocking NF-LG-09 finding with confidence 0.8: final ≤ 30, FAIL, G1", () => {
     const out = applyGates({ ...base, checkType: "logo", modelScore: 95, findings: [blocking] });
     expect(out.finalScore).toBeLessThanOrEqual(30);
@@ -169,7 +169,7 @@ describe("score gates (FR-SCORE-05)", () => {
   });
 });
 
-describe("suspected injection (FR-SCORE-14)", () => {
+describe("suspected injection", () => {
   it("AC-SCORE-14.2 suspected_injection = true and raw score 100: band at most REVIEW and G7", () => {
     const out = applyGates({ ...base, modelScore: 100, suspectedInjection: true });
     expect(out.band).not.toBe("pass");
