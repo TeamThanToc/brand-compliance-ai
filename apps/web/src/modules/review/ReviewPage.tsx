@@ -64,6 +64,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const [help, setHelp] = useState(false);
   const [shortcutsOn, setShortcutsOn] = useState(() => localStorage.getItem(SHORTCUTS_KEY) !== "off");
   const key = useRef(idempotencyKey());
+  const dialogTrigger = useRef<HTMLElement | null>(null);
   const history = useQuery({ queryKey: ["history", "version", v.id], queryFn: () => api.listVersionHistory(v.id) });
   const names = useMemo(() => new Map((history.data ?? []).map((e) => [e.actorId, e.actorName])), [history.data]);
 
@@ -103,9 +104,16 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   });
 
   const openDialog = (s: NonNullable<DialogState>) => {
+    dialogTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     key.current = idempotencyKey();
     decide.reset();
     setDialog(s);
+  };
+
+  const closeDialog = () => {
+    const trigger = dialogTrigger.current;
+    setDialog(null);
+    requestAnimationFrame(() => trigger?.focus());
   };
 
   const selectFromList = useCallback(
@@ -122,10 +130,19 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   };
 
   const jump = (b: Blocker) => {
-    const target = b.kind === "manual" ? document.getElementById(`manual-${b.findingId}`) : b.kind === "escalated" ? document.getElementById("main") : document.getElementById(`check-${b.checkType}`);
+    const target = b.kind === "manual"
+      ? document.getElementById(`manual-${b.findingId}`)
+      : b.kind === "escalated"
+        ? document.getElementById("review-escalation")
+        : document.getElementById(`check-${b.checkType}-title`);
+    const confirm = b.kind === "na" ? document.getElementById(`confirm-na-${b.checkType}`) : null;
+    const destination = confirm instanceof HTMLButtonElement && !confirm.disabled ? confirm : target;
+    if (!destination) return;
+
+    if (destination.tabIndex < 0) destination.tabIndex = -1;
+    destination.focus({ preventScroll: true });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-    if (target instanceof HTMLInputElement) target.focus();
+    destination.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   };
 
   // Single-key shortcuts outside text fields; they never decide anything (FR-REVIEW-10, WCAG 2.1.4).
@@ -179,7 +196,11 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         meta={
           <>
             <VersionStatusBadge status={v.status} isSuperseded={d.isSuperseded} size="md" />
-            {v.escalated && <EscalatedChip size="md" />}
+            {v.escalated && (
+              <span id="review-escalation" tabIndex={-1}>
+                <EscalatedChip size="md" />
+              </span>
+            )}
             <span className="text-sm text-muted">Prepared by {d.preparerName}</span>
             <span className="text-sm text-muted">Review deadline {sgtDate(campaign.reviewDeadline)}</span>
           </>
@@ -311,7 +332,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
                     )}
                     {band === "na" && !confirmed && (
                       <Blocked reason={canAct || isPreparer ? actReason : null}>
-                        <Button size="sm" disabled={Boolean(actReason)} onClick={() => openDialog({ mode: "confirm_na", checkType: ct })}>
+                        <Button id={`confirm-na-${ct}`} size="sm" disabled={Boolean(actReason)} onClick={() => openDialog({ mode: "confirm_na", checkType: ct })}>
                           Confirm N/A
                         </Button>
                       </Blocked>
@@ -374,9 +395,9 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           isSubmitting={decide.isPending}
           error={decide.error}
           onSubmit={(p) => decide.mutate({ ...p, kind: dialog.mode, checkType: dialog.checkType })}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
           onReload={() => {
-            setDialog(null);
+            closeDialog();
             onReload();
           }}
         />
