@@ -3,7 +3,7 @@ import { createApp } from "../../app.js";
 import type { AppDeps } from "../../env.js";
 import * as database from "../roles/database.js";
 
-it("FR-NOTIF-01 serves inbox reads for the authenticated person through the Worker", async () => {
+it("serves inbox reads for the authenticated person through the Worker", async () => {
   const query = vi.fn().mockResolvedValue({ rows: [] });
   const spy = vi.spyOn(database, "withModuleDb").mockImplementation(async (_, run) =>
     run({ query, transaction: vi.fn() }));
