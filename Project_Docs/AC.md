@@ -112,31 +112,31 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-REVIEW-01.1 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-01.2 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-02.1 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-02.2 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-02.3 | FR-REVIEW-02 | a11y | UC-04 | `e2e/a11y-review.spec.ts` | Not written |
-| AC-REVIEW-02.4 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-03.1 | FR-REVIEW-03 | db | UC-04, UC-12 | `apps/api/src/modules/review/review.db.test.ts` | Not written |
-| AC-REVIEW-03.2 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-03.3 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-03.4 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.1 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.2 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.3 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-05.1 | FR-REVIEW-05 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
-| AC-REVIEW-05.2 | FR-REVIEW-05 | integration | UC-05 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-06.1 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-06.2 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-07.1 | FR-REVIEW-07 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-08.1 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-08.2 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/a11y-review.spec.ts` | Not written |
-| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
+| AC-REVIEW-01.1 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Passing |
+| AC-REVIEW-01.2 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Passing |
+| AC-REVIEW-02.1 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.2 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.3 | FR-REVIEW-02 | a11y | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.4 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-03.1 | FR-REVIEW-03 | db | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-03.2 | FR-REVIEW-03 | integration | UC-04, UC-12 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-03.3 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-03.4 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-04.1 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-04.2 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-04.3 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-05.1 | FR-REVIEW-05 | e2e | UC-05 | `e2e/uc04-review-rejection.spec.ts` | Passing |
+| AC-REVIEW-05.2 | FR-REVIEW-05 | integration | UC-05 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-06.1 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-06.2 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-07.1 | FR-REVIEW-07 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-08.1 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-08.2 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/analytics.test.ts` | Passing |
+| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
 
 ### Admin approval and print release — `Modules/Release.md`
 
@@ -226,7 +226,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | UC-01 | Prepare and submit a version | `e2e/uc01-prepare-submit.spec.ts` | FR-ASSET-01, FR-ASSET-02, FR-ASSET-03, FR-ASSET-04, FR-ASSET-05, FR-SCORE-01, FR-CAMP-06 | Not written |
 | UC-02 | Scoring completes and results are explained | `e2e/uc02-scoring-results.spec.ts` | FR-ASSET-06, FR-SCORE-01, FR-SCORE-02, FR-SCORE-03, FR-SCORE-04, FR-SCORE-05, FR-SCORE-06, FR-SCORE-07, FR-SCORE-12, FR-SCORE-13, FR-SCORE-14 | Not written |
 | UC-03 | Scoring fails, then Retry | `e2e/uc03-scoring-retry.spec.ts` | FR-SCORE-08, FR-SCORE-09, FR-SCORE-10, FR-SCORE-11 | Not written |
-| UC-04 | Checker overrides a check and approves | `e2e/uc04-override-approve.spec.ts` | FR-ASSET-06, FR-SCORE-06, FR-REVIEW-01, FR-REVIEW-02, FR-REVIEW-03, FR-REVIEW-04, FR-REVIEW-07, FR-REVIEW-08, FR-REVIEW-10 | Not written |
+| UC-04 | Checker overrides a check and approves | `e2e/uc04-override-approve.spec.ts` | FR-ASSET-06, FR-SCORE-06, FR-REVIEW-01, FR-REVIEW-02, FR-REVIEW-03, FR-REVIEW-04, FR-REVIEW-07, FR-REVIEW-08, FR-REVIEW-10 | Passing |
 | UC-05 | Rejection loop with comparison | `e2e/uc05-rejection-loop.spec.ts` | FR-ASSET-07, FR-ASSET-08, FR-REVIEW-05, FR-NOTIF-01 | Not written |
 | UC-06 | Escalation | `e2e/uc06-escalation.spec.ts` | FR-REVIEW-06, FR-NOTIF-01 | Not written |
 | UC-07 | Release with manifest, export and notification | `e2e/uc07-release.spec.ts` | FR-REL-01, FR-REL-02, FR-REL-04, FR-REL-05, FR-REL-06, FR-NOTIF-01, FR-NOTIF-02 | Not written |

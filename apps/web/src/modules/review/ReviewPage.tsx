@@ -5,12 +5,12 @@ import type { Band, CheckType, DecisionKind, VersionDetailResponse } from "@bcai
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleCheck, Flag, GitCompare, History, Keyboard, Monitor, ShieldX, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer, clampZoom } from "../../components/ArtworkViewer";
 import { EscalatedChip, VersionStatusBadge } from "../../components/badges";
-import { DecisionDialog, type DecisionPayload } from "../../components/DecisionDialog";
+import { DecisionDialog } from "../../components/DecisionDialog";
 import { useToast } from "../../components/feedback";
 import { DecisionList, ShortcutHelpDialog, type ShortcutDefinition } from "../../components/records";
 import { ApprovalReadinessBar, CheckResultPanel, FindingCard, ManualCheckChecklist } from "../../components/scoring";
@@ -25,6 +25,8 @@ import { sgtDate } from "../../lib/format";
 import { can } from "../../lib/permissions";
 import { approvalBlockers, latestResults, manualFindings, naConfirmed, overrideTargets, type Blocker } from "../../lib/review-rules";
 import { useWideScreen } from "../../lib/useMediaQuery";
+import { reviewApi } from "./api";
+import { OverrideDialog, type ReviewDecisionPayload } from "./OverrideDialog";
 
 const SHORTCUTS_KEY = "bcai.review.shortcuts";
 
@@ -62,8 +64,15 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const [dialog, setDialog] = useState<DialogState>(null);
   const [locked, setLocked] = useState<Set<CheckType>>(() => new Set());
   const [help, setHelp] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const helpOrigin = useRef<HTMLElement | null>(null);
+  const decisionSection = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useSearchParams();
+  const decisionId = search.get("decision");
+  const selectedDecision = decisionId ? d.decisions.find(({ id }) => id === decisionId) : undefined;
   const [shortcutsOn, setShortcutsOn] = useState(() => localStorage.getItem(SHORTCUTS_KEY) !== "off");
   const key = useRef(idempotencyKey());
+  const dialogTrigger = useRef<HTMLElement | null>(null);
   const history = useQuery({ queryKey: ["history", "version", v.id], queryFn: () => api.listVersionHistory(v.id) });
   const names = useMemo(() => new Map((history.data ?? []).map((e) => [e.actorId, e.actorName])), [history.data]);
 
@@ -80,8 +89,8 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const approveReason = actReason ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : null);
 
   const decide = useMutation({
-    mutationFn: (p: DecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
-      api.submitDecision(v.id, {
+    mutationFn: (p: ReviewDecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
+      reviewApi.submitDecision(v.id, {
         kind: p.kind,
         expectedStatus: v.status,
         idempotencyKey: key.current,
@@ -89,6 +98,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         toBand: p.toBand,
         comment: p.comment,
         evidenceFileName: p.evidenceFileName,
+        evidenceFile: p.evidenceFile,
         tickedManualFindingIds: p.kind === "approve" ? [...ticked] : undefined,
       }),
     onSuccess: async (dec) => {
@@ -103,10 +113,36 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   });
 
   const openDialog = (s: NonNullable<DialogState>) => {
+    dialogTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     key.current = idempotencyKey();
     decide.reset();
     setDialog(s);
   };
+
+  const closeDialog = () => {
+    const trigger = dialogTrigger.current;
+    setDialog(null);
+    requestAnimationFrame(() => trigger?.focus());
+  };
+
+  const openHelp = useCallback(() => {
+    helpOrigin.current = document.activeElement instanceof HTMLElement && document.activeElement.tabIndex >= 0
+      ? document.activeElement
+      : helpButton.current;
+    setHelp(true);
+  }, []);
+  const closeHelp = () => {
+    const origin = helpOrigin.current;
+    setHelp(false);
+    requestAnimationFrame(() => (origin?.isConnected ? origin : helpButton.current)?.focus());
+  };
+
+  useEffect(() => {
+    if (!decisionId) return;
+    const section = decisionSection.current;
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [decisionId]);
 
   const selectFromList = useCallback(
     (id: string) => {
@@ -122,26 +158,35 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   };
 
   const jump = (b: Blocker) => {
-    const target = b.kind === "manual" ? document.getElementById(`manual-${b.findingId}`) : b.kind === "escalated" ? document.getElementById("main") : document.getElementById(`check-${b.checkType}`);
+    const target = b.kind === "manual"
+      ? document.getElementById(`manual-${b.findingId}`)
+      : b.kind === "escalated"
+        ? document.getElementById("review-escalation")
+        : document.getElementById(`check-${b.checkType}-title`);
+    const confirm = b.kind === "na" ? document.getElementById(`confirm-na-${b.checkType}`) : null;
+    const destination = confirm instanceof HTMLButtonElement && !confirm.disabled ? confirm : target;
+    if (!destination) return;
+
+    if (destination.tabIndex < 0) destination.tabIndex = -1;
+    destination.focus({ preventScroll: true });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-    if (target instanceof HTMLInputElement) target.focus();
+    destination.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   };
 
   // Single-key shortcuts outside text fields; they never decide anything (FR-REVIEW-10, WCAG 2.1.4).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || dialog) return;
-      if (e.key === "?") {
-        e.preventDefault();
-        setHelp(true);
-        return;
-      }
-      if (!shortcutsOn) return;
-      const idx = items.findIndex((i) => i.finding.id === selected);
-      if ((e.key === "j" || e.key === "J") && items.length) selectFromList(items[(idx + 1) % items.length]!.finding.id);
-      else if ((e.key === "k" || e.key === "K") && items.length) selectFromList(items[(idx - 1 + items.length) % items.length]!.finding.id);
-      else if (e.key === "]") setPage((p) => Math.min(v.pageCount, p + 1));
+      if (!shortcutsOn || help || dialog || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === "?") openHelp();
+      else if ((key === "j" || key === "k") && items.length) {
+        const index = items.findIndex((i) => i.finding.id === selected);
+        const offset = key === "j" ? 1 : -1;
+        const next = index < 0 ? (offset === 1 ? 0 : items.length - 1) : (index + offset + items.length) % items.length;
+        const findingId = items[next]!.finding.id;
+        selectFromList(findingId);
+        requestAnimationFrame(() => document.getElementById(`finding-${findingId}`)?.focus({ preventScroll: true }));
+      } else if (e.key === "]") setPage((p) => Math.min(v.pageCount, p + 1));
       else if (e.key === "[") setPage((p) => Math.max(1, p - 1));
       else if (e.key === "+" || e.key === "=") setZoom((z) => clampZoom(z + 0.25));
       else if (e.key === "-") setZoom((z) => clampZoom(z - 0.25));
@@ -151,7 +196,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shortcutsOn, items, selected, selectFromList, v.pageCount, dialog]);
+  }, [shortcutsOn, items, selected, selectFromList, v.pageCount, dialog, help, openHelp]);
 
   const base = `/campaigns/${campaign.id}/assets/${asset.id}/versions/${v.id}`;
   const approveButton = (
@@ -179,7 +224,11 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         meta={
           <>
             <VersionStatusBadge status={v.status} isSuperseded={d.isSuperseded} size="md" />
-            {v.escalated && <EscalatedChip size="md" />}
+            {v.escalated && (
+              <span id="review-escalation" tabIndex={-1}>
+                <EscalatedChip size="md" />
+              </span>
+            )}
             <span className="text-sm text-muted">Prepared by {d.preparerName}</span>
             <span className="text-sm text-muted">Review deadline {sgtDate(campaign.reviewDeadline)}</span>
           </>
@@ -194,7 +243,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
             <LinkButton size="sm" to={`${base}/history`} icon={<History className="size-4" aria-hidden />}>
               History
             </LinkButton>
-            <Button size="sm" variant="ghost" icon={<Keyboard className="size-4" aria-hidden />} onClick={() => setHelp(true)} aria-label="Keyboard shortcuts">
+            <Button size="sm" variant="ghost" icon={<Keyboard className="size-4" aria-hidden />} ref={helpButton} onClick={openHelp} aria-label="Keyboard shortcuts">
               ?
             </Button>
           </>
@@ -311,7 +360,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
                     )}
                     {band === "na" && !confirmed && (
                       <Blocked reason={canAct || isPreparer ? actReason : null}>
-                        <Button size="sm" disabled={Boolean(actReason)} onClick={() => openDialog({ mode: "confirm_na", checkType: ct })}>
+                        <Button id={`confirm-na-${ct}`} size="sm" disabled={Boolean(actReason)} onClick={() => openDialog({ mode: "confirm_na", checkType: ct })}>
                           Confirm N/A
                         </Button>
                       </Blocked>
@@ -356,13 +405,41 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
             </div>
           </Card>
 
-          <Card title="Decisions">
-            <DecisionList decisions={d.decisions} nameOf={(id) => names.get(id)} />
-          </Card>
+          <div ref={decisionSection} tabIndex={-1} className="scroll-mt-40">
+            <Card title="Decisions">
+              {decisionId && (
+                <>
+                  {!selectedDecision && <p className="mb-2 text-sm text-muted">This decision could not be found.</p>}
+                  <Button size="sm" onClick={() => {
+                    const next = new URLSearchParams(search);
+                    next.delete("decision");
+                    setSearch(next, { replace: true });
+                  }}>
+                    Show all decisions
+                  </Button>
+                </>
+              )}
+              <DecisionList decisions={selectedDecision ? [selectedDecision] : d.decisions} nameOf={(id) => names.get(id)} />
+            </Card>
+          </div>
         </div>
       </div>
 
-      {dialog && (
+      {dialog?.mode === "override" && dialog.checkType ? (
+        <OverrideDialog
+          key={dialog.checkType}
+          checkType={dialog.checkType}
+          fromBand={dialog.fromBand ?? null}
+          submitting={decide.isPending}
+          error={decide.error}
+          onSubmit={(payload) => decide.mutate({ ...payload, kind: "override", checkType: dialog.checkType })}
+          onClose={closeDialog}
+          onReload={() => {
+            closeDialog();
+            onReload();
+          }}
+        />
+      ) : dialog && (
         <DecisionDialog
           key={`${dialog.mode}-${dialog.checkType ?? ""}`}
           open
@@ -374,9 +451,9 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           isSubmitting={decide.isPending}
           error={decide.error}
           onSubmit={(p) => decide.mutate({ ...p, kind: dialog.mode, checkType: dialog.checkType })}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
           onReload={() => {
-            setDialog(null);
+            closeDialog();
             onReload();
           }}
         />
@@ -389,7 +466,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           setShortcutsOn(on);
           localStorage.setItem(SHORTCUTS_KEY, on ? "on" : "off");
         }}
-        onClose={() => setHelp(false)}
+        onClose={closeHelp}
       />
     </div>
   );
