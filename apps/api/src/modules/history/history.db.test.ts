@@ -1,4 +1,4 @@
-// Owner: M4 (Ownership.md). Database test of migration 0002_history_append_only (FR-HIST-01, Data.md §4).
+// Owner: M4 (Ownership.md). Database test of migration 0004_history_append_only (FR-HIST-01, Data.md §4).
 // It needs a Postgres with the migrations applied: the gatekeeper's `ci` branch through CI_DATABASE_URL
 // (QA-Testing.md §2, "Database" layer). Without it, it does not run. Everything runs in a transaction
 // that is rolled back.
@@ -11,7 +11,7 @@ const url = (globalThis as { process?: { env: Record<string, string | undefined>
 
 class Rollback extends Error {}
 
-describe.skipIf(!url)("FR-HIST-01 audit_event is append-only (migration 0002_history_append_only)", () => {
+describe.skipIf(!url)("FR-HIST-01 audit_event is append-only (migration 0004_history_append_only)", () => {
   const { db, close } = url ? createDb(url) : ({} as ReturnType<typeof createDb>);
   afterAll(async () => close?.());
 

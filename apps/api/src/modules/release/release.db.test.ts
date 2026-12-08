@@ -1,4 +1,4 @@
-// Owner: M4 (Ownership.md). Database tests of migration 0001_release_gates_lock (FR-REL-02, FR-REL-06,
+// Owner: M4 (Ownership.md). Database tests of migration 0003_release_gates_lock (FR-REL-02, FR-REL-06,
 // FR-REL-07; Data.md §4). They need a Postgres with the migrations applied: the gatekeeper's `ci`
 // branch through CI_DATABASE_URL (QA-Testing.md §2, "Database" layer). Without it they do not run.
 // Every row uses fresh ids and @example.com emails (ADR-022). The concurrent-release test commits its
@@ -80,7 +80,7 @@ async function accepted(tx: Exec, stmt: SQL) {
   await tx.transaction((sp) => sp.execute(stmt));
 }
 
-describe.skipIf(!url)("FR-REL database rules (migration 0001_release_gates_lock)", () => {
+describe.skipIf(!url)("FR-REL database rules (migration 0003_release_gates_lock)", () => {
   const { db, close } = url ? createDb(url) : ({} as ReturnType<typeof createDb>);
   afterAll(async () => close?.());
 
