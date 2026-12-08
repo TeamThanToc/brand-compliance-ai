@@ -44,10 +44,17 @@ export function QueuePage() {
   const [band, setBand] = useState<Band | "">("");
   const [escalatedOnly, setEscalatedOnly] = useState(false);
   const filters = { campaignId: campaignId || undefined, channel: channel || undefined, band: band || undefined, escalatedOnly: escalatedOnly || undefined };
-  const q = useQuery({ queryKey: ["review", "queue", filters], queryFn: () => api.listReviewQueue(filters), placeholderData: (p) => p, refetchInterval: 20_000 });
-  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns() });
+  const isChecker = hasRoleAnywhere(me, "checker");
+  const q = useQuery({
+    queryKey: ["review", "queue", filters],
+    queryFn: () => api.listReviewQueue(filters),
+    enabled: isChecker,
+    placeholderData: (p) => p,
+    refetchInterval: 20_000,
+  });
+  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: isChecker });
 
-  if (!hasRoleAnywhere(me, "checker")) return <Navigate to="/403" replace />;
+  if (!isChecker) return <Navigate to="/403" replace />;
   if (q.isPending) return <LoadingBlock rows={8} />;
   if (q.error) return <QueryError error={q.error} onRetry={() => void q.refetch()} />;
   const checkerCampaigns = (campaigns.data ?? []).filter((c) => me.campaignRoles[c.id]?.includes("checker"));
