@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { z } from "zod";
 import { QueryError } from "../../app/errors";
+import { isEnabled } from "../../app/flags";
 import { useMe } from "../../app/session";
 import { BandBadge, CampaignStatusBadge, EscalatedChip, RoleChips, VersionStatusBadge } from "../../components/badges";
 import { ErrorBanner, Modal, useToast } from "../../components/feedback";
@@ -14,8 +15,9 @@ import { Button, Card, Checkbox, EmptyState, Field, Input, LoadingBlock, Select,
 import { api } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { EMPTY } from "../../lib/copy";
-import { age, endOfSgtDay, sgtDate } from "../../lib/format";
-import { can, hasRoleAnywhere, isOrgAdmin } from "../../lib/permissions";
+import { age, endOfSgtDay, sgtDate, toDateInput } from "../../lib/format";
+import { hasRoleAnywhere, isOrgAdmin } from "../../lib/permissions";
+import { can } from "../roles/permissions";
 
 interface WorkItem {
   key: string;
@@ -28,13 +30,13 @@ interface WorkItem {
 
 function useMyWork() {
   const me = useMe();
-  const checker = hasRoleAnywhere(me, "checker");
+  const checker = hasRoleAnywhere(me, "checker") && isEnabled("review.enabled");
   const admin = hasRoleAnywhere(me, "admin");
-  const maker = hasRoleAnywhere(me, "maker");
+  const maker = hasRoleAnywhere(me, "maker") && isEnabled("campaigns.enabled");
   const queue = useQuery({ queryKey: ["review", "queue", {}], queryFn: () => api.listReviewQueue(), enabled: checker });
-  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: admin });
-  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: admin });
-  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns() });
+  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: admin && isEnabled("release.enabled") });
+  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: admin && isEnabled("review.enabled") });
+  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: maker });
   const makerCampaigns = (campaigns.data ?? []).filter((c) => me.campaignRoles[c.id]?.includes("maker") && c.status !== "archived");
   const overviews = useQueries({
     queries: maker ? makerCampaigns.map((c) => ({ queryKey: ["campaigns", "overview", c.id, {}], queryFn: () => api.getCampaignOverview(c.id) })) : [],
@@ -71,7 +73,7 @@ function useMyWork() {
   for (const r of (releases.data ?? []).filter((x) => x.canRelease))
     items.push({ key: `rel-${r.versionId}`, ref: r.displayRef, label: <VersionStatusBadge status="approved" />, hint: `Ready to release · ${r.campaignName}`, to: "/releases", since: r.approvedAt });
 
-  const loading = campaigns.isPending || (checker && queue.isPending) || (admin && releases.isPending);
+  const loading = campaigns.isLoading || queue.isLoading || escalations.isLoading || releases.isLoading || overviews.some((o) => o.isLoading);
   return { items, loading };
 }
 
@@ -80,7 +82,7 @@ function CreateCampaignDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const navigate = useNavigate();
   const invalidate = useInvalidate();
   const toast = useToast();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toDateInput(new Date().toISOString());
   const schema = z
     .object({
       name: z.string().trim().min(1, "Enter a campaign name.").max(120),
@@ -150,8 +152,9 @@ export function HomePage() {
   const me = useMe();
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
-  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns() });
-  const visible = (campaigns.data ?? []).filter((c) => showArchived || c.status !== "archived");
+  const campaignsEnabled = isEnabled("campaigns.enabled");
+  const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: campaignsEnabled });
+  const visible = campaignsEnabled ? (campaigns.data ?? []).filter((c) => showArchived || c.status !== "archived") : [];
   const overviews = useQueries({ queries: visible.map((c) => ({ queryKey: ["campaigns", "overview", c.id, {}], queryFn: () => api.getCampaignOverview(c.id) })) });
   const work = useMyWork();
   const archivedCount = (campaigns.data ?? []).filter((c) => c.status === "archived").length;
@@ -174,7 +177,7 @@ export function HomePage() {
           <p className="mt-3 max-w-xl text-[16px] leading-6 text-hero-text/75">
             AI scores every version against the approved rule packs. A person always decides, and the history keeps every step.
           </p>
-          {can(me, "campaign.create") && (
+          {campaignsEnabled && can(me, "campaign.create") && (
             <Button
               className="mt-6 border-hero-text bg-hero-text text-hero hover:border-white hover:bg-white"
               icon={<Plus className="size-4" aria-hidden />}
@@ -185,7 +188,7 @@ export function HomePage() {
           )}
         </div>
         <dl className="grid grid-cols-3 gap-4 border-t border-hero-text/15 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          {stats.map(([label, value]) => (
+          {(campaignsEnabled ? stats : stats.slice(0, 1)).map(([label, value]) => (
             <div key={label} className="flex flex-col-reverse">
               <dt className="mt-1 text-sm text-hero-text/70">{label}</dt>
               <dd className="text-[40px] leading-[44px] font-medium tracking-[-0.02em] tabular">{value ?? "–"}</dd>
@@ -195,7 +198,7 @@ export function HomePage() {
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <section aria-labelledby="my-campaigns">
+        {campaignsEnabled && <section aria-labelledby="my-campaigns">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="eyebrow">Your campaigns</p>
@@ -252,7 +255,7 @@ export function HomePage() {
               })}
             </ul>
           )}
-        </section>
+        </section>}
 
         <aside aria-labelledby="my-work">
           <Card eyebrow="Your queue" title={<h2 id="my-work" className="text-h3">Waiting for you</h2>} padded={false}>
