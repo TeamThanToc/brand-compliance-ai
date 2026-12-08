@@ -176,7 +176,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/provider.test.ts` | Passing |
 | AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-01.3 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.1 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
