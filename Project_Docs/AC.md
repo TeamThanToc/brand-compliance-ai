@@ -217,7 +217,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/test/shell.test.ts` | Passing |
-| AC-OPS-03.1 | FR-OPS-03 | integration | UC-14 | `apps/api/src/modules/admin/admin.int.test.ts` | Not written |
+| AC-OPS-03.1 | FR-OPS-03 | integration | UC-14 | `apps/api/src/modules/admin/usage.test.ts` | Passing |
 
 ## 3. Use cases and E2E specs
 

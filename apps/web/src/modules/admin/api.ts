@@ -15,4 +15,5 @@ export const adminApi: AdminApi = import.meta.env.VITE_DATA_MODE === "http" ? {
   ...mockClient,
   listUsers: () => request("GET", "/api/admin/users"),
   issuePasswordResetLink: (userId) => request("POST", "/api/admin/users/" + encodeURIComponent(userId) + "/reset-link"),
+  getAiUsageStatus: () => request("GET", "/api/admin/ai-usage"),
 } : mockClient;
