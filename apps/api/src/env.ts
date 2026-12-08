@@ -8,6 +8,14 @@ export interface Bindings {
   /** app_rw role, never migrator. */
   DATABASE_URL?: string;
   BUCKET?: { head(key: string): Promise<unknown> };
+  /** Queue producer for scoring and extraction work (M2). */
+  WORK?: { send(body: unknown, options?: { delaySeconds?: number }): Promise<void> };
+  LLM_PROVIDER?: string;
+  LLM_MODEL?: string;
+  AI_DAILY_CAP?: string;
+  AI_CONCURRENCY?: string;
+  AI_TIMEOUT_S?: string;
+  WATCHDOG_DELAY_S?: string;
 }
 
 /** The signed-in person. Campaign roles are checked by M5's permission matrix, not here. */

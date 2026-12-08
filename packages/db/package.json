@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "generate": "drizzle-kit generate",
-    "migrations:check": "drizzle-kit check"
+    "migrations:check": "drizzle-kit check",
+    "migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "@bcai/contracts": "workspace:*",

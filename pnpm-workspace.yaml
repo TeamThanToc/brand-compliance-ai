@@ -10,8 +10,10 @@ blockExoticSubdeps: true
 # drizzle-kit loads its config through @esbuild-kit, which pins esbuild 0.18 (GHSA-67mh-4wv8-2f99).
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.28.2
+  "miniflare>ws": 8.23.1
 allowBuilds:
   esbuild: true
+  workerd: false
 minimumReleaseAgeExclude:
   - '@fontsource/jetbrains-mono@5.3.1'
   - '@hookform/resolvers@7.0.12'
