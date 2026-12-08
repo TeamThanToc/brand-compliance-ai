@@ -13,13 +13,21 @@ export type ReviewApi = Pick<
   | "getOverrideRateAnalytics"
 >;
 
-const [queueRoute] = reviewRoutes;
+const [queueRoute, decisionRoute] = reviewRoutes;
 
 export const reviewApi: ReviewApi = {
   listReviewQueue: import.meta.env.VITE_DATA_MODE === "http"
     ? (query) => request(queueRoute.method, queueRoute.path, { query })
     : mockClient.listReviewQueue,
-  submitDecision: mockClient.submitDecision,
+  submitDecision: import.meta.env.VITE_DATA_MODE === "http"
+    ? (versionId, input) => {
+      const { idempotencyKey, evidenceFileName: _evidence, ...meta } = input;
+      const body = new FormData();
+      body.set("meta", JSON.stringify(meta));
+      const path = decisionRoute.path.replace(":versionId", encodeURIComponent(versionId));
+      return request(decisionRoute.method, path, { body, headers: { "Idempotency-Key": idempotencyKey } });
+    }
+    : mockClient.submitDecision,
   listEscalations: mockClient.listEscalations,
   getOverrideRateAnalytics: mockClient.getOverrideRateAnalytics,
 };
