@@ -1,6 +1,8 @@
 // Owner: M5 (Ownership.md). SCR-06 Campaign settings (FR-CAMP-02 … 04, FR-AUTH-02, FR-ROLE-01, 02):
 // details and status, members and invitations, rule pack per channel, allowed marks.
 import type { AllowedMark, Campaign, CampaignStatus, Channel, Role } from "@bcai/contracts";
+import { canChangeCampaignStatus } from "../../../../../packages/domain/src/campaigns/index";
+import { isEnabled } from "../../app/flags";
 import { UPLOAD_LIMITS } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, CirclePause, CirclePlay, ImagePlus, Save, UserPlus } from "lucide-react";
@@ -17,7 +19,7 @@ import { api } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { CHANNEL_LABEL, CONFIRM, DISABLED, ROLE_LABEL } from "../../lib/copy";
 import { endOfSgtDay, sgtDate, sgtDateTime, startOfSgtDay, toDateInput } from "../../lib/format";
-import { can } from "../../lib/permissions";
+import { can } from "../roles/permissions";
 import { sha256File } from "../../lib/sha256";
 import { sniffMime } from "../../lib/pdf";
 
@@ -30,7 +32,7 @@ const CHANNELS = Object.keys(CHANNEL_LABEL) as Channel[];
 function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolean }) {
   const invalidate = useInvalidate();
   const toast = useToast();
-  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id) });
+  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id), enabled: isEnabled("roles.enabled") });
   const [name, setName] = useState(campaign.name);
   const [ownerId, setOwnerId] = useState(campaign.ownerId);
   const [deadline, setDeadline] = useState(toDateInput(campaign.reviewDeadline));
@@ -76,7 +78,7 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
               <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Owner" htmlFor="s-owner" hint="Ownership moves only to another Admin of this campaign.">
-              <Select id="s-owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+              <Select id="s-owner" value={ownerId} disabled={!isEnabled("roles.enabled") || !members.isSuccess} onChange={(e) => setOwnerId(e.target.value)}>
                 {admins.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.displayName}
@@ -109,17 +111,17 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
           hidden from lists; it cannot be reopened.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {campaign.status === "locked" && (
+          {canChangeCampaignStatus(campaign.status, "active") && (
             <Button icon={<CirclePlay className="size-4" aria-hidden />} onClick={() => setConfirm("active")}>
               Unlock
             </Button>
           )}
-          {campaign.status === "active" && (
+          {canChangeCampaignStatus(campaign.status, "locked") && (
             <Button icon={<CirclePause className="size-4" aria-hidden />} onClick={() => setConfirm("locked")}>
               Lock
             </Button>
           )}
-          {campaign.status !== "archived" && (
+          {canChangeCampaignStatus(campaign.status, "archived") && (
             <Button variant="destructive" icon={<Archive className="size-4" aria-hidden />} onClick={() => setConfirm("archived")}>
               Archive
             </Button>
@@ -233,6 +235,8 @@ function MembersTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
               const draft = edits[m.userId] ?? m.roles;
               const dirty = draft.join() !== m.roles.join();
               const lastAdmin = m.roles.includes("admin") && adminCount === 1;
+              const adminHint = lastAdmin ? DISABLED.lastAdmin : m.userId === campaign.ownerId
+                ? "Transfer campaign ownership before removing the owner's Admin role." : undefined;
               return (
                 <li key={m.userId} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
@@ -248,8 +252,8 @@ function MembersTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
                         key={r}
                         label={ROLE_LABEL[r]}
                         checked={draft.includes(r)}
-                        disabled={r === "admin" && lastAdmin}
-                        title={r === "admin" && lastAdmin ? DISABLED.lastAdmin : undefined}
+                        disabled={r === "admin" && Boolean(adminHint)}
+                        title={r === "admin" ? adminHint : undefined}
                         onChange={(e) => setEdits((x) => ({ ...x, [m.userId]: toggle(draft, r, e.target.checked) }))}
                       />
                     ))}
@@ -257,7 +261,7 @@ function MembersTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
                       {dirty && draft.length === 0 ? "Remove" : "Save"}
                     </Button>
                   </fieldset>
-                  {lastAdmin && <p className="text-xs text-muted sm:hidden">{DISABLED.lastAdmin}</p>}
+                  {adminHint && <p className="text-xs text-muted sm:hidden">{adminHint}</p>}
                 </li>
               );
             })}
@@ -543,26 +547,28 @@ export function CampaignSettingsPage() {
   if (q.error) return <QueryError error={q.error} />;
   const campaign = q.data.campaign;
   const readOnly = campaign.status === "archived";
+  const rolesEnabled = isEnabled("roles.enabled");
+  const activeTab = tab === "members" && !rolesEnabled ? "details" : tab;
   return (
     <div>
       <CampaignHeader campaign={campaign} me={me} crumbs={[{ label: "Home", to: "/" }, { label: campaign.name, to: `/campaigns/${campaign.id}` }, { label: "Settings" }]} />
       <div className="mb-5">
         <Tabs
           label="Settings sections"
-          value={tab}
+          value={activeTab}
           onChange={setTab}
           items={[
             { value: "details", label: "Details & status" },
-            { value: "members", label: "Members & invites" },
+            ...(rolesEnabled ? [{ value: "members" as const, label: "Members & invites" }] : []),
             { value: "packs", label: "Rule packs" },
             { value: "marks", label: "Allowed marks" },
           ]}
         />
       </div>
-      {tab === "details" && <DetailsTab campaign={campaign} readOnly={readOnly} />}
-      {tab === "members" && <MembersTab campaign={campaign} readOnly={readOnly} />}
-      {tab === "packs" && <PacksTab campaign={campaign} readOnly={readOnly} />}
-      {tab === "marks" && <MarksTab campaign={campaign} readOnly={readOnly} />}
+      {activeTab === "details" && <DetailsTab campaign={campaign} readOnly={readOnly} />}
+      {activeTab === "members" && <MembersTab campaign={campaign} readOnly={readOnly} />}
+      {activeTab === "packs" && <PacksTab campaign={campaign} readOnly={readOnly} />}
+      {activeTab === "marks" && <MarksTab campaign={campaign} readOnly={readOnly} />}
     </div>
   );
 }
