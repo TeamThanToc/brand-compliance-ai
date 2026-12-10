@@ -80,7 +80,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
 | AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
 | AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
-| AC-SCORE-04.1 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-04.1 | FR-SCORE-04 | unit | UC-02 | `apps/api/src/modules/assets/data.test.ts` | Passing |
 | AC-SCORE-04.2 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-04.3 | FR-SCORE-04 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
 | AC-SCORE-05.1 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
