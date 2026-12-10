@@ -73,7 +73,8 @@ describe("score gates", () => {
   const SCORES = [0, 1, 10, 29, 30, 31, 50, 69, 70, 71, 85, 99, 100];
   const isG1 = (f: GateFinding) => f.kind === "violation" && f.severity === "blocking" && f.quoteVerified && f.confidence >= 0.7;
 
-  it("AC-SCORE-05.3 for any combination of findings and raw scores the band matches the final score and a FAIL always has a verified blocking finding", () => {
+  // Runs 18,432 combinations; under full-workspace parallel test load this can exceed Vitest's 5s default.
+  it("AC-SCORE-05.3 for any combination of findings and raw scores the band matches the final score and a FAIL always has a verified blocking finding", { timeout: 20_000 }, () => {
     let cases = 0;
     for (let mask = 0; mask < 1 << VARIANTS.length; mask++) {
       const findings = VARIANTS.filter((_, i) => mask & (1 << i));

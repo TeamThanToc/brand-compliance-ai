@@ -84,7 +84,8 @@ beforeEach(() => {
 });
 
 describe("asset version API and private files", () => {
-  it("AC-ASSET-06.1 binds a signed download to a current member for five minutes", async () => {
+  // Exercises multiple signed downloads and member/expiry checks; allow headroom when running under parallel suite load.
+  it("AC-ASSET-06.1 binds a signed download to a current member for five minutes", { timeout: 15_000 }, async () => {
     const { app, authenticated, logs } = makeApp();
     const issued = await authenticated("/api/versions/" + fixture.versionId + "/file-url", fixture.userId);
     expect(issued.status).toBe(200);

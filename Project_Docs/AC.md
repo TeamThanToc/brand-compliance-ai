@@ -87,7 +87,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.2 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-05.3 | FR-SCORE-05 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
 | AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
-| AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Passing |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
 | AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
 | AC-SCORE-08.1 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
@@ -223,13 +223,13 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | UC | Title | E2E spec | FRs linking to it | Status |
 |---|---|---|---|---|
-| UC-01 | Prepare and submit a version | `e2e/uc01-prepare-submit.spec.ts` | FR-ASSET-01, FR-ASSET-02, FR-ASSET-03, FR-ASSET-04, FR-ASSET-05, FR-SCORE-01, FR-CAMP-06 | Not written |
-| UC-02 | Scoring completes and results are explained | `e2e/uc02-scoring-results.spec.ts` | FR-ASSET-06, FR-SCORE-01, FR-SCORE-02, FR-SCORE-03, FR-SCORE-04, FR-SCORE-05, FR-SCORE-06, FR-SCORE-07, FR-SCORE-12, FR-SCORE-13, FR-SCORE-14 | Not written |
+| UC-01 | Prepare and submit a version | `e2e/uc01-prepare-submit.spec.ts` | FR-ASSET-01, FR-ASSET-02, FR-ASSET-03, FR-ASSET-04, FR-ASSET-05, FR-SCORE-01, FR-CAMP-06 | Passing |
+| UC-02 | Scoring completes and results are explained | `e2e/uc02-scoring-results.spec.ts` | FR-ASSET-06, FR-SCORE-01, FR-SCORE-02, FR-SCORE-03, FR-SCORE-04, FR-SCORE-05, FR-SCORE-06, FR-SCORE-07, FR-SCORE-12, FR-SCORE-13, FR-SCORE-14 | Passing |
 | UC-03 | Scoring fails, then Retry | `e2e/uc03-scoring-retry.spec.ts` | FR-SCORE-08, FR-SCORE-09, FR-SCORE-10, FR-SCORE-11 | Not written |
 | UC-04 | Checker overrides a check and approves | `e2e/uc04-override-approve.spec.ts` | FR-ASSET-06, FR-SCORE-06, FR-REVIEW-01, FR-REVIEW-02, FR-REVIEW-03, FR-REVIEW-04, FR-REVIEW-07, FR-REVIEW-08, FR-REVIEW-10 | Passing |
 | UC-05 | Rejection loop with comparison | `e2e/uc05-rejection-loop.spec.ts` | FR-ASSET-07, FR-ASSET-08, FR-REVIEW-05, FR-NOTIF-01 | Not written |
 | UC-06 | Escalation | `e2e/uc06-escalation.spec.ts` | FR-REVIEW-06, FR-NOTIF-01 | Not written |
-| UC-07 | Release with manifest, export and notification | `e2e/uc07-release.spec.ts` | FR-REL-01, FR-REL-02, FR-REL-04, FR-REL-05, FR-REL-06, FR-NOTIF-01, FR-NOTIF-02 | Not written |
+| UC-07 | Release with manifest, export and notification | `e2e/uc07-release.spec.ts` | FR-REL-01, FR-REL-02, FR-REL-04, FR-REL-05, FR-REL-06, FR-NOTIF-01, FR-NOTIF-02 | Passing |
 | UC-08 | Release blocked by a gate | `e2e/uc08-release-blocked.spec.ts` | FR-ASSET-01, FR-REL-01, FR-REL-02, FR-REL-03 | Not written |
 | UC-09 | Admin rejects an approved version | `e2e/uc09-admin-reject.spec.ts` | FR-REL-07 | Not written |
 | UC-10 | Rule administration: guideline to published pack | `e2e/uc10-rule-pack.spec.ts` | FR-CAMP-03, FR-CAMP-04, FR-RULE-01, FR-RULE-02, FR-RULE-03, FR-RULE-04, FR-RULE-05 | Not written |
