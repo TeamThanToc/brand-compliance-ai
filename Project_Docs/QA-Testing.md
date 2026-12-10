@@ -105,9 +105,9 @@ Every acceptance criterion in `AC.md` (Stage 3) maps to at least one test.
 ### 4.7 Files and release
 
 32. Wrong type, > 20 MB, > 20 pages and corrupt PDFs are refused with clear messages.
-33. An upload whose browser hash does not match the bytes is rejected by R2.
+33. An upload the file store refuses leaves no version row (R2: hash mismatch; Workers KV: size mismatch, ADR-064).
 34. Signed links expire after 5 minutes and are bound to the user.
-35. A release whose R2 checksum differs from the recorded hash is blocked.
+35. A release whose stored checksum differs from the recorded hash is blocked.
 36. A release with a revoked pack or an expired allowed mark is blocked.
 37. A release produces the manifest, the export package and the notification.
 

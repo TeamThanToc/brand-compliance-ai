@@ -14,7 +14,7 @@ Conventions for every module file: each FR has a fixed code, a short description
 **Details**
 - Who: a member with the `maker` role in the asset's campaign. The uploader is recorded as the version's **preparer**.
 - Accepted files: PNG, JPG, PDF; ≤ 20 MB; PDF ≤ 20 pages (ADR-009). The type is checked from the file's leading bytes, not its name. The page count of a PDF is read in the browser with pdf.js and recorded as reported by the browser; the server checks type and size but does not parse PDFs, so the count is advisory (ADR-054, accepted risk AR-1 in `Cybersecurity.md`).
-- Before sending, the browser computes the file's SHA-256; the Worker passes it to R2, which refuses the object if the bytes do not match (ADR-034). The hash is stored on the version.
+- Before sending, the browser computes the file's SHA-256; the Worker passes it to the file store and the hash is stored on the version. R2 refused an object whose bytes did not match (ADR-034); Workers KV, used since ADR-064, records the hash without checking it, and the Worker refuses an upload whose byte count differs from its declared size.
 - The upload screen shows the data notice: "Only fictional or public material. Files are sent to a third-party AI service whose free tier may use them to improve its products." (ADR-022).
 - **One version in flight:** refused with `VERSION_IN_FLIGHT` while the asset's latest version is `draft`, `scoring` or `in_review` (ADR-027, refined by ADR-043). An `approved` latest version does not block: the new version supersedes it, it can no longer be released (release gate 2), and campaign Admins are notified (FR-NOTIF-01).
 - Version numbers are allocated n+1 under a lock and never reused; a discarded version keeps its number.
@@ -24,7 +24,7 @@ Conventions for every module file: each FR has a fixed code, a short description
 **Acceptance criteria**
 - **AC-ASSET-01.1** · integration — Given an asset whose latest version is v2 `released`, when its Maker uploads a 3 MB PNG, then v3 is created in `draft` with the preparer, SHA-256, MIME type and size recorded.
 - **AC-ASSET-01.2** · integration — Given a 21 MB PDF, a PDF whose page count is reported as 21 or a `.png` file whose bytes are a PDF, when it is uploaded, then it is refused with `FILE_TOO_LARGE`, `TOO_MANY_PAGES` or `FILE_TYPE` and nothing is stored.
-- **AC-ASSET-01.3** · integration — Given a browser hash that does not match the bytes, when the file is uploaded, then R2 refuses it, the API answers `HASH_MISMATCH` and no version row exists.
+- **AC-ASSET-01.3** · integration — Given an upload the file store refuses (with R2, a browser hash that does not match the bytes, answered `HASH_MISMATCH`; with Workers KV, a byte count that differs from the declared size, ADR-064), when the file is uploaded, then the API refuses it and no version row exists.
 - **AC-ASSET-01.4** · db — Given the asset's latest version is `in_review`, when another upload is attempted, then the API and the database both refuse it (`VERSION_IN_FLIGHT`).
 - **AC-ASSET-01.5** · integration — Given two uploads to the same asset at the same moment, when both complete, then at most one is accepted while the other gets `VERSION_IN_FLIGHT`, and version numbers are never duplicated.
 - **AC-ASSET-01.6** · e2e — Given the upload screen, when it opens, then the data notice is visible before a file can be chosen.

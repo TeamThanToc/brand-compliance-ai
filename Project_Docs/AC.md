@@ -38,7 +38,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-ASSET-01.1 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
+| AC-ASSET-01.1 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/test/kv-bucket.test.ts` | Passing |
 | AC-ASSET-01.2 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/upload.test.ts` | Passing |
 | AC-ASSET-01.3 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/upload.test.ts` | Passing |
 | AC-ASSET-01.4 | FR-ASSET-01 | db | UC-01, UC-08 | `apps/api/src/modules/assets/assets.db.test.ts` | Not written |
@@ -77,7 +77,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-01.4 | FR-SCORE-01 | integration | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
 | AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
-| AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `packages/llm/src/scoring/request.test.ts` | Passing |
+| AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
 | AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
 | AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
 | AC-SCORE-04.1 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
@@ -89,9 +89,9 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
+| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
 | AC-SCORE-08.1 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
-| AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
 | AC-SCORE-08.3 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-08.4 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-09.1 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
@@ -100,10 +100,10 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-10.1 | FR-SCORE-10 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-10.2 | FR-SCORE-10 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-10.3 | FR-SCORE-10 | e2e | UC-03 | `e2e/uc03-scoring-retry.spec.ts` | Not written |
-| AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
-| AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
+| AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
 | AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `packages/llm/src/scoring/reuse-injection.test.ts` | Passing |
-| AC-SCORE-13.1 | FR-SCORE-13 | e2e | UC-02 | `e2e/uc02-scoring-results.spec.ts` | Not written |
+| AC-SCORE-13.1 | FR-SCORE-13 | e2e | UC-02 | `apps/web/src/modules/scoring/polling.test.ts` | Passing |
 | AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/progress.test.ts` | Passing |
 | AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/injection.test.ts` | Written |
 | AC-SCORE-14.2 | FR-SCORE-14 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
@@ -190,7 +190,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ROLE-03.1 | FR-ROLE-03 | integration | UC-12 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-04.1 | FR-ROLE-04 | db | UC-12 | `apps/api/src/modules/roles/roles.db.test.ts` | Not written |
 | AC-ROLE-04.2 | FR-ROLE-04 | e2e | UC-12 | `e2e/uc12-separation.spec.ts` | Not written |
-| AC-RULE-01.1 | FR-RULE-01 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-01.1 | FR-RULE-01 | integration | UC-10 | `apps/api/test/kv-bucket.test.ts` | Passing |
 | AC-RULE-02.1 | FR-RULE-02 | unit | UC-10 | `packages/domain/src/rules/extraction.test.ts` | Passing |
 | AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `apps/api/src/modules/rules/model-extractor.test.ts` | Passing |
 | AC-RULE-04.1 | FR-RULE-04 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
@@ -210,9 +210,9 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
 | AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
-| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
+| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `apps/api/src/modules/notifications/worker.test.ts` | Passing |
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
-| AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
+| AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/worker.test.ts` | Passing |
 | AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |

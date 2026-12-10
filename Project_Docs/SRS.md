@@ -27,7 +27,7 @@ This document states what the system must do (functional requirements, in `Modul
 
 ### 1.3 Key constraints (details in §5)
 
-- **0 VND:** free tiers and open source only (ADR-001). This drives the stack: one Cloudflare Worker, Neon Postgres, R2, Queues, Gemini free tier, Better Auth, Resend.
+- **0 VND:** free tiers and open source only (ADR-001). This drives the stack: one Cloudflare Worker, Neon Postgres, Workers KV for files (ADR-064), Queues, Gemini free tier, Better Auth, Resend.
 - **Free-tier model terms:** only fictional or public material is scored (ADR-022).
 - **10 ms CPU per request** on Workers Free: hashing and PDF parsing run in the browser or in R2, never in the Worker (ADR-034, ADR-036).
 - **A person always decides;** the model only advises.
@@ -108,7 +108,7 @@ Final: `discarded`, `rejected`, `released`. Run statuses: `pending`, `running`, 
 | `FILE_TYPE` | 415 | Leading bytes are not PNG, JPG or PDF |
 | `FILE_TOO_LARGE` | 413 | Above the size limit of that upload |
 | `TOO_MANY_PAGES` | 400 | PDF above the page limit |
-| `HASH_MISMATCH` | 400 | R2 refused the object: bytes ≠ browser SHA-256 |
+| `HASH_MISMATCH` | 400 | The file store refused the object: bytes ≠ browser SHA-256 (R2 only; Workers KV does not check, ADR-064) |
 | `VERSION_IN_FLIGHT` | 409 | The asset's latest version is `draft`, `scoring` or `in_review` (ADR-027, ADR-043) |
 | `CAMPAIGN_INACTIVE` | 409 | Campaign `locked` or `archived` |
 | `NO_PACK_FOR_CHANNEL` | 409 | No published pack mapped for the version's channel |

@@ -1,6 +1,6 @@
 # Data — Brand Compliance AI
 
-**Status:** v0.4 (Stage 5, 2026-12-07) · **Stack:** Neon Postgres, Drizzle ORM, Cloudflare R2
+**Status:** v0.4 (Stage 5, 2026-12-07) · **Stack:** Neon Postgres, Drizzle ORM, Cloudflare Workers KV for files (ADR-064; R2 before)
 Related: `Architecture.md` (state machine, jobs, release gates), `AI-ML.md` (results and findings), `Cybersecurity.md`.
 
 **What changed in v0.4:** the tables are now code in `packages/db/src/schema/` (one file per owning slot, ADR-057) and `packages/db/migrations/0000_init.sql`; columns the API contract needs were added: `created_at` on asset, claim, allowed_mark, guideline, rule and rule_pack; `mime` on allowed_mark; `page_count` on guideline. Better Auth's `user`, `session`, `account` and `verification` are in `auth.ts`.
@@ -16,7 +16,7 @@ Related: `Architecture.md` (state machine, jobs, release gates), `AI-ML.md` (res
 1. **The version is the unit of review.** A file is never overwritten; each upload is a row in `asset_version`.
 2. **Facts are inserted, never updated:** results, findings, decisions, releases and history.
 3. **The database enforces the critical rules too:** transitions, separation of duties, release gates that can be expressed in SQL, locked releases, append-only tables.
-4. **Files live in R2; the database keeps keys and hashes.**
+4. **Files live in the file store (Workers KV, ADR-064); the database keeps keys and hashes.**
 5. **Every result is reproducible:** raw and final score, gates, findings, rule pack version, model id, prompt version, schema version.
 6. **Readable ids for people** (`AS-101`, `APR-013`, `REL-021`, `CLM-014`, `RUN-0042`) next to UUIDs for machines.
 
@@ -127,7 +127,9 @@ Database roles: `app_rw` (the Worker) and `migrator` (CI only). The Worker never
 - **Override rate:** overrides ÷ scored checks reviewed, by `check_type`, `prompt_version` and `pack` version.
 - **Version history:** `audit_event` rows for a version, joined to decisions, results and release, in time order. This is the "complete and readable" screen; a row missing its `version_id` is a defect (NF-OP-10 test case).
 
-## 7. Files in R2
+## 7. Files in the file store
+
+Since ADR-064 the store is Workers KV: each key below holds the bytes, and `~meta/<key>` holds size, content type and the SHA-256 declared at upload. Column names such as `r2_key` keep their names.
 
 | Prefix | Content | Access |
 |---|---|---|

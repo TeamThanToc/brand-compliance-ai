@@ -24,7 +24,7 @@ Related: `UseCase.md` UC-07 … UC-09, `Data.md` §3.5, `Cybersecurity.md` T4.
 **Description:** An Admin releases an approved version; every release gate is checked at that moment.
 
 **Details**
-- Gates, all re-checked inside one transaction with row locks on version and asset (ADR-032): (1) status `approved`; (2) the asset's latest version, that is, the highest-numbered version not `discarded` (ADR-043); (3) R2's stored checksum equals the hash recorded at upload; (4) campaign `active` and the current Singapore time is not past its end date; (5) the pack used by every run is not revoked; (6) every allowed mark relied on by Check 01 is within its validity; (7) the releaser is a campaign Admin who is neither the preparer nor the approving Checker.
+- Gates, all re-checked inside one transaction with row locks on version and asset (ADR-032): (1) status `approved`; (2) the asset's latest version, that is, the highest-numbered version not `discarded` (ADR-043); (3) the file store's stored checksum equals the hash recorded at upload; (4) campaign `active` and the current Singapore time is not past its end date; (5) the pack used by every run is not revoked; (6) every allowed mark relied on by Check 01 is within its validity; (7) the releaser is a campaign Admin who is neither the preparer nor the approving Checker.
 - All gates are evaluated; a failure answers `GATE_BLOCKED` with the list of failing gates, writes a `blocked` history row with them, and releases nothing (FR-REL-03).
 - Success: release `REL-…` with its manifest (FR-REL-04), version `released` and locked (FR-REL-06), export created (FR-REL-05), notifications sent (FR-NOTIF-01, 02).
 - Idempotent: a repeat with the same key returns the same release. Two Admins releasing at once produce one release.
@@ -33,7 +33,7 @@ Related: `UseCase.md` UC-07 … UC-09, `Data.md` §3.5, `Cybersecurity.md` T4.
 - **AC-REL-02.1** · integration — Given an approved latest version with every gate passing, when a third person who is Admin releases it, then one `REL-…` exists and the version is `released`.
 - **AC-REL-02.2** · db — Given two release requests for the same version at the same moment, when both run, then exactly one release row exists.
 - **AC-REL-02.3** · unit — Given each gate failing on its own, when the gates are evaluated, then exactly that gate is reported and the release is refused.
-- **AC-REL-02.4** · integration — Given the R2 checksum differs from the recorded hash, when release is attempted, then it is blocked on gate 3.
+- **AC-REL-02.4** · integration — Given the file store's checksum differs from the recorded hash (ADR-064), when release is attempted, then it is blocked on gate 3.
 
 **Links:** UC-07, UC-08 · Slice 4 · Data: `release` · ADR-032, 034 · NF-OP-07, NF-OP-08 · Screen: SCR-15
 

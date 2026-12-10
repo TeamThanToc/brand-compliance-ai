@@ -15,15 +15,15 @@ Related: `Architecture.md`, `QA-Testing.md`, `Cybersecurity.md`. Process details
 
 | Env | Where | Database | Purpose |
 |---|---|---|---|
-| **local** | `wrangler dev` on a member's machine, local R2 simulation | Neon **dev project**, one branch per task | Development, unit and integration tests |
+| **local** | `wrangler dev` on a member's machine, local KV and queue simulation | Neon **dev project**, one branch per task | Development, unit and integration tests |
 | **dev** | A dev Worker on `workers.dev` | Neon dev project, branch `dev` | Shared integration, preview for the leader |
 | **prod** | Production Worker | Neon **prod project** | Demo and final delivery |
 
-Separate Neon projects keep the free-tier budgets apart (10 branches and 100 CU-hours per project per month). Secrets differ per environment. R2 uses separate buckets per environment.
+Separate Neon projects keep the free-tier budgets apart (10 branches and 100 CU-hours per project per month). Secrets differ per environment. Files use a separate Workers KV namespace per environment (ADR-064), created by `wrangler deploy`.
 
 ## 2. Infrastructure as code
 
-- `wrangler.jsonc` declares the Worker, static assets, R2 bindings, Queue (producer and consumer), one hourly cron trigger (the backstop sweep) and per-environment variables. It is reviewed like code.
+- `wrangler.jsonc` declares the Worker, static assets, the KV binding for files (ADR-064), Queue (producer and consumer), one hourly cron trigger (the backstop sweep) and per-environment variables. It is reviewed like code.
 - A short script `scripts/provision.ts` creates what Wrangler cannot declare (for example the bucket and queue on first setup) and is idempotent.
 - Neon projects, branches and roles are created by a documented script using the Neon CLI or API.
 - **Honest limit:** this is declarative config plus scripts, not full Terraform-style infrastructure as code. It satisfies the brief's intent for a demo; moving to OpenTofu is possible later (ADR-020).
@@ -94,7 +94,7 @@ No error-budget policy is needed; breaching a target triggers a fix before the n
 | Neon: 10 branches per project | In the dev project: `main`, `dev`, `ci` and at most 7 task branches. Delete a task's branch when its PR merges; a script lists branches older than 7 days |
 | Workers Free: 100,000 requests/day, 10 ms CPU | Spike S1/S2 confirm headroom; avoid polling from the UI (use backing-off refresh) |
 | Queues Free: 10,000 operations/day, 24 h retention | Two messages per submit (work and watchdog) plus retries; the hourly sweep re-sends from the database |
-| R2 Free: 10 GB-month, 1 M writes, 10 M reads | Clean up test objects with a script |
+| Workers KV Free: 1 GB stored, 100,000 reads and 1,000 writes a day (ADR-064) | Two writes per file: about 500 uploads a day; clean up test files with a script |
 | Gemini free tier | Daily call cap, concurrency 2, pacing; numbers recorded after S3. Files uploaded to the Files API are deleted after scoring (the provider also expires them after 48 h); a weekly script lists leftovers. Only fictional or public assets (ADR-022) |
 | Sentry: 5,000 errors per month | Sample noisy errors; do not report expected validation failures |
 | GitHub Actions minutes | Deploy only; heavy checks on the gatekeeper |
@@ -128,7 +128,7 @@ No error-budget policy is needed; breaching a target triggers a fix before the n
 ## 9. Backups and recovery
 
 - Neon Free offers a limited restore window. Before each rehearsal and before the final demo, run `pg_dump` for prod and store it outside Neon.
-- R2 objects are the only copy of files; export the demo bucket before the final demo.
+- The KV namespace holds the only copy of files (ADR-064); export it before the final demo.
 - Recovery target for the demo: restore from the last dump within a day; no formal RPO or RTO.
 
 ## 10. Open items

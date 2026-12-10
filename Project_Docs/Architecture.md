@@ -18,7 +18,7 @@ Ranked by what the client evaluates and what hurts most when wrong.
 | 3 | **Explainability** | A number alone cannot be reviewed | Rule catalogue with codes and page; quotes verified by code; evidence location per finding |
 | 4 | **Resilience of AI calls** | Models are slow and fail | Database-backed runs, queue with delayed retries, watchdog, `scoring_failed` + Retry |
 | 5 | **Server-side authorization** | Roles must be enforced, not hidden | One authorization layer, per-version separation of duties, denied attempts recorded |
-| 6 | **0 VND** | Team constraint | Cloudflare Workers, R2, Queues; Neon; Gemini free tier; nothing that keeps paid-by-time resources awake |
+| 6 | **0 VND** | Team constraint | Cloudflare Workers, Workers KV for files (ADR-064), Queues; Neon; Gemini free tier; nothing that keeps paid-by-time resources awake |
 | 7 | **Demo reliability on free tiers** | A live demo | Spikes before the freeze; provider switch; warm-up routine |
 | 8 | **Six members in parallel** | Process constraint | Vertical slices, module ownership, contracts as code, Neon branch per task |
 
@@ -29,7 +29,7 @@ Ranked by what the client evaluates and what hurts most when wrong.
 | Runtime | One Cloudflare Worker serves the React SPA (static assets) and the Hono API on one origin; the same Worker consumes the queue and runs the cron | 014, 025 |
 | Data and jobs | Neon Postgres + Drizzle. `check_run` rows are the job state; Cloudflare Queues delivers work and delayed retries | 015, 035 |
 | Auth | Better Auth in our database; roles per campaign; org admin for platform tasks | 016, 031 |
-| Files | R2, reached only through the Worker after authorization; integrity checked by R2's checksum on upload | 017, 026, 034 |
+| Files | Workers KV (ADR-064; R2 until then), reached only through the Worker after authorization; the browser's SHA-256 is recorded with each file. KV does not verify it the way R2 did; a size check refuses a truncated upload | 017, 026, 034, 064 |
 | AI | Gemini API, free tier, fictional data only; three calls per version (one per check) sharing one uploaded file; rule packs of Admin-approved rules; score gates in code | 018, 019, 022, 028, 029, 033 |
 | Review and release | Draft → submit; Approve / Reject / Override / Escalate; release gates and manifest | 027, 030, 032 |
 | Delivery | Wrangler config + GitHub Actions; Sentry + Cloudflare logs | 020, 021 |
@@ -123,7 +123,7 @@ Checked by `packages/domain` and re-checked inside the release transaction (row 
 
 1. Version status is `approved`.
 2. The version is the asset's **latest** version, discarded versions aside (WF-03: no release of v2 when v3 exists; ADR-043).
-3. The stored file checksum in R2 equals the hash recorded at upload.
+3. The file store's checksum equals the hash recorded at upload (under ADR-064 this is the hash declared at upload).
 4. The campaign is `active` and today is not past its end date (WF-04).
 5. The rule pack version used by the runs is not revoked.
 6. Every allowed mark relied on by Check 01 is still within its validity.
@@ -158,11 +158,11 @@ Passing writes the **release manifest** (`REL-…`: campaign, asset and version,
 
 | Constraint | Consequence |
 |---|---|
-| Workers Free: 10 ms CPU per invocation; waiting on network does not count | No parsing, hashing or base64 of files in the Worker. Files are streamed; hashing is done by the browser and verified by R2; model calls are network waits |
+| Workers Free: 10 ms CPU per invocation; waiting on network does not count | No parsing, hashing or base64 of files in the Worker. Files are streamed; hashing is done by the browser (verified by R2 until ADR-064; recorded only with Workers KV); model calls are network waits |
 | Workers Free: 100,000 requests/day | Enough; the UI refreshes with back-off instead of tight polling |
 | Queues Free: 10,000 operations/day, 24 h retention | Two messages per submit plus retries; database remains the truth; hourly sweep recovers losses |
 | Neon Free: autosuspend after 5 min idle, 100 CU-hours per project per month | Nothing may query the database on a short timer: hourly sweep only, health check without database, no keep-warm. Warm up by hand before a demo |
-| R2 Free: 10 GB-month, 1 M writes, 10 M reads, no egress fee | Ample |
+| Workers KV Free (ADR-064): 1 GB stored, 25 MiB per value, 100,000 reads and 1,000 writes a day | About 500 uploads a day (two writes per file); over a limit the operation is refused, never billed |
 | Gemini free tier: limits shown only in AI Studio; content may be used to improve Google products | Daily call cap, pacing, fictional data only, provider switch (ADR-022) |
 
 ## 12. Spikes before the `docs-v1.0` freeze
