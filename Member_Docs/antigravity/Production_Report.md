@@ -1,7 +1,7 @@
 # Production Readiness Report — Brand Compliance AI
 
 **Branch:** `leader/prod-readiness` (base: `leader/integration`)  
-**Pull request:** pending creation  
+**Pull request (1-click open into `leader/integration`):** https://github.com/TeamThanToc/brand-compliance-ai/compare/leader/integration...leader/prod-readiness?expand=1 (`gh` CLI is not installed on this machine, so the pushed branch is ready for KEM to click and open the PR titled `"Production readiness: review, fixes, tests"`)  
 **Date:** 2026-12-10  
 **Reviewer / Executor:** Antigravity (`Co-Authored-By: Antigravity <noreply@antigravity.dev>`)
 
@@ -28,6 +28,8 @@ All work landed in ordered commits on `leader/prod-readiness` (no history rewrit
 | `88d0b56` | Task E (Evals model) | Updated `evals/src/run-injection.ts` default `LLM_MODEL` from `gemini-2.5-flash` to `gemini-3.5-flash-lite`. |
 | `1b00439` | Docs AC table | Ran `pnpm docs:ac` to sync `Project_Docs/AC.md` with new AC tests. |
 | `70309a9` | Task D (Parallel timeout) | Added timeout headroom (`15_000`) to `apps/web/src/modules/campaigns/api.test.ts` for dynamic import under parallel `pnpm test` load. |
+| `e88873d` | Report & §6 handoff | Added initial `Member_Docs/antigravity/Production_Report.md`. |
+| HEAD | Report PR link update | Updated `Production_Report.md` with the 1-click GitHub PR link into `leader/integration`. |
 
 ---
 
@@ -72,7 +74,7 @@ The cross-vendor review of Claude commits surfaced lower-priority hardening item
    - Document `GET /api/flags` (`feature_flag` table, public/unauthenticated, `Cache-Control: no-store`) as the runtime source of truth for module visibility in `http` mode so `apps/api/scripts/deploy.mjs` keeps flags runtime-toggleable without rebuilding the static SPA (`Architecture.md` §4, `DevOps-SRE.md` §3, `SRS.md` FR-OPS-01).
 2. **Proposed `ADR-066`: Model output normalization & chunk spillover filtering**
    - Document that missing optional `region.label` defaults to `"Page <n>"` at persistence and read boundaries (`FR-SCORE-04`), and chunked guideline PDF extraction (`extractGuidelineRange`, `FR-RULE-03`) filters out-of-range page spillover cleanly rather than failing the chunk.
-3. **Proposed `.github/workflows/deploy.yml` & `UI` wording cleanups (when KEM edits protected files):**
+3. **Proposed `.github/workflows/deploy.yml` & UI wording cleanups (when KEM edits protected files):**
    - Update comment in `.github/workflows/deploy.yml` line 87 ("creates the R2 bucket and queue" → "creates the queue (KV namespaces created on deploy per ADR-064)").
    - Update `apps/web/src/modules/admin/pages.tsx` label `"File storage (R2)"` → `"File storage"`.
    - Optionally expose `test:e2e` from root `package.json` or install `@playwright/test` at workspace root if desired cleanly in CI (currently solved cleanly via `apps/web/playwright.resolve.mjs` + `apps/web/package.json` without editing root `package.json`).
@@ -133,7 +135,7 @@ Run from `apps/api` (`pnpm --dir apps/api exec wrangler secret put <NAME> --env 
 - `SENTRY_DSN` (Sentry DSN if used)
 
 ### Step 4 — Merge PRs & Verify `dev` Deploy
-1. Review and merge this PR (`leader/prod-readiness` → `leader/integration`) on GitHub.
+1. Open and merge the PR (`leader/prod-readiness` → `leader/integration`) via https://github.com/TeamThanToc/brand-compliance-ai/compare/leader/integration...leader/prod-readiness?expand=1.
 2. Merge PR #61 (`leader/integration` → `main`). Pushing to `main` automatically triggers `.github/workflows/deploy.yml` with `target=dev`:
    - Runs `Migrate` (`DEV_DATABASE_URL_MIGRATOR`) → provisions queue (`scripts/provision.ts dev`) → deploys `bcai-dev` Worker & KV namespace (`FILES`) + static web (`VITE_DATA_MODE=http`).
 3. Ensure `app_rw` login password was set on `bcai-dev` (Step 2.3) and run `apps/api/scripts/seed.ts` **against `dev` only** if demo data + all 11 flags ON are wanted there (or turn flags on selectively in `feature_flag`).
@@ -188,6 +190,7 @@ Run from `apps/api` (`pnpm --dir apps/api exec wrangler secret put <NAME> --env 
 - `pnpm.cmd db:generate`: **No schema changes, nothing to migrate**.
 
 ### Anything Undone
-1. `evals/assets/injection/inj-01..03-*.pdf` do not exist in the repository yet, so `INJ-01..03` stayed skipped.
-2. Local `gitleaks`, `semgrep`, `osv-scanner`, `oasdiff`, and `squawk` CLIs are not installed on this Windows machine; CI (`gatekeeper.yml`) will run them on the PR.
-3. Temporary test/walkthrough artifacts created inside Neon `local-kem` (`AS-143`, `AS-144`/`REL-002`, `AS-145`, `DEMO-FSG03-TEST`) remain on that dev branch (synthetic `NF-PACK-TEST-*` rows were cleaned up).
+1. **GitHub PR creation click:** `origin/leader/prod-readiness` is pushed cleanly, but `gh` CLI is not installed on this Windows machine. Open https://github.com/TeamThanToc/brand-compliance-ai/compare/leader/integration...leader/prod-readiness?expand=1 to create the PR titled `"Production readiness: review, fixes, tests"` into `leader/integration`.
+2. `evals/assets/injection/inj-01..03-*.pdf` do not exist in the repository yet, so `INJ-01..03` stayed skipped.
+3. Local `gitleaks`, `semgrep`, `osv-scanner`, `oasdiff`, and `squawk` CLIs are not installed on this Windows machine; CI (`gatekeeper.yml`) will run them on the PR.
+4. Temporary test/walkthrough artifacts created inside Neon `local-kem` (`AS-143`, `AS-144`/`REL-002`, `AS-145`, `DEMO-FSG03-TEST`) remain on that dev branch (synthetic `NF-PACK-TEST-*` rows were cleaned up).
