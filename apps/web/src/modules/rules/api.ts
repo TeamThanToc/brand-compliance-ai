@@ -19,10 +19,18 @@ export type RulesApi = Pick<
   | "revokeRulePack"
 >;
 
+const rulePath = (ruleId: string) => "/api/admin/rules/" + encodeURIComponent(ruleId);
 const http = import.meta.env.VITE_DATA_MODE === "http";
 export const rulesApi: RulesApi = http ? {
   ...mockClient,
   listGuidelines: () => request("GET", "/api/admin/guidelines"),
+  listGuidelineRules: (guidelineId) => request("GET", "/api/admin/guidelines/" + encodeURIComponent(guidelineId) + "/rules"),
+  updateRuleDraft: (ruleId, json) => request("PATCH", rulePath(ruleId), { json }),
+  approveRule: (ruleId, json) => request("POST", rulePath(ruleId) + "/approve", { json }),
+  retireRule: (ruleId) => request("POST", rulePath(ruleId) + "/retire"),
+  listRulePacks: () => request("GET", "/api/admin/rule-packs"),
+  publishRulePack: (json) => request("POST", "/api/admin/rule-packs", { json }),
+  revokeRulePack: (packId, reason) => request("POST", "/api/admin/rule-packs/" + encodeURIComponent(packId) + "/revoke", { json: { reason } }),
 } : mockClient;
 
 type GuidelineUpload = Parameters<RulesApi["uploadGuideline"]>[0];

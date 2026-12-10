@@ -1,5 +1,6 @@
 import { enqueueGuideline } from "./work.js";
 import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extraction.js";
+import { bindPackRoutes } from "./pack-routes.js";
 import { ruleRoutes } from "@bcai/contracts";
 import { Hono } from "hono";
 import { bindRoute } from "../../bind.js";
@@ -35,6 +36,7 @@ export function createRulesRoutes(extractor?: GuidelineExtractor) {
     else await job;
     return c.json(guideline, 201);
   }, flag);
+  bindPackRoutes(app);
   return app;
 }
 
