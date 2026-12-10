@@ -14,6 +14,9 @@ export { uuidv7 } from "./schema/_shared.js";
  */
 export function createDb(databaseUrl: string) {
   const pool = new Pool({ connectionString: databaseUrl });
+  // An idle client whose socket drops emits "error" on the pool; without a listener that is an uncaught
+  // error in the Worker. The query in flight (if any) still rejects and is handled by its caller.
+  pool.on("error", () => {});
   return { db: drizzle({ client: pool, schema }), close: () => pool.end() };
 }
 export type Db = ReturnType<typeof createDb>["db"];

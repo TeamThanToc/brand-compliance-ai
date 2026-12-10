@@ -9,6 +9,8 @@ import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from ".
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
 import { createLlmProvider } from "@bcai/llm";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
+import { campaignAssets } from "./campaign-assets.js";
+import { roleHistory } from "./role-history.js";
 import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
@@ -26,6 +28,8 @@ const deps: AppDeps = {
   now: () => new Date(),
   resolveSession: resolveAuthSession,
   authProvider,
+  campaignAssets,
+  roleHistory,
   probes: {
     database: (env) => withDb(env, async (db) => void (await db.execute(sql`select 1`))),
     r2: async (env) => {

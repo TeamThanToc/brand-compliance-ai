@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { uuidv7 } from "@bcai/db";
 import type { AppEnv } from "../../env.js";
 import { bindModuleRoute } from "../roles/bind.js";
@@ -18,21 +18,22 @@ const create = route("createCampaign");
 const overview = route("getCampaignOverview");
 const update = route("updateCampaign");
 const asset = route("createAsset");
-function service(db: Parameters<typeof createCampaignService>[0], deps: AppEnv["Variables"]["deps"]) {
+function service(db: Parameters<typeof createCampaignService>[0], c: Context<AppEnv>) {
+  const deps = c.get("deps");
   function missing(): never { throw new Error("Campaign asset integration is not configured"); }
   return createCampaignService(db, {
-    newId: uuidv7, ...historyFor(deps),
+    newId: uuidv7, ...historyFor(deps, c.env),
     createAsset: deps.campaignAssets?.createAsset ?? missing,
     overallBands: deps.campaignAssets?.overallBands ?? missing,
   });
 }
-bindModuleRoute(app, list, flag, (db, actor, _, c) => service(db, c.get("deps")).list(actor));
-bindModuleRoute(app, create, flag, (db, actor, { body }, c) => service(db, c.get("deps")).create(actor, body));
+bindModuleRoute(app, list, flag, (db, actor, _, c) => service(db, c).list(actor));
+bindModuleRoute(app, create, flag, (db, actor, { body }, c) => service(db, c).create(actor, body));
 bindModuleRoute(app, overview, flag, (db, actor, { params, query }, c) =>
-  service(db, c.get("deps")).overview(actor, params.campaignId, query));
+  service(db, c).overview(actor, params.campaignId, query));
 bindModuleRoute(app, update, flag, (db, actor, { params, body }, c) =>
-  service(db, c.get("deps")).update(actor, params.campaignId, body));
+  service(db, c).update(actor, params.campaignId, body));
 bindModuleRoute(app, asset, flag, (db, actor, { params, body }, c) =>
-  service(db, c.get("deps")).createAsset(actor, params.campaignId, body));
+  service(db, c).createAsset(actor, params.campaignId, body));
 addReferenceRoutes(app);
 export default app;

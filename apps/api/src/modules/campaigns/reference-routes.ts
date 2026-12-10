@@ -30,7 +30,7 @@ function storage(c: Context<AppEnv>): MarkStorage {
   };
 }
 function service(db: Parameters<typeof createCampaignReferenceService>[0], c: Context<AppEnv>) {
-  return createCampaignReferenceService(db, { newId: uuidv7, ...historyFor(c.get("deps")), storage: storage(c) });
+  return createCampaignReferenceService(db, { newId: uuidv7, ...historyFor(c.get("deps"), c.env), storage: storage(c) });
 }
 export function addReferenceRoutes(app: ModuleApp) {
   const packs = campaignRoute("listCampaignPacks");
