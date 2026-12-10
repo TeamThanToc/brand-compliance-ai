@@ -5,7 +5,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { schema, uuidv7, type Db } from "@bcai/db";
 import type { Decision, OrgRole, Role, VersionStatus } from "@bcai/contracts";
 import { ApiFailure } from "../../errors.js";
-import { recordEvent, recordRefusal, type AuditActorRole, type AuditContext, type AuditEventInput, type DbTx } from "../history/record.js";
+import type { AuditActorRole, AuditContext, AuditEventInput, DbTx } from "../history/record.js";
+import { recordEvent, recordRefusal } from "../history/record.js";
+import { notifyInTx } from "../notifications/worker.js";
 // apps/api does not depend on @bcai/domain yet (see modules/history/record.ts).
 import { checkAdminReject, type AdminRejectCheck } from "../../../../../packages/domain/src/release/index.js";
 
@@ -31,6 +33,7 @@ export interface AdminRejectTx {
   /** approved → rejected (final); the Maker may upload the next version. */
   setRejected(versionId: string): Promise<void>;
   recordEvent(ctx: AuditContext, input: AuditEventInput): Promise<void>;
+  notifyRejected?(input: { decisionId: string; versionId: string; actorId: string; comment: string; appOrigin: string }): Promise<string[]>;
 }
 
 export interface AdminRejectStore {
@@ -48,6 +51,8 @@ export interface AdminRejectRequest {
   versionId: string;
   input: { expectedStatus: VersionStatus; comment?: string | null; idempotencyKey: string };
   now: Date;
+  appOrigin?: string;
+  onEmailIds?: (ids: string[]) => void;
 }
 
 class Refused extends Error {
@@ -66,7 +71,7 @@ class Refused extends Error {
  * `ADMIN_REJECTED_APPROVED` is recorded. FORBIDDEN and SEPARATION_OF_DUTIES are recorded as denied.
  * @throws ApiFailure NOT_FOUND, FORBIDDEN, SEPARATION_OF_DUTIES, STALE_VERSION, INVALID_TRANSITION or VALIDATION_FAILED.
  */
-export async function adminRejectApproved({ store, actor, requestId, versionId, input, now }: AdminRejectRequest): Promise<Decision> {
+export async function adminRejectApproved({ store, actor, requestId, versionId, input, now, appOrigin, onEmailIds }: AdminRejectRequest): Promise<Decision> {
   const campaignId = await store.campaignOfVersion(versionId);
   if (!campaignId) throw new ApiFailure("NOT_FOUND");
   const roles = await store.campaignRoles(campaignId, actor.userId);
@@ -116,7 +121,14 @@ export async function adminRejectApproved({ store, actor, requestId, versionId, 
         decisionId: decision.id,
         detail: { decisionDisplayId: decision.displayId },
       });
-      // TODO(M5 notify(), FR-NOTIF-01/02): tell the preparer in the app and by email, after commit.
+      const emailIds = await tx.notifyRejected?.({
+        decisionId: decision.id,
+        versionId,
+        actorId: actor.userId,
+        comment: check.comment,
+        appOrigin: appOrigin ?? "https://app.local",
+      });
+      if (emailIds?.length) onEmailIds?.(emailIds);
       return decision;
     });
   } catch (err) {
@@ -204,6 +216,20 @@ export function adminRejectTx(tx: DbTx): AdminRejectTx {
         .where(and(eq(v.id, versionId), eq(v.status, "approved")));
     },
     recordEvent: async (ctx, input) => void (await recordEvent(tx, ctx, input)),
+    notifyRejected: async ({ decisionId, versionId, actorId, comment, appOrigin }) => {
+      const [row] = await tx.select({ displayId: asset.displayId, versionNo: v.versionNo })
+        .from(v).innerJoin(asset, eq(asset.id, v.assetId)).where(eq(v.id, versionId));
+      const ref = row ? `${row.displayId} v${row.versionNo}` : versionId;
+      return notifyInTx(tx, appOrigin, {
+        eventId: `admin-reject:${decisionId}`,
+        kind: "version_rejected",
+        versionId,
+        actorId,
+        title: "Version rejected",
+        message: `${ref}: ${comment}`,
+        comment,
+      });
+    },
   };
 }
 

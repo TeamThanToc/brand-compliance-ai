@@ -7,6 +7,7 @@ import type { AppEnv, Bindings } from "../../env.js";
 import { bindRoute } from "../../bind.js";
 import { fail } from "../../errors.js";
 import { auditContext } from "../history/record.js";
+import { enqueueNotificationEmails } from "../notifications/worker.js";
 import { signReleaseExportLink, verifyReleaseExportLink, type ExportFileKind } from "./export-links.js";
 import { exportLinksOf, pendingExportLinks, releaseVersion, toReleaseRecord, type ExportLinks } from "./release.js";
 import { openReleaseStore, type CandidateRow, type ReleaseStore } from "./store.js";
@@ -139,7 +140,18 @@ bindRoute(
       }
       const now = c.get("deps").now();
       const links = await exportLinksFor(c, now);
-      const record = await releaseVersion({ store, links, ctx, userId: session!.userId, versionId: params.versionId, now });
+      const emailIds: string[] = [];
+      const record = await releaseVersion({
+        store,
+        links,
+        ctx,
+        userId: session!.userId,
+        versionId: params.versionId,
+        now,
+        appOrigin: new URL(c.req.url).origin,
+        onEmailIds: (ids) => emailIds.push(...ids),
+      });
+      await enqueueNotificationEmails(c.env, emailIds);
       return c.json(record, 201);
     }),
   FLAG,

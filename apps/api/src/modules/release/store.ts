@@ -5,6 +5,7 @@ import { createDb, schema, type Db } from "@bcai/db";
 import type { Band, CampaignStatus, Channel, CheckType, ReleaseManifest, Role, RulePackStatus, VersionStatus } from "@bcai/contracts";
 import type { Bindings } from "../../env.js";
 import { recordEvent, recordRefusal, type AuditContext, type AuditEventInput, type DbTx } from "../history/record.js";
+import { notifyInTx } from "../notifications/worker.js";
 import type { SummaryDecision } from "../../../../../packages/domain/src/release/index.js";
 
 /** An approved version in a campaign where the reader is Admin, with the facts its gates need. */
@@ -79,6 +80,7 @@ export interface ReleaseTx {
   /** approved → released (FR-REL-06). */
   markReleased(versionId: string): Promise<void>;
   recordEvent(ctx: AuditContext, input: AuditEventInput): Promise<void>;
+  notifyReleased?(input: { releaseId: string; displayId: string; versionId: string; versionRef: string; actorId: string; appOrigin: string }): Promise<string[]>;
 }
 
 /** One object written to R2. */
@@ -404,6 +406,15 @@ export function releaseTx(tx: DbTx): ReleaseTx {
     },
 
     recordEvent: async (ctx, input) => void (await recordEvent(tx, ctx, input)),
+    notifyReleased: ({ releaseId, displayId, versionId, versionRef, actorId, appOrigin }) =>
+      notifyInTx(tx, appOrigin, {
+        eventId: `release:${releaseId}`,
+        kind: "version_released",
+        versionId,
+        actorId,
+        title: "Version released",
+        message: `${versionRef} was released (${displayId}).`,
+      }),
   };
 }
 

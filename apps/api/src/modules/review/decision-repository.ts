@@ -5,10 +5,11 @@ import { planDecision, type DecisionInput, type ReviewCheck, type ReviewFacts } 
 import type { Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 import { adminRejectApproved, drizzleAdminRejectStore, isAdminReject } from "../release/admin-reject.js";
+import { enqueueNotificationEmails, notifyInTx } from "../notifications/worker.js";
 import { getEvidenceBucket, type DecisionEvidence, type EvidenceBucket } from "./decision-request.js";
 import { toIsoUtc, withReviewDb, type ReviewTransaction } from "./review-db.js";
 
-const { asset, assetVersion, auditEvent, campaignMember, checkResult, checkRun, decision, finding, notification, rule } = schema;
+const { asset, assetVersion, auditEvent, campaignMember, checkResult, checkRun, decision, finding, rule } = schema;
 
 const ACTION: Record<Decision["kind"], string> = {
   approve: "VERSION_APPROVED",
@@ -34,6 +35,7 @@ export type DecisionContext = {
   evidence?: DecisionEvidence;
   requestId: string;
   now: Date;
+  appOrigin?: string;
 };
 
 function responseOf(row: DecisionRow): Decision {
@@ -138,39 +140,30 @@ async function recordReviewEvent(tx: ReviewTransaction, subject: Subject, contex
   });
 }
 
-async function queueNotifications(tx: ReviewTransaction, subject: Subject, saved: DecisionRow, latestEscalation: DecisionRow | undefined) {
-  const messages: Partial<Record<Decision["kind"], { kind: NotificationKind; title: string; email: boolean }>> = {
-    approve: { kind: "version_approved", title: "Version approved", email: false },
-    reject: { kind: "version_rejected", title: "Version rejected", email: true },
-    escalate: { kind: "version_escalated", title: "Version escalated", email: true },
-    resolve_escalation: { kind: "escalation_resolved", title: "Escalation resolved", email: false },
-  };
-  const message = messages[saved.kind];
-  if (!message) return;
-  let recipients: string[];
-  if (saved.kind === "reject") recipients = [subject.preparedBy];
-  else if (saved.kind === "resolve_escalation") recipients = latestEscalation ? [latestEscalation.actorId] : [];
-  else {
-    const admins = await tx.select({ userId: campaignMember.userId }).from(campaignMember)
-      .where(and(eq(campaignMember.campaignId, subject.campaignId), eq(campaignMember.role, "admin")));
-    recipients = admins.map(({ userId }) => userId).filter((id) => id !== saved.actorId);
+async function queueNotifications(tx: ReviewTransaction, subject: Subject, saved: DecisionRow, latestEscalation: DecisionRow | undefined, appOrigin: string): Promise<string[]> {
+  const eventId = `decision:${saved.id}`;
+  const message = saved.comment ? `${subject.displayRef}: ${saved.comment}` : `${subject.displayRef} · ${saved.displayId}`;
+  switch (saved.kind) {
+    case "approve":
+      return notifyInTx(tx, appOrigin, { eventId, kind: "version_approved", versionId: subject.id, actorId: saved.actorId, title: "Version approved", message });
+    case "reject":
+      return notifyInTx(tx, appOrigin, { eventId, kind: "version_rejected", versionId: subject.id, actorId: saved.actorId, title: "Version rejected", message, comment: saved.comment ?? "" });
+    case "escalate":
+      return notifyInTx(tx, appOrigin, { eventId, kind: "version_escalated", versionId: subject.id, actorId: saved.actorId, title: "Version escalated", message });
+    case "resolve_escalation":
+      if (!latestEscalation) return [];
+      return notifyInTx(tx, appOrigin, { eventId, kind: "escalation_resolved", versionId: subject.id, actorId: saved.actorId, title: "Escalation resolved", message, escalatingChecker: latestEscalation.actorId });
+    default:
+      return [];
   }
-  if (recipients.length === 0) return;
-  const base = `/campaigns/${subject.campaignId}/assets/${subject.assetId}/versions/${subject.id}`;
-  await tx.insert(notification).values(recipients.map((userId) => ({
-    userId,
-    kind: message.kind,
-    emailStatus: message.email ? "pending" as const : "none" as const,
-    payload: {
-      title: message.title,
-      message: saved.comment ? `${subject.displayRef}: ${saved.comment}` : `${subject.displayRef} · ${saved.displayId}`,
-      targetUrl: saved.kind === "escalate" || saved.kind === "resolve_escalation" ? `${base}/review` : base,
-      versionId: subject.id,
-    },
-  })));
 }
 
-export async function commitReviewDecision(db: Pick<Db, "select" | "transaction">, context: DecisionContext, resolveBucket: () => EvidenceBucket) {
+export async function commitReviewDecision(
+  db: Pick<Db, "select" | "transaction">,
+  context: DecisionContext,
+  resolveBucket: () => EvidenceBucket,
+  outEmailIds?: string[],
+) {
   const { input, session, key, evidence } = context;
   let uploaded: { bucket: EvidenceBucket; key: string } | undefined;
   try {
@@ -236,7 +229,8 @@ export async function commitReviewDecision(db: Pick<Db, "select" | "transaction"
         }).where(eq(assetVersion.id, subject.id));
       }
       await recordReviewEvent(tx, subject, context, roles, "ok", saved.comment, saved);
-      await queueNotifications(tx, subject, saved, earlier.find((item) => item.kind === "escalate"));
+      const emailIds = await queueNotifications(tx, subject, saved, earlier.find((item) => item.kind === "escalate"), context.appOrigin ?? "https://app.local");
+      outEmailIds?.push(...emailIds);
 
       if (evidence && storageKey) {
         const bucket = resolveBucket();
@@ -265,8 +259,9 @@ export async function commitReviewDecision(db: Pick<Db, "select" | "transaction"
   }
 }
 
-export const submitReviewDecision = (env: Bindings, context: DecisionContext) =>
-  withReviewDb(env, (db) => {
+export const submitReviewDecision = async (env: Bindings, context: DecisionContext) => {
+  const emailIds: string[] = [];
+  const decision = await withReviewDb(env, (db) => {
     if (isAdminReject(context.input.kind, context.input.expectedStatus)) {
       return adminRejectApproved({
         store: drizzleAdminRejectStore(db),
@@ -279,7 +274,14 @@ export const submitReviewDecision = (env: Bindings, context: DecisionContext) =>
           idempotencyKey: context.key,
         },
         now: context.now,
+        appOrigin: context.appOrigin,
+        onEmailIds: (ids) => {
+          emailIds.push(...ids);
+        },
       });
     }
-    return commitReviewDecision(db, context, () => getEvidenceBucket(env));
+    return commitReviewDecision(db, context, () => getEvidenceBucket(env), emailIds);
   });
+  await enqueueNotificationEmails(env, emailIds);
+  return decision;
+};

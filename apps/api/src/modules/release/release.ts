@@ -82,6 +82,8 @@ export interface ReleaseInput {
   userId: string;
   versionId: string;
   now: Date;
+  appOrigin?: string;
+  onEmailIds?: (ids: string[]) => void;
 }
 
 /**
@@ -92,7 +94,7 @@ export interface ReleaseInput {
  * `RELEASE_BLOCKED` row (blocked, or denied for separation of duties) and answers its code.
  * @throws ApiFailure NOT_FOUND, GATE_BLOCKED or SEPARATION_OF_DUTIES.
  */
-export async function releaseVersion({ store, links, ctx, userId, versionId, now }: ReleaseInput): Promise<ReleaseRecord> {
+export async function releaseVersion({ store, links, ctx, userId, versionId, now, appOrigin, onEmailIds }: ReleaseInput): Promise<ReleaseRecord> {
   let created: { release: StoredRelease; originalName: string; mime: string };
   try {
     created = await store.transaction(async (tx) => {
@@ -174,7 +176,15 @@ export async function releaseVersion({ store, links, ctx, userId, versionId, now
           packRef: [...new Set(a.packs.map((p) => p.ref))].join(", ") || null,
           detail: { displayId },
         });
-        // TODO(M5 notify(), FR-NOTIF-01/02): tell the campaign owner and the preparer, after commit.
+        const emailIds = await tx.notifyReleased?.({
+          releaseId,
+          displayId,
+          versionId,
+          versionRef: `${a.asset.displayId} v${a.version.versionNo}`,
+          actorId: userId,
+          appOrigin: appOrigin ?? "https://app.local",
+        });
+        if (emailIds?.length) onEmailIds?.(emailIds);
         return { release: row, originalName: a.version.originalName, mime: a.version.mime };
       } catch (err) {
         await store.deleteExport?.(exportKeys).catch(() => undefined);

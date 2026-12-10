@@ -8,6 +8,7 @@ import { createApp } from "./app.js";
 import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
 import { consumeScoringMessage, readScoringMessage, sweepScoring } from "./modules/scoring/worker.js";
+import { consumeNotificationMessage, readNotificationMessage } from "./modules/notifications/worker.js";
 import { createLlmProvider } from "@bcai/llm";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import { campaignAssets } from "./campaign-assets.js";
@@ -87,6 +88,13 @@ export default {
         const outcome = await consumeScoringMessage(env, scoring);
         if (outcome.ack) message.ack();
         else message.retry({ delaySeconds: outcome.retryDelaySeconds });
+        continue;
+      }
+      const notif = readNotificationMessage(message.body);
+      if (notif) {
+        const result = await consumeNotificationMessage(env, notif);
+        if (result.ack) message.ack();
+        else message.retry({ delaySeconds: result.retryDelaySeconds });
         continue;
       }
       const guideline = readGuidelineWork(message.body);

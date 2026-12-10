@@ -6,6 +6,7 @@ import { schema, uuidv7, type Db } from "@bcai/db";
 import type { CheckType, RunErrorCode, VersionStatus } from "@bcai/contracts";
 import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type LlmProvider, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
+import { notifyInTx } from "../notifications/worker.js";
 
 const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
 
@@ -184,9 +185,15 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
     async settleVersion(versionId, to, now) {
       return db.transaction(async (tx) => {
         const [row] = await tx.update(assetVersion).set({ status: to, statusChangedAt: iso(now) })
-          .where(and(eq(assetVersion.id, versionId), eq(assetVersion.status, "scoring"))).returning({ id: assetVersion.id });
+          .where(and(eq(assetVersion.id, versionId), eq(assetVersion.status, "scoring")))
+          .returning({ id: assetVersion.id, assetId: assetVersion.assetId, versionNo: assetVersion.versionNo });
         if (!row) return false;
+        const [a] = await tx.select({ displayId: asset.displayId }).from(asset).where(eq(asset.id, row.assetId));
+        const ref = `${a?.displayId ?? "Asset"} v${row.versionNo}`;
         await record(tx, versionId, to === "in_review" ? "VERSION_SCORED" : "VERSION_SCORING_FAILED");
+        await notifyInTx(tx, "https://app.local", to === "in_review"
+          ? { eventId: `scored:${versionId}:${now.getTime()}`, kind: "version_scored", versionId, actorId: null, title: "Scoring complete", message: `${ref} finished scoring and is ready for review.` }
+          : { eventId: `score-fail:${versionId}:${now.getTime()}`, kind: "scoring_failed", versionId, actorId: null, title: "Scoring failed", message: `${ref} could not finish scoring.` });
         return true;
       });
     },

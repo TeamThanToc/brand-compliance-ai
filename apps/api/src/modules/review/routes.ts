@@ -44,6 +44,7 @@ bindRoute(app, submitDecision, async (c, { session, params }) => {
     session,
     requestId: c.get("requestId"),
     now: c.get("deps").now(),
+    appOrigin: new URL(c.req.url).origin,
   });
   return c.json(result, 201);
 }, reviewFlag);
