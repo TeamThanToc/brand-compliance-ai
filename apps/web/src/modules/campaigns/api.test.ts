@@ -6,7 +6,8 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("sends the reference image and permission metadata through the shared client", async () => {
+// Dynamic import after vi.resetModules() can exceed 5s under parallel full-workspace test load.
+it("sends the reference image and permission metadata through the shared client", { timeout: 15_000 }, async () => {
   vi.stubEnv("VITE_DATA_MODE", "http");
   vi.stubGlobal("location", { origin: "https://example.com" });
   const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "mark" }));
