@@ -4,7 +4,7 @@
 import { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { schema, uuidv7, type Db } from "@bcai/db";
 import type { CheckType, RunErrorCode, VersionStatus } from "@bcai/contracts";
-import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
+import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type LlmProvider, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
 
 const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
@@ -21,6 +21,8 @@ export interface ScoringStoreContext {
   /** Who the history rows name: SYSTEM_ACTOR for the queue and the sweep, the person for Retry. */
   actor: AuditActor;
   requestId: string;
+  provider?: LlmProvider;
+  now?: () => Date;
 }
 
 const toDate = (v: string | null) => (v === null ? null : new Date(v));
@@ -38,8 +40,9 @@ function toRun(r: typeof checkRun.$inferSelect): RunRow {
   };
 }
 
-export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
+export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & { cleanupMarkFiles(): Promise<void> } {
   const { db, bucket } = ctx;
+  const uploadedMarkRefs: string[] = [];
 
   async function ids(tx: DbTx | Db, versionId: string) {
     const [row] = await tx.select({ campaignId: asset.campaignId, assetId: asset.id, fileSha256: assetVersion.sha256 }).from(assetVersion)
@@ -203,9 +206,40 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
       return { body: object.body, sizeBytes: object.size ?? v.size, mimeType: v.mime };
     },
 
-    // Allowed-mark reference images need their own provider upload; until that lands, Check 01 runs without them.
-    async allowedMarks() {
-      return [];
+    async allowedMarks(versionId) {
+      if (!ctx.provider) return [];
+      const [row] = await db.select({ campaignId: asset.campaignId, channel: assetVersion.channel })
+        .from(assetVersion).innerJoin(asset, eq(asset.id, assetVersion.assetId))
+        .where(eq(assetVersion.id, versionId));
+      if (!row?.channel) return [];
+      const nowIso = (ctx.now?.() ?? new Date()).toISOString();
+      const marks = await db.select().from(allowedMark)
+        .where(and(
+          eq(allowedMark.campaignId, row.campaignId),
+          sql`${row.channel} = ANY(${allowedMark.channels})`,
+          sql`${allowedMark.validFrom} <= ${nowIso}`,
+          sql`${allowedMark.validUntil} > ${nowIso}`,
+        ));
+      const out: { label: string; fileUri: string; mimeType: string }[] = [];
+      for (const mark of marks) {
+        const obj = await bucket.get(mark.r2Key);
+        if (!obj) continue;
+        const uploaded = await ctx.provider.uploadFile({
+          body: obj.body,
+          sizeBytes: obj.size,
+          mimeType: mark.mime,
+          displayName: mark.id,
+        });
+        uploadedMarkRefs.push(uploaded.ref);
+        out.push({ label: mark.label, fileUri: uploaded.uri, mimeType: uploaded.mimeType });
+      }
+      return out;
+    },
+
+    async cleanupMarkFiles() {
+      const refs = uploadedMarkRefs.splice(0, uploadedMarkRefs.length);
+      if (!refs.length || !ctx.provider) return;
+      await Promise.allSettled(refs.map((ref) => ctx.provider!.deleteFile(ref)));
     },
 
     async findScoringVersions() {

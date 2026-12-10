@@ -4,6 +4,10 @@ import { bindRoute } from "../../bind.js";
 import type { AppDeps, AppEnv } from "../../env.js";
 import { readAiUsage, type ReadAiTelemetry } from "./usage.js";
 
+declare module "../../env.js" {
+  interface AppDeps { readAiTelemetry?: ReadAiTelemetry }
+}
+
 export function createAdminRoutes(read = readAiUsage) {
   const app = new Hono<AppEnv>();
   const [, getAiUsageStatus] = adminRoutes;

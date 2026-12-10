@@ -21,8 +21,10 @@ export interface Bindings {
   LLM_MODEL?: string;
   AI_DAILY_CAP?: string;
   AI_CONCURRENCY?: string;
+  AI_MIN_INTERVAL_MS?: string;
   AI_TIMEOUT_S?: string;
   WATCHDOG_DELAY_S?: string;
+  QUOTE_SIMILARITY?: string;
 }
 
 /** The signed-in person. Campaign roles are checked by M5's permission matrix, not here. */

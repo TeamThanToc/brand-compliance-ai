@@ -2,10 +2,11 @@
 // live scoring progress (2 → 4 → 8 → 15 s), each check's explained score with its gates, evidence boxes
 // on the artwork, Retry for failed checks, and the frozen record and claims.
 import type { CheckRun, CheckType, Decision, VersionDetailResponse } from "@bcai/contracts";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Download, GitCompare, History, Pencil, ScanSearch } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { nextProgressPollMs, settlementKey } from "./polling";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
@@ -51,25 +52,24 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<unknown>(null);
 
+  const qc = useQueryClient();
   const scoring = v.status === "scoring";
   const progress = useQuery({
     queryKey: ["scoring", "progress", v.id],
     queryFn: () => api.getScoringProgress(v.id),
     enabled: scoring,
-    refetchInterval: (q) => {
-      const s = q.state.data?.recommendedNextPollSeconds;
-      return s ? s * 1000 : false;
-    },
+    refetchInterval: (q) => nextProgressPollMs({ scoring, status: q.state.status, data: q.state.data }),
   });
-  // Polling stops once every run has settled; the page then reloads the results (FR-SCORE-13).
+  // Polling stops once every run has settled; key by round statusChangedAt so Retry reloads cleanly (FR-SCORE-13).
   const settled = useRef<string | null>(null);
   const polledStatus = progress.data?.versionStatus;
   useEffect(() => {
-    if (polledStatus && polledStatus !== v.status && settled.current !== polledStatus) {
-      settled.current = polledStatus;
+    const key = settlementKey(v.status, v.statusChangedAt, polledStatus);
+    if (key && settled.current !== key) {
+      settled.current = key;
       void invalidate();
     }
-  }, [polledStatus, v.status, invalidate]);
+  }, [polledStatus, v.status, v.statusChangedAt, invalidate]);
 
   const history = useQuery({ queryKey: ["history", "version", v.id], queryFn: () => api.listVersionHistory(v.id) });
   const packs = useQuery({ queryKey: ["rules", "packs"], queryFn: () => api.listRulePacks(), staleTime: 60_000 });
@@ -78,6 +78,8 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
   const retry = useMutation({
     mutationFn: () => api.retryScoring(v.id),
     onSuccess: async (rv) => {
+      settled.current = null;
+      qc.removeQueries({ queryKey: ["scoring", "progress", v.id] });
       await invalidate();
       toast(`Retry started for ${rv.displayRef}. Only the failed checks run again.`, "info");
     },

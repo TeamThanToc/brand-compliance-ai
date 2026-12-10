@@ -13,6 +13,7 @@ import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import { campaignAssets } from "./campaign-assets.js";
 import { roleHistory } from "./role-history.js";
 import { kvBucket } from "./kv-bucket.js";
+import { readPgAiTelemetry } from "./modules/admin/usage.js";
 import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
@@ -32,6 +33,7 @@ const deps: AppDeps = {
   authProvider,
   campaignAssets,
   roleHistory,
+  readAiTelemetry: readPgAiTelemetry,
   probes: {
     database: (env) => withDb(env, async (db) => void (await db.execute(sql`select 1`))),
     r2: async (env) => {
