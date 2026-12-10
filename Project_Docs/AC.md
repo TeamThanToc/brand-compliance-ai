@@ -191,12 +191,12 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ROLE-04.1 | FR-ROLE-04 | db | UC-12 | `apps/api/src/modules/roles/roles.db.test.ts` | Not written |
 | AC-ROLE-04.2 | FR-ROLE-04 | e2e | UC-12 | `e2e/uc12-separation.spec.ts` | Not written |
 | AC-RULE-01.1 | FR-RULE-01 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
-| AC-RULE-02.1 | FR-RULE-02 | unit | UC-10 | `packages/domain/src/rules/rules.test.ts` | Not written |
-| AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-02.1 | FR-RULE-02 | unit | UC-10 | `packages/domain/src/rules/extraction.test.ts` | Passing |
+| AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `packages/domain/src/rules/extraction.test.ts` | Passing |
 | AC-RULE-04.1 | FR-RULE-04 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
-| AC-RULE-04.2 | FR-RULE-04 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-04.2 | FR-RULE-04 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
 | AC-RULE-05.1 | FR-RULE-05 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
-| AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
 | AC-RULE-06.1 | FR-RULE-06 | integration | UC-15 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
 
 ### Cross-cutting — History, notifications and operations — `Modules/History_and_Notifications.md`
