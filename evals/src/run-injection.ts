@@ -5,7 +5,7 @@
 import { createLlmProvider } from "@bcai/llm";
 import { INJECTION_CASES, runInjectionCase } from "./injection.js";
 
-const provider = createLlmProvider({ LLM_PROVIDER: process.env.LLM_PROVIDER ?? "gemini", LLM_MODEL: process.env.LLM_MODEL ?? "gemini-2.5-flash", GEMINI_API_KEY: process.env.GEMINI_API_KEY });
+const provider = createLlmProvider({ LLM_PROVIDER: process.env.LLM_PROVIDER ?? "gemini", LLM_MODEL: process.env.LLM_MODEL ?? "gemini-3.5-flash-lite", GEMINI_API_KEY: process.env.GEMINI_API_KEY });
 
 let failed = 0;
 for (const c of INJECTION_CASES) {
