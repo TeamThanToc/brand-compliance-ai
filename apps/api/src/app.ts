@@ -64,9 +64,9 @@ export function createApp(deps: AppDeps, extraApps: readonly ModuleApp[] = []) {
     await next();
   });
 
-  // The liveness check must not touch the database (ADR-035, AC-OPS-01.1), so it skips the session.
+  // The liveness and public flags checks must not resolve a user session (ADR-035, AC-OPS-01.1).
   app.use("/api/*", async (c, next) => {
-    if (c.req.path !== "/api/health") c.set("session", await deps.resolveSession(c.req.raw, c.env));
+    if (c.req.path !== "/api/health" && c.req.path !== "/api/flags") c.set("session", await deps.resolveSession(c.req.raw, c.env));
     await next();
   });
 

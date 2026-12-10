@@ -11,7 +11,10 @@ export interface Bindings {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   GEMINI_API_KEY?: string;
+  /** File store: the KV store of ADR-064 (built from FILES in src/index.ts) or an R2 bucket. */
   BUCKET?: { head(key: string): Promise<unknown> };
+  /** Workers KV namespace that holds the files (ADR-064). */
+  FILES?: import("./kv-bucket.js").KvNamespaceLike;
   /** Queue producer for scoring and extraction work (M2). */
   WORK?: { send(body: unknown, options?: { delaySeconds?: number }): Promise<void> };
   LLM_PROVIDER?: string;
@@ -51,6 +54,7 @@ export interface HealthProbes {
 /** Feature flags `<module>.enabled`, off by default (Process.md, DevOps-SRE.md §3). */
 export interface FlagSource {
   isEnabled(key: string, env: Bindings): Promise<boolean>;
+  listAll?(env: Bindings): Promise<Record<string, boolean>>;
 }
 
 /**

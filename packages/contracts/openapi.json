@@ -13960,6 +13960,289 @@
         }
       }
     },
+    "/api/flags": {
+      "get": {
+        "operationId": "getFeatureFlags",
+        "tags": [
+          "Leader"
+        ],
+        "summary": "FR-OPS-01",
+        "x-owner": "Leader",
+        "x-access": {
+          "kind": "public"
+        },
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flags": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "required": [
+                    "flags"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "FILE_TYPE",
+                        "FILE_TOO_LARGE",
+                        "TOO_MANY_PAGES",
+                        "HASH_MISMATCH",
+                        "VERSION_IN_FLIGHT",
+                        "CAMPAIGN_INACTIVE",
+                        "NO_PACK_FOR_CHANNEL",
+                        "INVALID_TRANSITION",
+                        "STALE_VERSION",
+                        "NOT_OVERRIDABLE",
+                        "GATE_BLOCKED",
+                        "SEPARATION_OF_DUTIES",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "RATE_LIMITED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "x-error-codes": [
+                    "VALIDATION_FAILED"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "FILE_TYPE",
+                        "FILE_TOO_LARGE",
+                        "TOO_MANY_PAGES",
+                        "HASH_MISMATCH",
+                        "VERSION_IN_FLIGHT",
+                        "CAMPAIGN_INACTIVE",
+                        "NO_PACK_FOR_CHANNEL",
+                        "INVALID_TRANSITION",
+                        "STALE_VERSION",
+                        "NOT_OVERRIDABLE",
+                        "GATE_BLOCKED",
+                        "SEPARATION_OF_DUTIES",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "RATE_LIMITED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "x-error-codes": [
+                    "FORBIDDEN"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "FILE_TYPE",
+                        "FILE_TOO_LARGE",
+                        "TOO_MANY_PAGES",
+                        "HASH_MISMATCH",
+                        "VERSION_IN_FLIGHT",
+                        "CAMPAIGN_INACTIVE",
+                        "NO_PACK_FOR_CHANNEL",
+                        "INVALID_TRANSITION",
+                        "STALE_VERSION",
+                        "NOT_OVERRIDABLE",
+                        "GATE_BLOCKED",
+                        "SEPARATION_OF_DUTIES",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "RATE_LIMITED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "x-error-codes": [
+                    "NOT_FOUND"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "FILE_TYPE",
+                        "FILE_TOO_LARGE",
+                        "TOO_MANY_PAGES",
+                        "HASH_MISMATCH",
+                        "VERSION_IN_FLIGHT",
+                        "CAMPAIGN_INACTIVE",
+                        "NO_PACK_FOR_CHANNEL",
+                        "INVALID_TRANSITION",
+                        "STALE_VERSION",
+                        "NOT_OVERRIDABLE",
+                        "GATE_BLOCKED",
+                        "SEPARATION_OF_DUTIES",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "RATE_LIMITED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "x-error-codes": [
+                    "RATE_LIMITED"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "FILE_TYPE",
+                        "FILE_TOO_LARGE",
+                        "TOO_MANY_PAGES",
+                        "HASH_MISMATCH",
+                        "VERSION_IN_FLIGHT",
+                        "CAMPAIGN_INACTIVE",
+                        "NO_PACK_FOR_CHANNEL",
+                        "INVALID_TRANSITION",
+                        "STALE_VERSION",
+                        "NOT_OVERRIDABLE",
+                        "GATE_BLOCKED",
+                        "SEPARATION_OF_DUTIES",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "RATE_LIMITED",
+                        "INTERNAL"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "additionalProperties": false,
+                  "x-error-codes": [
+                    "INTERNAL"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "getHealth",

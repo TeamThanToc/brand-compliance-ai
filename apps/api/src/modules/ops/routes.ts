@@ -4,13 +4,22 @@ import { opsRoutes, type DeepHealthResponse } from "@bcai/contracts";
 import type { AppEnv } from "../../env.js";
 import { bindRoute } from "../../bind.js";
 
-const [getHealth, runDeepHealthCheck] = opsRoutes;
+const getHealth = opsRoutes.find((r) => r.operationId === "getHealth")!;
+const runDeepHealthCheck = opsRoutes.find((r) => r.operationId === "runDeepHealthCheck")!;
+const getFeatureFlags = opsRoutes.find((r) => r.operationId === "getFeatureFlags")!;
 const app = new Hono<AppEnv>();
 
 // Liveness: version and time only; no database, R2 or provider access (ADR-035).
 bindRoute(app, getHealth, (c) => {
   const deps = c.get("deps");
   return c.json({ ok: true as const, version: c.env?.APP_VERSION ?? deps.version, time: deps.now().toISOString() });
+});
+
+// Public runtime flags from the feature_flag table (Data.md §3.6, DevOps-SRE.md §3).
+bindRoute(app, getFeatureFlags, async (c) => {
+  const flags = (await c.get("deps").flags.listAll?.(c.env)) ?? {};
+  c.header("Cache-Control", "no-store");
+  return c.json({ flags });
 });
 
 async function timed<T>(probe: () => Promise<T>) {

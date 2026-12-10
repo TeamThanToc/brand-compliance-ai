@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { allow, defineRoutes } from "../route.js";
 import { IsoUtcSchema } from "../schemas/common.js";
-import { DeepHealthResponseSchema } from "../schemas/ops.js";
+import { DeepHealthResponseSchema, FeatureFlagsResponseSchema } from "../schemas/ops.js";
 
 export const opsRoutes = defineRoutes([
   {
@@ -24,6 +24,16 @@ export const opsRoutes = defineRoutes([
     screens: ["SCR-24"],
     access: allow.orgAdmin,
     success: { status: 200, schema: DeepHealthResponseSchema },
+    errors: [],
+  },
+  {
+    operationId: "getFeatureFlags",
+    method: "GET",
+    path: "/api/flags",
+    owner: "Leader",
+    fr: ["FR-OPS-01"],
+    access: allow.public,
+    success: { status: 200, schema: FeatureFlagsResponseSchema },
     errors: [],
   },
 ]);

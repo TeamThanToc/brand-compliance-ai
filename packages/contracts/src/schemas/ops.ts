@@ -13,3 +13,8 @@ export const DeepHealthResponseSchema = z.object({
   }),
 });
 export type DeepHealthResponse = z.infer<typeof DeepHealthResponseSchema>;
+
+export const FeatureFlagsResponseSchema = z.object({
+  flags: z.record(z.string(), z.boolean()),
+});
+export type FeatureFlagsResponse = z.infer<typeof FeatureFlagsResponseSchema>;

@@ -6,6 +6,7 @@ import { bindRoute } from "../src/bind.js";
 import type { AppDeps, AppEnv, Session } from "../src/env.js";
 import { defineRoutes, allow } from "@bcai/contracts";
 import { z } from "zod";
+import opsRoutesApp from "../src/modules/ops/routes.js";
 
 const admin: Session = { userId: "u-admin", orgRole: "org_admin" };
 const member: Session = { userId: "u-member", orgRole: "member" };
@@ -21,7 +22,10 @@ function setup(session: Session | null = null, extra: Hono<AppEnv>[] = []) {
       r2: vi.fn(async () => undefined),
       llmProvider: vi.fn(async () => ({ provider: "gemini" })),
     },
-    flags: { isEnabled: vi.fn(async (key: string) => key === "on.enabled") },
+    flags: {
+      isEnabled: vi.fn(async (key: string) => key === "on.enabled"),
+      listAll: vi.fn(async () => ({ "auth.enabled": true, "scoring.enabled": false })),
+    },
     logSink: (line) => logs.push(line),
     newRequestId: () => "req-00000001",
   };
@@ -63,6 +67,15 @@ describe("FR-OPS-01 health endpoints", () => {
     expect(body.checks.database.ok).toBe(true);
     expect(body.checks.r2.ok).toBe(false);
     expect(body.checks.llmProvider).toMatchObject({ ok: true, provider: "gemini" });
+  });
+
+  it("AC-OPS-01.1 serves runtime feature flags from FlagSource without resolving a user session", async () => {
+    const { app, deps } = setup(null, [opsRoutesApp]);
+    const res = await app.request("/api/flags");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ flags: { "auth.enabled": true, "scoring.enabled": false } });
+    expect(deps.resolveSession).not.toHaveBeenCalled();
   });
 });
 

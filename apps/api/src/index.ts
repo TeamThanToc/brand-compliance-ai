@@ -12,6 +12,7 @@ import { createLlmProvider } from "@bcai/llm";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import { campaignAssets } from "./campaign-assets.js";
 import { roleHistory } from "./role-history.js";
+import { kvBucket } from "./kv-bucket.js";
 import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
@@ -48,6 +49,11 @@ const deps: AppDeps = {
         const rows = await db.select({ enabled: schema.featureFlag.enabled }).from(schema.featureFlag).where(eq(schema.featureFlag.key, key));
         return rows[0]?.enabled ?? false;
       }),
+    listAll: (env) =>
+      withDb(env, async (db) => {
+        const rows = await db.select({ key: schema.featureFlag.key, enabled: schema.featureFlag.enabled }).from(schema.featureFlag);
+        return Object.fromEntries(rows.map((r) => [r.key, r.enabled]));
+      }),
   },
   logSink: (line) => console.log(JSON.stringify(line)),
   newRequestId: () => crypto.randomUUID(),
@@ -62,10 +68,17 @@ interface WorkMessage {
   retry(options: { delaySeconds: number }): void;
 }
 
-export default {
-  fetch: app.fetch,
+/** Files live in Workers KV (ADR-064): `env.BUCKET` is the KV store unless an R2 bucket is bound. */
+function withFiles(env: Bindings): Bindings {
+  if (env.BUCKET || !env.FILES) return env;
+  return { ...env, BUCKET: kvBucket(env.FILES) };
+}
 
-  async queue(batch: { messages: readonly WorkMessage[] }, env: Bindings) {
+export default {
+  fetch: (request: Request, env: Bindings, ctx: unknown) => app.fetch(request, withFiles(env), ctx as never),
+
+  async queue(batch: { messages: readonly WorkMessage[] }, rawEnv: Bindings) {
+    const env = withFiles(rawEnv);
     for (const message of batch.messages) {
       const scoring = readScoringMessage(message.body);
       if (scoring) {
@@ -88,7 +101,8 @@ export default {
     }
   },
 
-  async scheduled(_controller: unknown, env: Bindings) {
+  async scheduled(_controller: unknown, rawEnv: Bindings) {
+    const env = withFiles(rawEnv);
     if (await deps.flags.isEnabled("rules.enabled", env)) await requeueGuidelineWork(env);
     // Hourly backstop for scoring: one query when nothing is in `scoring` (FR-SCORE-09, ADR-035).
     await sweepScoring(env);
