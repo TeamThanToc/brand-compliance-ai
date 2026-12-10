@@ -104,7 +104,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
     onSuccess: async (dec) => {
       await invalidate();
       setDialog(null);
-      toast(`${DECISION_LABEL[dec.kind]} recorded (${dec.displayId}) on ${v.displayRef}.`);
+      toast(`Decision recorded: ${DECISION_LABEL[dec.kind]} (${dec.displayId}) on ${v.displayRef}.`);
       if (dec.kind === "approve" || dec.kind === "reject") void navigate("/review-queue");
     },
     onError: (e) => {
