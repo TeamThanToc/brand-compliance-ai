@@ -30,6 +30,14 @@ export const assetsApi: AssetsApi = http ? {
   getVersionComparison: (versionId) => request("GET", versionRoute(versionId) + "/compare"),
   getVersionFileUrl: (versionId, kind = "inline") =>
     request("GET", versionRoute(versionId) + "/file-url", { query: { kind } }),
+  updateSubmissionRecord: (versionId, json) => request("PATCH", versionRoute(versionId) + "/record", { json }),
+  addClaim: (versionId, input) => uploadClaim(versionId, input),
+  updateClaim: (versionId, claimId, json) =>
+    request("PATCH", versionRoute(versionId) + "/claims/" + encodeURIComponent(claimId), { json }),
+  deleteClaim: (versionId, claimId) => request("DELETE", versionRoute(versionId) + "/claims/" + encodeURIComponent(claimId)),
+  submitVersion: (versionId, idempotencyKey) => request("POST", versionRoute(versionId) + "/submit", {
+    headers: { "Idempotency-Key": idempotencyKey },
+  }),
   discardDraft: (versionId, reason) => request("POST", versionRoute(versionId) + "/discard", { json: { reason } }),
 } : mockClient;
 
@@ -50,6 +58,17 @@ export async function uploadVersionFile(assetId: string, file: Blob, input: Uplo
       "Idempotency-Key": input.idempotencyKey,
     },
   });
+}
+
+type AddClaimInput = Parameters<AssetsApi["addClaim"]>[1];
+
+export function uploadClaim(versionId: string, input: AddClaimInput, file?: File | null): ReturnType<AssetsApi["addClaim"]> {
+  if (!http) return mockClient.addClaim(versionId, input);
+  const form = new FormData();
+  const { sourceFileName: _fileName, ...meta } = input;
+  form.set("meta", JSON.stringify(meta));
+  if (file) form.set("file", file);
+  return request("POST", versionRoute(versionId) + "/claims", { body: form });
 }
 
 /** Fictional Nera sample files the prototype offers on the upload screen (ADR-022). */

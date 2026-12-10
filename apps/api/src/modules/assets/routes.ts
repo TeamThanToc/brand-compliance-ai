@@ -1,4 +1,6 @@
 import { readVersionComparison } from "./comparison.js";
+import { enqueueScoring, submitVersion } from "./submit.js";
+import { addClaim, deleteClaim, readClaimForm, updateClaim, updateSubmission } from "./submission.js";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { assetRoutes } from "@bcai/contracts";
@@ -10,7 +12,18 @@ import { ApiFailure } from "../../errors.js";
 import { listVersions, readVersion, versionDetail } from "./data.js";
 import { discardDraft, recordAssetEvent, uploadVersion, type AssetBucket } from "./mutations.js";
 
-const [list, upload, detail, fileUrl, file, , , , , , discard, compare] = assetRoutes;
+const list = assetRoutes.find((route) => route.operationId === "getAssetWithVersions")!;
+const upload = assetRoutes.find((route) => route.operationId === "uploadVersion")!;
+const detail = assetRoutes.find((route) => route.operationId === "getVersionDetail")!;
+const fileUrl = assetRoutes.find((route) => route.operationId === "getVersionFileUrl")!;
+const file = assetRoutes.find((route) => route.operationId === "getFile")!;
+const record = assetRoutes.find((route) => route.operationId === "updateSubmissionRecord")!;
+const add = assetRoutes.find((route) => route.operationId === "addClaim")!;
+const edit = assetRoutes.find((route) => route.operationId === "updateClaim")!;
+const remove = assetRoutes.find((route) => route.operationId === "deleteClaim")!;
+const submit = assetRoutes.find((route) => route.operationId === "submitVersion")!;
+const discard = assetRoutes.find((route) => route.operationId === "discardDraft")!;
+const compare = assetRoutes.find((route) => route.operationId === "getVersionComparison")!;
 const app = new Hono<AppEnv>();
 const flag = { flag: "assets.enabled" };
 
@@ -119,5 +132,31 @@ bindRoute(app, discard, (c, { params, body, session }) =>
   withAssetDb(c.env, async (db) => c.json(
     await discardDraft(db, currentUser(session), params.versionId, body.reason, now(c), c.get("requestId")),
   )), flag);
+
+bindRoute(app, record, (c, { params, body, session }) => withAssetDb(c.env, async (db) =>
+  c.json(await updateSubmission(db, currentUser(session), params.versionId, body, now(c), c.get("requestId")))), flag);
+
+bindRoute(app, add, async (c, { params, session }) => {
+  const { input, file } = await readClaimForm(c.req.raw);
+  return withAssetDb(c.env, async (db) => c.json(await addClaim(
+    db, file ? assetBucket(c.env) : undefined, currentUser(session), params.versionId, input, file, now(c), c.get("requestId"),
+  ), 201));
+}, flag);
+
+bindRoute(app, edit, (c, { params, body, session }) => withAssetDb(c.env, async (db) =>
+  c.json(await updateClaim(db, currentUser(session), params.versionId, params.claimId, body, now(c), c.get("requestId")))), flag);
+
+bindRoute(app, remove, (c, { params, session }) => withAssetDb(c.env, async (db) => {
+  await deleteClaim(db, currentUser(session), params.versionId, params.claimId, now(c), c.get("requestId"));
+  return c.body(null, 204);
+}), flag);
+
+bindRoute(app, submit, async (c, { params, session }) => {
+  const user = currentUser(session);
+  const { result, enqueue } = await withAssetDb(c.env, (db) =>
+    submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId")));
+  if (enqueue) await enqueueScoring(c.env, params.versionId);
+  return c.json(result);
+}, flag);
 
 export default app;
