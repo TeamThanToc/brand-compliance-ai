@@ -12,7 +12,8 @@ import { ArtworkViewer } from "../../components/ArtworkViewer";
 import { VersionStatusBadge } from "../../components/badges";
 import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/feedback";
 import { Blocked, Button, Card, EmptyState, Field, Input, LoadingBlock, Mono, Notice, PageHeader, Select, Textarea } from "../../components/ui";
-import { api } from "../../data/client";
+import { MOCK_MODE, api } from "../../data/client";
+import { uploadClaim } from "./api";
 import { useVersionFile } from "../../data/files";
 import { idempotencyKey, useInvalidate } from "../../data/invalidate";
 import { API_ERROR_MESSAGES, CHANNEL_LABEL, CONFIRM, EMPTY, INTENT_LABEL } from "../../lib/copy";
@@ -71,6 +72,7 @@ function ClaimDialog({ versionId, claim, open, onClose }: { versionId: string; c
   const toast = useToast();
   const invalidate = useInvalidate();
   const [f, setF] = useState<ClaimForm>(claim ? claimFormOf(claim) : emptyClaim);
+  const [evidence, setEvidence] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const set = (k: keyof ClaimForm) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -84,7 +86,7 @@ function ClaimDialog({ versionId, claim, open, onClose }: { versionId: string; c
         validUntil: f.validUntil ? endOfSgtDay(f.validUntil) : null,
         location: f.location.trim() || null,
       };
-      return claim ? api.updateClaim(versionId, claim.id, input) : api.addClaim(versionId, input);
+      return claim ? api.updateClaim(versionId, claim.id, input) : uploadClaim(versionId, input, evidence);
     },
     onSuccess: async (c) => {
       await invalidate(["assets"]);
@@ -97,10 +99,14 @@ function ClaimDialog({ versionId, claim, open, onClose }: { versionId: string; c
 
   const pickSource = async (file: File | undefined) => {
     setFileError(null);
+    setEvidence(null);
+    setF((current) => ({ ...current, sourceFileName: "" }));
     if (!file) return;
     if (file.size > UPLOAD_LIMITS.evidenceBytes) return setFileError("The source file must be 10 MB or smaller.");
-    if (!(await sniffMime(file))) return setFileError("Use a PDF, PNG or JPG source file.");
-    setF((x) => ({ ...x, sourceFileName: file.name }));
+    const mime = await sniffMime(file);
+    if (!mime) return setFileError("Use a PDF, PNG or JPG source file.");
+    setEvidence(file.type === mime ? file : new File([file], file.name, { type: mime }));
+    setF((current) => ({ ...current, sourceFileName: file.name }));
   };
 
   return (
@@ -118,7 +124,7 @@ function ClaimDialog({ versionId, claim, open, onClose }: { versionId: string; c
             loading={save.isPending}
             onClick={() => {
               setTouched(true);
-              if (f.text.trim() && f.sourceRef.trim()) save.mutate();
+              if (f.text.trim() && f.sourceRef.trim() && !fileError) save.mutate();
             }}
           >
             {claim ? "Save claim" : "Add claim"}
@@ -134,8 +140,8 @@ function ClaimDialog({ versionId, claim, open, onClose }: { versionId: string; c
         <Field label="Source reference" htmlFor="claim-ref" required hint="Fee sheet, product terms or approval memo that proves the claim." error={missingRef ? "A claim needs a source reference." : null}>
           <Input id="claim-ref" value={f.sourceRef} onChange={set("sourceRef")} aria-invalid={missingRef || undefined} placeholder="Nera Fee Sheet 2027-01" />
         </Field>
-        <Field label="Source file (optional)" htmlFor="claim-file" hint={f.sourceFileName ? `Attached: ${f.sourceFileName}` : "PDF, PNG or JPG, at most 10 MB."} error={fileError}>
-          <Input id="claim-file" type="file" accept="application/pdf,image/png,image/jpeg" className="py-1.5" onChange={(e) => void pickSource(e.target.files?.[0])} />
+        <Field label="Source file (optional)" htmlFor={claim && !MOCK_MODE ? undefined : "claim-file"} hint={f.sourceFileName ? `Attached: ${f.sourceFileName}` : "PDF, PNG or JPG, at most 10 MB."} error={fileError}>
+          {(!claim || MOCK_MODE) && <Input id="claim-file" type="file" accept="application/pdf,image/png,image/jpeg" className="py-1.5" onChange={(e) => void pickSource(e.target.files?.[0])} />}
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Limits" htmlFor="claim-limits">
