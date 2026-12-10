@@ -11,33 +11,49 @@ const url = (globalThis as { process?: { env: Record<string, string | undefined>
 
 class Rollback extends Error {}
 
+function unwrapError(err: unknown): string {
+  const parts: string[] = [];
+  for (let cur = err; cur && typeof cur === "object"; cur = (cur as { cause?: unknown }).cause) {
+    if ("message" in cur && typeof (cur as { message: unknown }).message === "string") {
+      parts.push((cur as { message: string }).message);
+    }
+  }
+  return parts.join(" | ") || String(err);
+}
+
 describe.skipIf(!url)("FR-HIST-01 audit_event is append-only (migration 0004_history_append_only)", () => {
   const { db, close } = url ? createDb(url) : ({} as ReturnType<typeof createDb>);
   afterAll(async () => close?.());
 
   it("AC-HIST-01.2 refuses UPDATE and DELETE on audit_event under the app role", async () => {
-    await expect(
-      db.transaction(async (tx) => {
+    try {
+      await db.transaction(async (tx) => {
         const eventId = uuidv7();
         await tx.execute(sql`insert into audit_event(event_id, action, outcome, request_id) values (${eventId}, 'SIGNED_IN', 'ok', 'req-ac-hist-01-2')`);
 
-        // The Worker's role (Data.md §4: app_rw). Until the leader's roles migration creates it, the
-        // trigger is checked under the connecting role; it refuses every role alike.
-        const app = await tx.execute(sql`select exists (select 1 from pg_roles where rolname = 'app_rw') as present`);
-        if ((app.rows[0] as { present: boolean }).present) await tx.execute(sql`set local role app_rw`);
+        // The Worker's role (Data.md §4: app_rw). Switch into it when allowed by current_user;
+        // otherwise run under the connecting role (the trigger refuses every role alike).
+        await tx.transaction((sp) => sp.execute(sql`set local role app_rw`)).catch(() => undefined);
 
-        await expect(tx.transaction((sp) => sp.execute(sql`update audit_event set reason = 'tampered' where event_id = ${eventId}`))).rejects.toThrow(
-          /append-only; UPDATE is refused|permission denied/,
-        );
-        await expect(tx.transaction((sp) => sp.execute(sql`delete from audit_event where event_id = ${eventId}`))).rejects.toThrow(
-          /append-only; DELETE is refused|permission denied/,
-        );
+        await expect(
+          tx.transaction((sp) => sp.execute(sql`update audit_event set reason = 'tampered' where event_id = ${eventId}`)).catch((err) => {
+            throw new Error(unwrapError(err));
+          }),
+        ).rejects.toThrow(/append-only; UPDATE is refused|permission denied/);
+        await expect(
+          tx.transaction((sp) => sp.execute(sql`delete from audit_event where event_id = ${eventId}`)).catch((err) => {
+            throw new Error(unwrapError(err));
+          }),
+        ).rejects.toThrow(/append-only; DELETE is refused|permission denied/);
 
         const still = await tx.execute(sql`select reason from audit_event where event_id = ${eventId}`);
         expect(still.rows).toEqual([{ reason: null }]);
         throw new Rollback();
-      }),
-    ).rejects.toBeInstanceOf(Rollback);
+      });
+      throw new Error("expected Rollback");
+    } catch (err) {
+      if (!(err instanceof Rollback)) throw err;
+    }
   });
 
   it("AC-HIST-01.2 still accepts INSERT", async () => {

@@ -40,10 +40,18 @@ async function seed(db: Exec): Promise<Seed> {
     (${s.campaign}, ${mai}, 'maker', ${an}), (${s.campaign}, ${dung}, 'checker', ${an}), (${s.campaign}, ${an}, 'admin', ${an}), (${s.campaign}, ${bao}, 'checker', ${an})`);
   await db.execute(sql`insert into asset(id, campaign_id, name, created_by) values (${s.asset}, ${s.campaign}, 'Standee', ${mai})`);
   await db.execute(sql`insert into asset_version(id, asset_id, version_no, status, r2_key, sha256, original_name, mime, size_bytes, page_count, prepared_by)
-    values (${s.version}, ${s.asset}, 1, 'approved', ${`versions/${s.version}`}, ${HASH}, 'standee.pdf', 'application/pdf', 100, 1, ${mai})`);
+    values (${s.version}, ${s.asset}, 1, 'in_review', ${`versions/${s.version}`}, ${HASH}, 'standee.pdf', 'application/pdf', 100, 1, ${mai})`);
   await db.execute(sql`insert into rule_pack(id, code, version, channels, valid_from, status) values (${s.pack}, ${`NF-PACK-TEST-${tag}`}, '1.0.0', '{print}', now(), 'published')`);
+  for (const checkType of ["logo", "brand", "mas"] as const) {
+    const runId = uuidv7();
+    await db.execute(sql`insert into check_run(id, display_id, version_id, check_type, round, status, pack_id, settled_at)
+      values (${runId}, ${`RUN-${checkType[0]}-${tag}-${runId.slice(-6)}`}, ${s.version}, ${checkType}, 1, 'succeeded', ${s.pack}, now())`);
+    await db.execute(sql`insert into check_result(id, run_id, version_id, check_type, model_score, final_score, band, gates_applied, reason, uncertainty, model_id, prompt_version, schema_version, raw_ref)
+      values (${uuidv7()}, ${runId}, ${s.version}, ${checkType}, 95, 95, 'pass', '{}', 'Seeded passing check', 'low', 'gemini-3.5-flash-lite', '1.0.0', '1.0.0', ${`raw/${runId}`})`);
+  }
   await db.execute(sql`insert into decision(id, display_id, version_id, kind, actor_role, actor_id, idempotency_key)
     values (${s.approval}, ${`APR-T${tag}`}, ${s.version}, 'approve', 'checker', ${dung}, ${`apr-${tag}`})`);
+  await db.execute(sql`update asset_version set status = 'approved' where id = ${s.version}`);
   return s;
 }
 
@@ -58,22 +66,40 @@ class Rollback extends Error {}
 
 /** Seeds, runs `body` and rolls everything back. */
 async function inRolledBackTx(db: Db, body: (tx: Exec, s: Seed) => Promise<void>) {
-  await expect(
-    db.transaction(async (tx) => {
+  try {
+    await db.transaction(async (tx) => {
       await body(tx, await seed(tx));
       throw new Rollback();
-    }),
-  ).rejects.toBeInstanceOf(Rollback);
+    });
+    throw new Error("expected Rollback");
+  } catch (err) {
+    if (!(err instanceof Rollback)) throw err;
+  }
+}
+
+function unwrapError(err: unknown): string {
+  const parts: string[] = [];
+  for (let cur = err; cur && typeof cur === "object"; cur = (cur as { cause?: unknown }).cause) {
+    if ("message" in cur && typeof (cur as { message: unknown }).message === "string") {
+      parts.push((cur as { message: string }).message);
+    }
+  }
+  return parts.join(" | ") || String(err);
 }
 
 /** The statements, run in order, fail with a message matching `re`; a savepoint keeps the transaction usable. */
 async function refused(tx: Exec, stmt: SQL | SQL[], re: RegExp) {
   const stmts = Array.isArray(stmt) ? stmt : [stmt];
-  await expect(
-    tx.transaction(async (sp) => {
+  let caught: unknown;
+  try {
+    await tx.transaction(async (sp) => {
       for (const st of stmts) await sp.execute(st);
-    }),
-  ).rejects.toThrow(re);
+    });
+  } catch (err) {
+    caught = err;
+  }
+  expect(caught).toBeDefined();
+  expect(unwrapError(caught)).toMatch(re);
 }
 
 async function accepted(tx: Exec, stmt: SQL) {
@@ -137,7 +163,7 @@ describe.skipIf(!url)("FR-REL database rules (migration 0003_release_gates_lock)
       await refused(tx, reject(s.users.bao, "admin", "Legal asked for new wording."), /FORBIDDEN/);
       await refused(tx, reject(s.users.an, "admin", "  short  "), /VALIDATION_FAILED/);
       await tx.execute(sql`insert into campaign_member(campaign_id, user_id, role, granted_by) values (${s.campaign}, ${s.users.mai}, 'admin', ${s.users.an})`);
-      await refused(tx, reject(s.users.mai, "admin", "Legal asked for new wording."), /SEPARATION_OF_DUTIES/);
+      await refused(tx, reject(s.users.mai, "admin", "Legal asked for new wording."), /SEPARATION_OF_DUTIES|You prepared this version/);
       await accepted(tx, reject(s.users.an, "admin", "Legal asked for new wording."));
     });
   });
