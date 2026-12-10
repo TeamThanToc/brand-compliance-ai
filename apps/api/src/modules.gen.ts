@@ -10,6 +10,7 @@ import m7 from "./modules/release/routes.js";
 import m8 from "./modules/review/routes.js";
 import m9 from "./modules/roles/routes.js";
 import m10 from "./modules/rules/routes.js";
+import m11 from "./modules/scoring/routes.js";
 
 /** Module route apps, mounted by src/index.ts. */
-export const moduleApps = [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10] as const;
+export const moduleApps = [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11] as const;

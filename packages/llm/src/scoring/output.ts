@@ -1,5 +1,5 @@
 // Owner: M2 (Ownership.md). The fixed JSON schema of one check's answer (AI-ML.md §4.2). The same Zod schema
-// is sent to the model as `responseJsonSchema` and used to validate the answer (FR-SCORE-04).
+// is sent to the model as `responseJsonSchema` (without its bounds) and used to validate the answer (FR-SCORE-04).
 import { z } from "zod";
 
 export const OUTPUT_SCHEMA_VERSION = "check-output@1";
@@ -44,10 +44,22 @@ export const CheckOutputSchema = z.object({
 });
 export type CheckOutput = z.infer<typeof CheckOutputSchema>;
 
-/** JSON schema for the provider's structured output (without `$schema`, which the provider does not take). */
+/** Keywords left out of the provider's copy: smaller models refuse a schema with many bounds ("too many states"). */
+const BOUNDS = new Set(["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems"]);
+
+function withoutBounds(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutBounds);
+  if (!node || typeof node !== "object") return node;
+  return Object.fromEntries(Object.entries(node).filter(([key]) => !BOUNDS.has(key)).map(([key, value]) => [key, withoutBounds(value)]));
+}
+
+/**
+ * JSON schema for the provider's structured output (without `$schema`, which the provider does not take). It keeps
+ * types, enums and required fields; the bounds are checked here, by parseCheckOutput, on every answer (FR-SCORE-04).
+ */
 export const CHECK_OUTPUT_JSON_SCHEMA: Record<string, unknown> = (() => {
   const { $schema: _ignored, ...schema } = z.toJSONSchema(CheckOutputSchema, { target: "draft-7" }) as Record<string, unknown>;
-  return schema;
+  return withoutBounds(schema) as Record<string, unknown>;
 })();
 
 /** Validates a parsed answer. Returns the output or null when it breaks the schema. */

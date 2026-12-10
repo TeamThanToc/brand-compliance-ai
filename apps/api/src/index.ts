@@ -7,6 +7,7 @@ import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
 import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
+import { consumeScoringMessage, readScoringMessage, sweepScoring } from "./modules/scoring/worker.js";
 import { createLlmProvider } from "@bcai/llm";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import { campaignAssets } from "./campaign-assets.js";
@@ -66,6 +67,13 @@ export default {
 
   async queue(batch: { messages: readonly WorkMessage[] }, env: Bindings) {
     for (const message of batch.messages) {
+      const scoring = readScoringMessage(message.body);
+      if (scoring) {
+        const outcome = await consumeScoringMessage(env, scoring);
+        if (outcome.ack) message.ack();
+        else message.retry({ delaySeconds: outcome.retryDelaySeconds });
+        continue;
+      }
       const guideline = readGuidelineWork(message.body);
       if (!guideline) {
         // M2 attaches the scoring handler to this shared queue.
@@ -82,5 +90,7 @@ export default {
 
   async scheduled(_controller: unknown, env: Bindings) {
     if (await deps.flags.isEnabled("rules.enabled", env)) await requeueGuidelineWork(env);
+    // Hourly backstop for scoring: one query when nothing is in `scoring` (FR-SCORE-09, ADR-035).
+    await sweepScoring(env);
   },
 };

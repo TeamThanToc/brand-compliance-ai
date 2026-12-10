@@ -73,4 +73,15 @@ describe("output validation", () => {
     expect(parseCheckOutput({ ...ok, band: "pass", model_score: "high" })).toBeNull();
     expect(parseCheckOutput("not an object")).toBeNull();
   });
+
+  it("AC-SCORE-04.3 the schema sent to the model keeps types, enums and required fields but no bounds; the answer is still checked against them", () => {
+    const text = JSON.stringify(CHECK_OUTPUT_JSON_SCHEMA);
+    for (const bound of ["minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "exclusiveMinimum", "exclusiveMaximum"]) {
+      expect(text).not.toContain(`"${bound}"`);
+    }
+    expect(text).toContain('"enum"');
+    expect(text).toContain('"required"');
+    expect(parseCheckOutput({ ...ok, model_score: 101 })).toBeNull();
+    expect(parseCheckOutput({ ...ok, reason: "x".repeat(501) })).toBeNull();
+  });
 });
