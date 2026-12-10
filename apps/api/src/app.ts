@@ -7,6 +7,15 @@ import type { AppDeps, AppEnv, LogFields, Logger, ModuleApp } from "./env.js";
 import { ApiFailure, apiError } from "./errors.js";
 import { moduleApps } from "./modules.gen.js";
 
+// Browser protections (NFR-SEC-04). apps/web/public/_headers sends the same set for the static app: keep them equal.
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+} as const;
+const SAFE_METHOD = /^(GET|HEAD|OPTIONS)$/;
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
 
 function makeLogger(deps: AppDeps, requestId: string): Logger {
@@ -32,6 +41,27 @@ export function createApp(deps: AppDeps, extraApps: readonly ModuleApp[] = []) {
     await next();
     c.header("x-request-id", requestId);
     c.get("log").info("request", { method: c.req.method, path: c.req.path, status: c.res.status, ms: Date.now() - started });
+  });
+
+  // Browser protections (NFR-SEC-04). The static app gets the same headers from apps/web/public/_headers.
+  app.use("*", async (c, next) => {
+    await next();
+    // A route that sets its own header (a download's `sandbox` CSP, NFR-SEC-05) keeps it.
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!c.res.headers.has(name)) c.header(name, value);
+  });
+
+  // Origin check on state-changing requests (NFR-SEC-04). Browsers always send Origin (and Sec-Fetch-Site) on a
+  // cross-site POST, PUT, PATCH or DELETE; a request that says it comes from another origin is refused. Calls with
+  // neither header (server to server, tests) carry no cookie a third-party page could ride on.
+  app.use("/api/*", async (c, next) => {
+    if (!SAFE_METHOD.test(c.req.method)) {
+      const origin = c.req.header("origin");
+      const site = c.req.header("sec-fetch-site");
+      if ((origin && origin !== new URL(c.req.url).origin) || (site && site !== "same-origin" && site !== "none")) {
+        throw new ApiFailure("FORBIDDEN");
+      }
+    }
+    await next();
   });
 
   // The liveness check must not touch the database (ADR-035, AC-OPS-01.1), so it skips the session.

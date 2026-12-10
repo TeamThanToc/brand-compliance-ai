@@ -1,0 +1,8 @@
+# Owner: Leader (Ownership.md). Browser protections for the static app (NFR-SEC-04). Workers static assets
+# apply this file; /api/* gets the same headers from apps/api/src/app.ts. Keep the two CSPs identical.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

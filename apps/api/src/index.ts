@@ -7,6 +7,7 @@ import { createDb, schema } from "@bcai/db";
 import { createApp } from "./app.js";
 import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
+import { createLlmProvider } from "@bcai/llm";
 import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import type { AppDeps, Bindings } from "./env.js";
 
@@ -31,10 +32,9 @@ const deps: AppDeps = {
       if (!env.BUCKET) throw new Error("BUCKET is not bound");
       await env.BUCKET.head("health-probe");
     },
-    // M2 replaces this with a call through LlmProvider (FR-SCORE-02, #8).
-    llmProvider: async () => {
-      throw new Error("LlmProvider is not wired yet");
-    },
+    // Builds the configured provider (fails when LLM_MODEL or the key is missing). It makes no model call, so the
+    // probe never spends the daily AI quota (FR-SCORE-11).
+    llmProvider: async (env) => ({ provider: createLlmProvider(env).name }),
   },
   flags: {
     // Feature flags come from the feature_flag table (Data.md §3.6); a missing row means off.
