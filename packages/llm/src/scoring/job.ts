@@ -18,6 +18,25 @@ export const MAX_INVALID_OUTPUT_ATTEMPTS = 2;
 const SETTLED = new Set(["succeeded", "failed", "na"]);
 const WHOLE_PAGE = { x: 0, y: 0, width: 1, height: 1 };
 
+const SAFE_ERROR_MESSAGES: Record<RunErrorCode, string> = {
+  timeout: "AI service did not answer in time",
+  rate_limited: "AI service is busy; retrying",
+  quota_reached: "daily AI quota reached",
+  blocked: "AI could not assess",
+  invalid_output: "AI returned an invalid response",
+  upload_failed: "File could not be sent to AI service",
+  provider_error: "AI service error",
+};
+
+/** Fixed user-safe error messages so raw provider errors never reach the UI (FR-SCORE-08, FR-OPS-02). */
+export function safeRunErrorMessage(code: RunErrorCode): string {
+  return SAFE_ERROR_MESSAGES[code];
+}
+
+export function claimsKeyOf(claims: ScoringVersion["claims"]): string {
+  return JSON.stringify(claims.map((c) => [c.text, c.hasSource, c.limits ?? null, c.validUntil ?? null, c.location ?? null]));
+}
+
 export interface JobDeps {
   store: ScoringStore;
   provider: LlmProvider;
@@ -59,7 +78,7 @@ function rulesFor(version: ScoringVersion, checkType: CheckType): { rules: Scori
 }
 
 /** Turns the model's answer into stored findings: quotes verified, severity and rule id from the catalogue. */
-export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boolean, quoteThreshold?: number): NewFinding[] {
+export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boolean, quoteThreshold?: number, checkType?: CheckType): NewFinding[] {
   const byCode = new Map(version.packRules.map((r) => [r.code, r]));
   const standard = new Map(version.packRules.map((r) => [r.code, r.standardText]));
   const findings: NewFinding[] = out.findings.map((f) => {
@@ -74,13 +93,13 @@ export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boo
       evidence: f.evidence,
       page: f.page,
       region: f.region,
-      // The catalogue's severity counts, not the model's.
-      severity: rule?.severity ?? f.severity,
+      // The catalogue's severity counts, not the model's; default null to "minor" so FindingSchema stays valid.
+      severity: rule?.severity ?? f.severity ?? "minor",
       confidence: f.confidence,
     };
   });
   for (const area of out.unreadable_areas) {
-    findings.push({ kind: "unreadable", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: area.note || "Unreadable area", page: area.page, region: area.region, severity: null, confidence: 1 });
+    findings.push({ kind: "unreadable", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: area.note || "Unreadable area", page: area.page, region: area.region, severity: "minor", confidence: 1 });
   }
   if (out.suspected_injection && !findings.some((f) => f.kind === "suspected_injection")) {
     findings.push({
@@ -92,6 +111,20 @@ export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boo
       evidence: "The model reported text in the asset or caption that tries to instruct it.",
       page: 1,
       region: { ...WHOLE_PAGE, label: "Suspected injection" },
+      severity: "major",
+      confidence: 1,
+    });
+  }
+  if (checkType !== "logo" && version.claims.some((c) => !c.hasSource) && !findings.some((f) => f.kind === "missing_evidence")) {
+    findings.push({
+      kind: "missing_evidence",
+      ruleId: null,
+      ruleCode: null,
+      quote: null,
+      quoteVerified: false,
+      evidence: "One or more registered claims have no source reference.",
+      page: 1,
+      region: { ...WHOLE_PAGE, label: "Claims" },
       severity: "major",
       confidence: 1,
     });
@@ -108,8 +141,8 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   const lease = await store.takeLease(run.id, now(), LEASE_MS);
   if (!lease) return { runId: run.id, checkType: run.checkType, outcome: "skipped" };
 
-  const fail = async (code: RunErrorCode, message: string): Promise<RunOutcome> => {
-    await store.failRun(run.id, code, message, now());
+  const fail = async (code: RunErrorCode, _message?: string): Promise<RunOutcome> => {
+    await store.failRun(run.id, code, safeRunErrorMessage(code), now());
     return { runId: run.id, checkType: run.checkType, outcome: "failed", code };
   };
   const retryOrFail = async (code: RunErrorCode, message: string, retryAfterMs: number | null, limit = MAX_ATTEMPTS): Promise<RunOutcome> => {
@@ -153,7 +186,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   const out = parseCheckOutput(answer.json);
   if (!out) return retryOrFail("invalid_output", "Model answer does not fit the output schema", null, MAX_INVALID_OUTPUT_ATTEMPTS);
 
-  const findings = toFindings(version, out, scope, deps.quoteThreshold);
+  const findings = toFindings(version, out, scope, deps.quoteThreshold, run.checkType);
   const gates = applyGates({
     checkType: run.checkType,
     modelScore: out.model_score,
@@ -200,11 +233,16 @@ export async function settleIfDone(versionId: string, deps: Pick<JobDeps, "store
 /** Copies an earlier identical result into this run as a new row marked `reused`; null when there is none. */
 async function reuseResult(run: RunRow, version: ScoringVersion, deps: JobDeps): Promise<RunOutcome | null> {
   const original = await deps.store.findReusable({
+    campaignId: version.campaignId,
     sha256: version.sha256,
     checkType: run.checkType,
     packKey: version.packKey,
     promptVersion: PROMPT_VERSION,
     modelId: deps.provider.modelId,
+    channel: version.channel,
+    intent: version.intent,
+    caption: version.caption,
+    claimsKey: claimsKeyOf(version.claims),
   });
   if (!original) return null;
   const now = deps.now ?? (() => new Date());

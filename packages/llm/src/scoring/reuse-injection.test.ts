@@ -68,6 +68,26 @@ describe("reuse identical results", () => {
     expect(next.log.calls.map(checkOf)).toEqual(["brand"]);
     expect(store.resultsFor("v-3").filter((r) => r.reused).map((r) => r.checkType).sort()).toEqual(["logo", "mas"]);
   });
+
+  it("AC-SCORE-12.1 does not reuse results across campaigns, channels, intents, captions or changed claims", async () => {
+    const base = sampleVersion("v-base", { campaignId: "cmp-a", sha256: SAME_FILE, channel: "social", intent: "product_offer", caption: "First caption" });
+    const otherCampaign = sampleVersion("v-cmp", { campaignId: "cmp-b", sha256: SAME_FILE, channel: "social", intent: "product_offer", caption: "First caption" });
+    const otherCaption = sampleVersion("v-cap", { campaignId: "cmp-a", sha256: SAME_FILE, channel: "social", intent: "product_offer", caption: "Fixed caption" });
+    const otherClaim = sampleVersion("v-clm", { campaignId: "cmp-a", sha256: SAME_FILE, channel: "social", intent: "product_offer", caption: "First caption", claims: [{ text: "3.1% p.a.", hasSource: false, limits: "12 months" }] });
+    const store = createMemoryStore({
+      versions: [base, otherCampaign, otherCaption, otherClaim],
+      runs: [...pendingRuns("v-base"), ...pendingRuns("v-cmp"), ...pendingRuns("v-cap"), ...pendingRuns("v-clm")],
+    });
+    const { provider, log } = scriptedProvider();
+    await runScoringJob("v-base", { store, provider, now });
+    await runScoringJob("v-cmp", { store, provider, now });
+    await runScoringJob("v-cap", { store, provider, now });
+    await runScoringJob("v-clm", { store, provider, now });
+    expect(log.calls).toHaveLength(12);
+    expect(store.resultsFor("v-cmp").every((r) => !r.reused)).toBe(true);
+    expect(store.resultsFor("v-cap").every((r) => !r.reused)).toBe(true);
+    expect(store.resultsFor("v-clm").every((r) => !r.reused)).toBe(true);
+  });
 });
 
 describe("suspected prompt injection", () => {

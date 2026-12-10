@@ -4,10 +4,10 @@
 import { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { schema, uuidv7, type Db } from "@bcai/db";
 import type { CheckType, RunErrorCode, VersionStatus } from "@bcai/contracts";
-import { GEMINI_BASE_URL, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
+import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
 
-const { asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
+const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
 
 /** The R2 calls the store makes. */
 export interface ScoringBucket {
@@ -42,11 +42,11 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
   const { db, bucket } = ctx;
 
   async function ids(tx: DbTx | Db, versionId: string) {
-    const [row] = await tx.select({ campaignId: asset.campaignId, assetId: asset.id }).from(assetVersion)
+    const [row] = await tx.select({ campaignId: asset.campaignId, assetId: asset.id, fileSha256: assetVersion.sha256 }).from(assetVersion)
       .innerJoin(asset, eq(asset.id, assetVersion.assetId)).where(eq(assetVersion.id, versionId));
     return row!;
   }
-  async function record(tx: DbTx, versionId: string, action: string, extra: { runId?: string; detail?: Record<string, unknown>; reason?: string } = {}) {
+  async function record(tx: DbTx, versionId: string, action: string, extra: { runId?: string; packRef?: string | null; detail?: Record<string, unknown>; reason?: string } = {}) {
     await recordEvent(tx, { actor: ctx.actor, requestId: ctx.requestId }, { action, versionId, ...(await ids(tx, versionId)), ...extra });
   }
   async function mimeOf(versionId: string) {
@@ -96,7 +96,10 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
     providerFiles,
 
     async getVersion(versionId) {
-      const [v] = await db.select().from(assetVersion).where(eq(assetVersion.id, versionId));
+      const [row] = await db.select({ v: assetVersion, campaignId: asset.campaignId })
+        .from(assetVersion).innerJoin(asset, eq(asset.id, assetVersion.assetId))
+        .where(eq(assetVersion.id, versionId));
+      const v = row?.v;
       if (!v || !v.channel || !v.intent) return null;
       const runs = await latestRuns(versionId);
       const packId = runs.find((r) => r.packId)?.packId ?? null;
@@ -109,7 +112,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
         : [];
       const claims = await db.select().from(claim).where(eq(claim.versionId, versionId)).orderBy(asc(claim.createdAt));
       return {
-        id: v.id, status: v.status, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256,
+        id: v.id, campaignId: row.campaignId, status: v.status, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256,
         claims: claims.map((c) => ({ text: c.text, hasSource: Boolean(c.sourceRef?.trim() || c.sourceR2Key), limits: c.limits, validUntil: c.validUntil, location: c.location })),
         packRules: packRules.map((r) => ({ ...r, channels: r.channels as never, intents: r.intents as never })),
         statusChangedAt: new Date(v.statusChangedAt),
@@ -124,15 +127,19 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
     async takeLease(runId, now, leaseMs) {
       const [row] = await db.update(checkRun)
         .set({ status: "running", leaseUntil: iso(new Date(now.getTime() + leaseMs)), attempts: sql`${checkRun.attempts} + 1` })
-        .where(and(eq(checkRun.id, runId), or(eq(checkRun.status, "pending"), and(eq(checkRun.status, "running"), or(isNull(checkRun.leaseUntil), lt(checkRun.leaseUntil, iso(now)))))))
+        .where(and(
+          eq(checkRun.id, runId),
+          lt(checkRun.attempts, 3),
+          or(eq(checkRun.status, "pending"), and(eq(checkRun.status, "running"), or(isNull(checkRun.leaseUntil), lt(checkRun.leaseUntil, iso(now))))),
+        ))
         .returning();
       return row ? toRun(row) : null;
     },
 
     async completeRun(result: NewResult, findings: NewFinding[], now: Date) {
       await db.transaction(async (tx) => {
-        const [run] = await tx.select({ status: checkRun.status }).from(checkRun).where(eq(checkRun.id, result.runId)).for("update");
-        if (!run || run.status === "succeeded") return;
+        const [run] = await tx.select({ status: checkRun.status, packId: checkRun.packId }).from(checkRun).where(eq(checkRun.id, result.runId)).for("update");
+        if (!run || run.status !== "running") return;
         const resultId = uuidv7();
         const inserted = await tx.insert(checkResult).values({
           id: resultId, runId: result.runId, versionId: result.versionId, checkType: result.checkType, modelScore: result.modelScore,
@@ -148,20 +155,23 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
           })));
         }
         await tx.update(checkRun).set({ status: "succeeded", leaseUntil: null, settledAt: iso(now) }).where(eq(checkRun.id, result.runId));
+        const [pack] = run.packId ? await tx.select({ code: rulePack.code, version: rulePack.version }).from(rulePack).where(eq(rulePack.id, run.packId)) : [];
         await record(tx, result.versionId, result.reused ? "RUN_REUSED" : "RUN_SUCCEEDED", {
-          runId: result.runId, detail: { checkType: result.checkType, band: result.band, finalScore: result.finalScore },
+          runId: result.runId,
+          packRef: pack ? `${pack.code}@${pack.version}` : null,
+          detail: { checkType: result.checkType, band: result.band, finalScore: result.finalScore, modelId: result.modelId, promptVersion: result.promptVersion },
         });
       });
     },
 
     async releaseRun(runId) {
-      await db.update(checkRun).set({ status: "pending", leaseUntil: null }).where(eq(checkRun.id, runId));
+      await db.update(checkRun).set({ status: "pending", leaseUntil: null }).where(and(eq(checkRun.id, runId), eq(checkRun.status, "running")));
     },
 
-    async failRun(runId: string, code: RunErrorCode, message: string, now: Date) {
+    async failRun(runId: string, code: RunErrorCode, _message: string, now: Date) {
       await db.transaction(async (tx) => {
         const [row] = await tx.update(checkRun)
-          .set({ status: "failed", errorCode: code, errorMessage: message.slice(0, 500), leaseUntil: null, settledAt: iso(now) })
+          .set({ status: "failed", errorCode: code, errorMessage: safeRunErrorMessage(code), leaseUntil: null, settledAt: iso(now) })
           .where(and(eq(checkRun.id, runId), ne(checkRun.status, "succeeded"), ne(checkRun.status, "na"), ne(checkRun.status, "failed")))
           .returning();
         if (row) await record(tx, row.versionId, "RUN_FAILED", { runId, detail: { checkType: row.checkType, code } });
@@ -231,16 +241,45 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
     },
 
     async findReusable(key) {
-      const [hit] = await db.select({ result: checkResult }).from(checkResult)
+      const candidates = await db.select({ result: checkResult, campaignId: asset.campaignId, channel: assetVersion.channel }).from(checkResult)
         .innerJoin(assetVersion, eq(assetVersion.id, checkResult.versionId))
+        .innerJoin(asset, eq(asset.id, assetVersion.assetId))
         .innerJoin(checkRun, eq(checkRun.id, checkResult.runId))
         .innerJoin(rulePack, eq(rulePack.id, checkRun.packId))
         .where(and(
-          eq(checkResult.reused, false), eq(assetVersion.sha256, key.sha256), eq(checkResult.checkType, key.checkType),
-          eq(checkResult.promptVersion, key.promptVersion), eq(checkResult.modelId, key.modelId),
+          eq(checkResult.reused, false),
+          eq(assetVersion.sha256, key.sha256),
+          eq(checkResult.checkType, key.checkType),
+          eq(checkResult.promptVersion, key.promptVersion),
+          eq(checkResult.modelId, key.modelId),
           sql`${rulePack.code} || '@' || ${rulePack.version} = ${key.packKey}`,
+          key.campaignId ? eq(asset.campaignId, key.campaignId) : undefined,
+          key.channel ? eq(assetVersion.channel, key.channel) : undefined,
+          key.intent ? eq(assetVersion.intent, key.intent) : undefined,
+          key.caption !== undefined ? sql`coalesce(${assetVersion.caption}, '') = ${key.caption ?? ""}` : undefined,
         ))
-        .orderBy(asc(checkResult.createdAt)).limit(1);
+        .orderBy(asc(checkResult.createdAt)).limit(5);
+      let hit: (typeof candidates)[number] | undefined;
+      for (const candidate of candidates) {
+        if (key.claimsKey !== undefined) {
+          const hitClaims = await db.select().from(claim).where(eq(claim.versionId, candidate.result.versionId)).orderBy(asc(claim.createdAt));
+          const mapped = hitClaims.map((c) => ({ text: c.text, hasSource: Boolean(c.sourceRef?.trim() || c.sourceR2Key), limits: c.limits, validUntil: c.validUntil, location: c.location }));
+          if (claimsKeyOf(mapped) !== key.claimsKey) continue;
+        }
+        if (key.checkType === "logo" && candidate.channel) {
+          const marks = await db.select({ createdAt: allowedMark.createdAt, validFrom: allowedMark.validFrom, validUntil: allowedMark.validUntil })
+            .from(allowedMark)
+            .where(and(eq(allowedMark.campaignId, candidate.campaignId), sql`${candidate.channel} = ANY(${allowedMark.channels})`));
+          const scoredAt = Date.parse(candidate.result.createdAt);
+          const nowMs = Date.now();
+          const changed = marks.some((m) =>
+            Date.parse(m.createdAt) > scoredAt
+            || (Date.parse(m.validFrom) <= scoredAt && Date.parse(m.validUntil) > scoredAt) !== (Date.parse(m.validFrom) <= nowMs && Date.parse(m.validUntil) > nowMs));
+          if (changed) continue;
+        }
+        hit = candidate;
+        break;
+      }
       if (!hit) return null;
       const r = hit.result;
       const rows = await db.select({ f: finding, code: rule.code }).from(finding).leftJoin(rule, eq(rule.id, finding.ruleId)).where(eq(finding.resultId, r.id));
@@ -251,7 +290,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore {
         reusedFromResultId: r.reusedFromResultId,
         findings: rows.map(({ f, code }) => ({
           kind: f.kind, ruleId: f.ruleId, ruleCode: code ?? null, quote: f.quote, quoteVerified: f.quoteVerified, evidence: f.evidence ?? "",
-          page: f.page ?? 1, region: f.region as NewFinding["region"], severity: f.severity, confidence: f.confidence ?? 1,
+          page: f.page ?? 1, region: f.region as NewFinding["region"], severity: f.severity ?? "minor", confidence: f.confidence ?? 1,
         })),
       };
       return stored;

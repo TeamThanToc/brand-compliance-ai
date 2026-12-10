@@ -187,4 +187,36 @@ describe("scoring job", () => {
     expect(log.calls).toEqual([]);
     expect(log.uploads).toBe(0);
   });
+
+  it("AC-SCORE-05.1 deterministic G4 triggers on an unsourced claim and unreadable areas have valid severity", async () => {
+    const { store } = setup({ claims: [{ text: "Best rate", hasSource: false }] });
+    const { provider } = scriptedProvider((req) =>
+      checkOf(req) === "brand"
+        ? cleanOutput({ model_score: 95, unreadable_areas: [{ page: 1, region: { x: 0, y: 0, width: 0.2, height: 0.2 }, note: "Blurry" }] })
+        : cleanOutput(),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    const brand = store.resultsFor("v-1").find((r) => r.checkType === "brand")!;
+    expect(brand.band).toBe("review");
+    expect(brand.gatesApplied).toEqual(["G4", "G6"]);
+    expect(brand.findings.every((f) => f.severity === "blocking" || f.severity === "major" || f.severity === "minor")).toBe(true);
+    expect(brand.findings.some((f) => f.kind === "missing_evidence")).toBe(true);
+  });
+
+  it("AC-SCORE-08.2 failRun records fixed safe error messages instead of raw provider errors", async () => {
+    const { store, runs } = setup();
+    let captured = "";
+    const origFail = store.failRun.bind(store);
+    store.failRun = async (id, code, message, at) => {
+      captured = message;
+      return origFail(id, code, message, at);
+    };
+    const { provider } = scriptedProvider((req) =>
+      checkOf(req) === "mas" ? new LlmError("blocked", "raw secret provider detail xyz", { transient: false }) : cleanOutput(),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    expect(store.state.runs.get(runs[2]!.id)!.errorCode).toBe("blocked");
+    expect(captured).toBe("AI could not assess");
+    expect(captured).not.toContain("raw secret");
+  });
 });

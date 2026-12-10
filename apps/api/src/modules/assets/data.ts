@@ -10,6 +10,7 @@ import {
   type VersionDetailResponse,
 } from "@bcai/contracts";
 import { schema, type Db } from "@bcai/db";
+import { safeRunErrorMessage } from "@bcai/llm";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { summarizeVersionOrder } from "../../../../../packages/domain/src/assets/version-order.js";
 import type { Session } from "../../env.js";
@@ -211,14 +212,23 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
     isLatest,
     isSuperseded: version.status === "approved" && !isLatest,
     claims: claims.map((claim) => ({ ...claim, validUntil: isoOrNull(claim.validUntil) })),
-    runs: runs.map((run) => ({ ...run, packId: run.packId ?? "", createdAt: iso(run.createdAt), settledAt: isoOrNull(run.settledAt) })),
+    runs: runs.map((run) => ({
+      ...run,
+      packId: run.packId ?? "",
+      attempts: Math.min(run.attempts, 3),
+      errorMessage: run.errorCode ? safeRunErrorMessage(run.errorCode) : run.errorMessage,
+      createdAt: iso(run.createdAt),
+      settledAt: isoOrNull(run.settledAt),
+    })),
     results: results.map((result) => ({
       ...result,
       gatesApplied: result.gatesApplied as VersionDetailResponse["results"][number]["gatesApplied"],
-      scopeNote: null,
+      scopeNote: result.checkType === "mas" && (version.channel === "print" || version.channel === "event")
+        ? "FSG-03 formally covers digital media; applied to all channels by client decision"
+        : null,
       createdAt: iso(result.createdAt),
     })),
-    findings: findings.map(({ finding, ruleCode }) => FindingSchema.parse({ ...finding, ruleCode })),
+    findings: findings.map(({ finding, ruleCode }) => FindingSchema.parse({ ...finding, severity: finding.severity ?? "minor", ruleCode })),
     decisions: decisions.map(({ detail, ...decision }) => {
       const ids = detail && typeof detail === "object" && "tickedManualFindingIds" in detail ? detail.tickedManualFindingIds : [];
       return {

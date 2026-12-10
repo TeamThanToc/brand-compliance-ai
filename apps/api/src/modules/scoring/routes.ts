@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { desc, eq } from "drizzle-orm";
 import { schema } from "@bcai/db";
 import { scoringRoutes, type CheckRun } from "@bcai/contracts";
-import { retryScoring, type ScoringQueue } from "@bcai/llm";
+import { retryScoring, safeRunErrorMessage, type ScoringQueue } from "@bcai/llm";
 // Reached by path: @bcai/domain does not re-export ./scoring yet (same as packages/llm/src/scoring/domain.ts).
 import { POLL_STEPS_SECONDS } from "../../../../../packages/domain/src/scoring/progress.js";
 import type { AppEnv, Session } from "../../env.js";
@@ -12,6 +12,7 @@ import { bindRoute } from "../../bind.js";
 import { ApiFailure } from "../../errors.js";
 import { publicVersion, readVersion } from "../assets/data.js";
 import { withAssetDb } from "../assets/routes.js";
+import { recordRefusal } from "../history/record.js";
 import { createPgScoringStore, type ScoringBucket } from "./store.js";
 
 const progress = scoringRoutes.find((route) => route.operationId === "getScoringProgress")!;
@@ -47,7 +48,8 @@ bindRoute(app, progress, (c, { params, session }) => withAssetDb(c.env, async (d
     .sort((a, b) => CHECK_ORDER[a.checkType] - CHECK_ORDER[b.checkType])
     .map((r) => ({
       id: r.id, displayId: r.displayId, versionId: r.versionId, checkType: r.checkType, round: r.round, status: r.status,
-      naReason: r.naReason, packId: r.packId ?? "", attempts: Math.min(r.attempts, 3), errorCode: r.errorCode, errorMessage: r.errorMessage,
+      naReason: r.naReason, packId: r.packId ?? "", attempts: Math.min(r.attempts, 3), errorCode: r.errorCode,
+      errorMessage: r.errorCode ? safeRunErrorMessage(r.errorCode) : r.errorMessage,
       createdAt: new Date(r.createdAt).toISOString(), settledAt: iso(r.settledAt),
     }));
   return c.json({ versionId: version.id, versionStatus: version.status, runs, recommendedNextPollSeconds: nextPoll(version.status, version.statusChangedAt) });
@@ -62,11 +64,25 @@ bindRoute(app, retry, async (c, { params, session }) => {
     const { version, asset, campaign, roles } = await readVersion(db, actor, params.versionId);
     // The preparer (a Maker) or a campaign Admin may retry (FR-ROLE-03).
     const allowed = roles.includes("admin") || (roles.includes("maker") && version.preparedBy === actor.userId);
-    if (allowed && (campaign.status !== "active" || Date.parse(campaign.endsAt) <= now.getTime())) throw new ApiFailure("CAMPAIGN_INACTIVE");
+    const actorRoles = [...roles, ...(actor.orgRole === "org_admin" ? ["org_admin" as const] : [])];
+    if (!allowed) {
+      await recordRefusal(db, { actor: { userId: actor.userId, roles: actorRoles }, requestId: c.get("requestId") }, {
+        action: "SCORING_RETRIED",
+        outcome: "denied",
+        reason: "FORBIDDEN: Only the preparer or a campaign Admin can retry.",
+        campaignId: campaign.id,
+        assetId: asset.id,
+        versionId: version.id,
+        fileSha256: version.sha256,
+        detail: { errorCode: "FORBIDDEN" },
+      });
+      throw new ApiFailure("FORBIDDEN");
+    }
+    if (campaign.status !== "active" || Date.parse(campaign.endsAt) <= now.getTime()) throw new ApiFailure("CAMPAIGN_INACTIVE");
     const store = createPgScoringStore({
       db,
       bucket: c.env.BUCKET as unknown as ScoringBucket,
-      actor: { userId: actor.userId, roles: [...roles, ...(actor.orgRole === "org_admin" ? ["org_admin" as const] : [])] },
+      actor: { userId: actor.userId, roles: actorRoles },
       requestId: c.get("requestId"),
     });
     const outcome = await retryScoring({ versionId: version.id, allowed }, { store, queue, now: () => now });

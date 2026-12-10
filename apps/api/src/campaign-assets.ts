@@ -26,31 +26,49 @@ async function createAsset(tx: SqlExecutor, input: { campaignId: string; name: s
 }
 
 /**
- * M2's port: the worst band over the latest succeeded run of each check, where a later override
- * decision replaces that check's band (the same rule as the review queue). No result means "na".
+ * M2's port: the worst band over the latest settled run of each check, where a later override
+ * decision replaces that check's band. Versions that are still draft/scoring/failed or all-N/A
+ * have no overall band (omitted from the map, AC-SCORE-07.1).
  */
 async function overallBands(db: SqlExecutor, versionIds: string[]): Promise<ReadonlyMap<string, Band>> {
-  const { rows } = await db.query<{ versionId: string; band: Band }>(
-    `SELECT r.version_id AS "versionId", COALESCE(o.to_band, cr.band) AS band
+  if (versionIds.length === 0) return new Map();
+  const { rows } = await db.query<{ versionId: string; status: string; band: Band | null }>(
+    `SELECT r.version_id AS "versionId", r.status,
+       CASE
+         WHEN r.status = 'na' THEN 'na'
+         WHEN r.status = 'succeeded' THEN COALESCE(o.to_band, cr.band)
+         ELSE NULL
+       END AS band
      FROM (
        SELECT DISTINCT ON (version_id, check_type) id, version_id, check_type, status
        FROM check_run WHERE version_id = ANY($1::uuid[])
        ORDER BY version_id, check_type, round DESC
      ) r
-     JOIN check_result cr ON cr.run_id = r.id
+     LEFT JOIN check_result cr ON cr.run_id = r.id
      LEFT JOIN LATERAL (
        SELECT d.to_band FROM decision d
        WHERE d.version_id = r.version_id AND d.kind = 'override' AND d.check_type = r.check_type
          AND d.created_at >= cr.created_at
        ORDER BY d.created_at DESC, d.id DESC LIMIT 1
-     ) o ON true
-     WHERE r.status = 'succeeded'`,
+     ) o ON true`,
     [versionIds],
   );
-  const bands = new Map<string, Band>(versionIds.map((id) => [id, "na"]));
+  const grouped = new Map<string, { total: number; nonNa: Band[] }>();
   for (const row of rows) {
-    const current = bands.get(row.versionId) ?? "na";
-    if (BAND_ORDER[row.band] < BAND_ORDER[current]) bands.set(row.versionId, row.band);
+    const entry = grouped.get(row.versionId) ?? { total: 0, nonNa: [] };
+    entry.total++;
+    if ((row.status === "succeeded" || row.status === "na") && row.band) {
+      if (row.band !== "na") entry.nonNa.push(row.band);
+    } else {
+      entry.total = -1; // unsettled or failed run: overall band is null
+    }
+    grouped.set(row.versionId, entry);
+  }
+  const bands = new Map<string, Band>();
+  for (const [versionId, entry] of grouped) {
+    if (entry.total !== 3 || entry.nonNa.length === 0) continue;
+    entry.nonNa.sort((a, b) => BAND_ORDER[a] - BAND_ORDER[b]);
+    bands.set(versionId, entry.nonNa[0]!);
   }
   return bands;
 }

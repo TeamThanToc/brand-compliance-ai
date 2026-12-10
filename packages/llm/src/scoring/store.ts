@@ -9,6 +9,7 @@ import type { PromptAllowedMark, PromptClaim } from "./request.js";
 /** A version being scored, with only what the job may use. */
 export interface ScoringVersion {
   id: string;
+  campaignId?: string;
   status: VersionStatus;
   channel: Channel;
   intent: Intent;
@@ -25,11 +26,16 @@ export interface ScoringVersion {
 
 /** What makes two results interchangeable (FR-SCORE-12, AI-ML.md §6). */
 export interface ReuseKey {
+  campaignId?: string;
   sha256: string;
   checkType: CheckType;
   packKey: string;
   promptVersion: string;
   modelId: string;
+  channel?: Channel;
+  intent?: Intent;
+  caption?: string | null;
+  claimsKey?: string;
 }
 
 export interface RunRow {

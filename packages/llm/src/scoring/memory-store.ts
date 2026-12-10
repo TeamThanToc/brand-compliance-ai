@@ -3,6 +3,7 @@
 import type { RunErrorCode, VersionStatus } from "@bcai/contracts";
 import type { ProviderFileRow, ProviderFileStore } from "../provider-file.js";
 import type { PromptAllowedMark } from "./request.js";
+import { claimsKeyOf } from "./job.js";
 import type { NewFinding, NewResult, RunRow, ScoringStore, ScoringVersion, StoredResult } from "./store.js";
 
 export interface MemoryState {
@@ -152,7 +153,13 @@ export function createMemoryStore(
     async findReusable(key) {
       const hit = state.results.find((r) => {
         const v = state.versions.get(r.versionId);
-        return !r.reused && v && v.sha256 === key.sha256 && v.packKey === key.packKey && r.checkType === key.checkType && r.promptVersion === key.promptVersion && r.modelId === key.modelId;
+        if (!v || r.reused) return false;
+        if (key.campaignId && v.campaignId && v.campaignId !== key.campaignId) return false;
+        if (key.channel && v.channel !== key.channel) return false;
+        if (key.intent && v.intent !== key.intent) return false;
+        if (key.caption !== undefined && (v.caption ?? "") !== (key.caption ?? "")) return false;
+        if (key.claimsKey !== undefined && claimsKeyOf(v.claims) !== key.claimsKey) return false;
+        return v.sha256 === key.sha256 && v.packKey === key.packKey && r.checkType === key.checkType && r.promptVersion === key.promptVersion && r.modelId === key.modelId;
       });
       return hit ? structuredClone(hit) : null;
     },
