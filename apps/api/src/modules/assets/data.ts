@@ -179,6 +179,32 @@ const sgt = new Intl.DateTimeFormat("en-SG", {
   timeStyle: "medium",
 });
 
+type FindingRecord = typeof schema.finding.$inferSelect;
+
+/** Normalized region for stored findings (fills optional model `region.label` for NormalizedRegionSchema). */
+export function normalizeStoredRegion(region: unknown, page: number | null | undefined) {
+  const raw = region && typeof region === "object" ? region as Record<string, unknown> : {};
+  const label = typeof raw.label === "string" && raw.label.trim().length > 0 ? raw.label.trim() : `Page ${page ?? 1}`;
+  return {
+    x: typeof raw.x === "number" ? raw.x : 0,
+    y: typeof raw.y === "number" ? raw.y : 0,
+    width: typeof raw.width === "number" ? raw.width : 1,
+    height: typeof raw.height === "number" ? raw.height : 1,
+    label,
+  };
+}
+
+export function serializeStoredFinding(finding: FindingRecord, ruleCode: string | null) {
+  const page = finding.page ?? 1;
+  return FindingSchema.parse({
+    ...finding,
+    page,
+    region: normalizeStoredRegion(finding.region, page),
+    severity: finding.severity ?? "minor",
+    ruleCode,
+  });
+}
+
 export async function versionDetail(db: AssetQuery, actor: Session, versionId: string): Promise<VersionDetailResponse> {
   const context = await readVersion(db, actor, versionId);
   const { version, asset, roles } = context;
@@ -228,7 +254,7 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
         : null,
       createdAt: iso(result.createdAt),
     })),
-    findings: findings.map(({ finding, ruleCode }) => FindingSchema.parse({ ...finding, severity: finding.severity ?? "minor", ruleCode })),
+    findings: findings.map(({ finding, ruleCode }) => serializeStoredFinding(finding, ruleCode)),
     decisions: decisions.map(({ detail, ...decision }) => {
       const ids = detail && typeof detail === "object" && "tickedManualFindingIds" in detail ? detail.tickedManualFindingIds : [];
       return {

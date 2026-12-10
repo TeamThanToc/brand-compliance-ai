@@ -6,6 +6,7 @@ import { schema, uuidv7, type Db } from "@bcai/db";
 import type { CheckType, RunErrorCode, VersionStatus } from "@bcai/contracts";
 import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type LlmProvider, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
+import { normalizeStoredRegion } from "../assets/data.js";
 import { notifyInTx } from "../notifications/worker.js";
 
 const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
@@ -331,7 +332,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
         reusedFromResultId: r.reusedFromResultId,
         findings: rows.map(({ f, code }) => ({
           kind: f.kind, ruleId: f.ruleId, ruleCode: code ?? null, quote: f.quote, quoteVerified: f.quoteVerified, evidence: f.evidence ?? "",
-          page: f.page ?? 1, region: f.region as NewFinding["region"], severity: f.severity ?? "minor", confidence: f.confidence ?? 1,
+          page: f.page ?? 1, region: normalizeStoredRegion(f.region, f.page), severity: f.severity ?? "minor", confidence: f.confidence ?? 1,
         })),
       };
       return stored;

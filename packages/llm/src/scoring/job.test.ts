@@ -1,6 +1,7 @@
 // Owner: M2 (Ownership.md). The scoring job end to end against the in-memory store and a scripted provider
 // (FR-SCORE-01 … 06). The Postgres store plugs into the same ScoringStore port in apps/api.
 import { describe, expect, it } from "vitest";
+import { FindingSchema } from "@bcai/contracts";
 import { UNCLEAR_SCOPE_EVIDENCE } from "./domain.js";
 import { LlmError } from "../provider.js";
 import { createMemoryStore } from "./memory-store.js";
@@ -218,5 +219,41 @@ describe("scoring job", () => {
     expect(store.state.runs.get(runs[2]!.id)!.errorCode).toBe("blocked");
     expect(captured).toBe("AI could not assess");
     expect(captured).not.toContain("raw secret");
+  });
+
+  it("AC-SCORE-04.1 fills missing region.label from model findings and unreadable areas", async () => {
+    const { store } = setup();
+    const { provider } = scriptedProvider((req) =>
+      checkOf(req) === "brand"
+        ? cleanOutput({
+            model_score: 65,
+            findings: [{
+              kind: "violation",
+              rule_code: "NF-BG-01",
+              quote: "Quote of rule NF-BG-01.",
+              evidence: "Missing headline contrast",
+              page: 2,
+              region: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 },
+              severity: "major",
+              confidence: 0.9,
+            }],
+            unreadable_areas: [{ page: 1, region: { x: 0, y: 0, width: 0.2, height: 0.2 }, note: "Low DPI" }],
+          })
+        : cleanOutput(),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    const brand = store.resultsFor("v-1").find((r) => r.checkType === "brand")!;
+    expect(brand.findings).toHaveLength(2);
+    for (const f of brand.findings) {
+      expect(() =>
+        FindingSchema.parse({
+          id: "01950000-0000-7000-8000-000000000001",
+          resultId: brand.id,
+          ...f,
+        }),
+      ).not.toThrow();
+    }
+    expect(brand.findings[0]?.region.label).toBe("Page 2");
+    expect(brand.findings[1]?.region.label).toBe("Page 1");
   });
 });

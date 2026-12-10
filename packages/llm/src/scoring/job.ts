@@ -77,6 +77,11 @@ function rulesFor(version: ScoringVersion, checkType: CheckType): { rules: Scori
   return { rules: run.rules, scopeNote: run.scopeNote, scope: plan.scopeManualCheck };
 }
 
+function normalizeRegion(region: CheckOutput["findings"][number]["region"], page: number) {
+  const label = region.label?.trim();
+  return { ...region, label: label && label.length > 0 ? label : `Page ${page}` };
+}
+
 /** Turns the model's answer into stored findings: quotes verified, severity and rule id from the catalogue. */
 export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boolean, quoteThreshold?: number, checkType?: CheckType): NewFinding[] {
   const byCode = new Map(version.packRules.map((r) => [r.code, r]));
@@ -92,14 +97,14 @@ export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boo
       quoteVerified: verifyQuote({ quote: f.quote, ruleCode: f.rule_code, packRules: standard, ...(quoteThreshold ? { threshold: quoteThreshold } : {}) }),
       evidence: f.evidence,
       page: f.page,
-      region: f.region,
+      region: normalizeRegion(f.region, f.page),
       // The catalogue's severity counts, not the model's; default null to "minor" so FindingSchema stays valid.
       severity: rule?.severity ?? f.severity ?? "minor",
       confidence: f.confidence,
     };
   });
   for (const area of out.unreadable_areas) {
-    findings.push({ kind: "unreadable", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: area.note || "Unreadable area", page: area.page, region: area.region, severity: "minor", confidence: 1 });
+    findings.push({ kind: "unreadable", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: area.note || "Unreadable area", page: area.page, region: normalizeRegion(area.region, area.page), severity: "minor", confidence: 1 });
   }
   if (out.suspected_injection && !findings.some((f) => f.kind === "suspected_injection")) {
     findings.push({
