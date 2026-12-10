@@ -77,16 +77,38 @@ function migrationFiles(root, base) {
   return names.map((f) => path.posix.join("packages/db/migrations", f));
 }
 
+/** True when at least one workspace package (apps/*, packages/*, other top-level folders) has this script. */
+function anyPackageHasScript(root, script) {
+  const dirs = [];
+  for (const top of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!top.isDirectory() || top.name.startsWith(".") || top.name === "node_modules") continue;
+    dirs.push(path.join(root, top.name));
+    for (const sub of fs.readdirSync(path.join(root, top.name), { withFileTypes: true })) {
+      if (sub.isDirectory() && sub.name !== "node_modules") dirs.push(path.join(root, top.name, sub.name));
+    }
+  }
+  return dirs.some((d) => {
+    const file = path.join(d, "package.json");
+    if (!fs.existsSync(file)) return false;
+    try {
+      return Boolean(JSON.parse(fs.readFileSync(file, "utf8")).scripts?.[script]);
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * @param {{ root: string, base: string | null }} o  base = git ref to compare with (origin/main); null when there is none
- * @returns {{ name: string, tool?: string, cmd: string[] | (() => string[] | null) }[]}
+ * @returns {{ name: string, tool?: string, cmd: string[] | (() => string[] | null), skippedWhen?: RegExp }[]}
  */
 export function checks({ root, base }) {
   return [
     { name: "Install from the lockfile", cmd: ["pnpm", "install", "--frozen-lockfile"] },
     { name: "Generated files up to date", cmd: ["pnpm", "gen:check"] },
     { name: "Documents: AC table and references", cmd: ["pnpm", "docs:check"] },
-    { name: "Lint", cmd: ["pnpm", "lint"] },
+    // A step with nothing to run is reported as skipped, never as passed.
+    { name: "Lint", cmd: () => (anyPackageHasScript(root, "lint") ? ["pnpm", "lint"] : null) },
     { name: "Types", cmd: ["pnpm", "typecheck"] },
     { name: "Tests", cmd: ["pnpm", "test"] },
     { name: "Fixtures against the contracts", cmd: ["pnpm", "fixtures:validate"] },
@@ -110,8 +132,12 @@ export function checks({ root, base }) {
         return files.length ? ["squawk", ...files] : null;
       },
     },
-    { name: "Migrations apply on the ci branch", cmd: ["pnpm", "--filter", "@bcai/db", "run", "--if-present", "migrate"] },
-    { name: "E2E and accessibility", cmd: ["pnpm", "-r", "--if-present", "test:e2e"] },
+    {
+      name: "Migrations apply on the ci branch",
+      cmd: ["pnpm", "--filter", "@bcai/db", "run", "--if-present", "migrate"],
+      skippedWhen: /no database URL, skipped/,
+    },
+    { name: "E2E and accessibility", cmd: () => (anyPackageHasScript(root, "test:e2e") ? ["pnpm", "-r", "--if-present", "test:e2e"] : null) },
     {
       name: "Secrets",
       tool: "gitleaks",
@@ -146,6 +172,11 @@ export function runChecks({ root, base, strictTools }) {
     }
     console.log(`\n▶ ${c.name}: ${show(cmd)}`);
     const r = run(cmd, { cwd: root });
+    if (r.ok && c.skippedWhen?.test(r.output)) {
+      results.push({ name: c.name, ok: true, skipped: true, output: r.output, seconds: r.seconds });
+      console.log(`– ${c.name}: skipped (${r.output.match(c.skippedWhen)[0]})`);
+      continue;
+    }
     results.push({ name: c.name, ok: r.ok, output: r.output, seconds: r.seconds });
     console.log(`${r.ok ? "✓" : "✗"} ${c.name} (${r.seconds}s)`);
     if (!r.ok) return { ok: false, results };
