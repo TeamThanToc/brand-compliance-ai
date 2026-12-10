@@ -645,7 +645,7 @@ System Errors
 │ Campaign: Nera Q1 Launch · Approval: APR-002 (Chi)                      │
 │ SHA-256: 4a8d91...e02b (Matches R2 & Version)                           │
 │ Packs: NF-PACK-SG-PRINT@1.0.1 · Bands: 01 PASS, 02 PASS, 03 PASS        │
-│ Model: gemini-2.5-flash · Prompt: v2026-12-06.1                         │
+│ Model: gemini-3.5-flash-lite · Prompt: v2026-12-06.1                         │
 ├─────────────────────────────────────────────────────────────────────────┤
 │ Export Package (3 files · 5-min signed links):                          │
 │ 1. [ Download released file ]  (Standee) banners.pdf                    │
