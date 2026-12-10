@@ -113,12 +113,22 @@ function memoryStore(): ReleaseStore {
     },
     releaseById: async (id) => {
       const r = memory.releases.find((x) => x.id === id);
-      return r ? { release: r, campaignId: CAMPAIGN, originalName: "Q1 Standee.pdf", mime: "application/pdf" } : null;
+      return r ? { release: r, campaignId: CAMPAIGN, campaignOwnerId: users.an, assetId: "ast-101", originalName: "Q1 Standee.pdf", mime: "application/pdf" } : null;
     },
     writeExport: async (objects) => {
       if (memory.failExport) throw new Error("R2: checksum mismatch");
       memory.exports.push(...objects);
     },
+    deleteExport: async (keys) => {
+      memory.exports = memory.exports.filter((o) => !keys.includes(o.key));
+    },
+    readExportObject: async (key) => {
+      const obj = memory.exports.find((o) => o.key === key);
+      if (!obj) return null;
+      const bytes = new TextEncoder().encode("text" in obj.body ? obj.body.text : "%PDF-1.7\n");
+      return { body: new Response(bytes).body!, size: bytes.length };
+    },
+    recordExport: async (ctx, input) => void memory.events.push({ ...ctx, ...input }),
     recordRefusal: async (ctx, input) => void memory.refusals.push({ ...ctx, ...input }),
     close: async () => void memory.closed++,
   };
@@ -337,6 +347,32 @@ describe("FR-REL-05 export package", () => {
     expect((await setup(as(users.out)).request(`/api/releases/${id}`)).status).toBe(404);
     expect((await setup(as(users.an)).request("/api/releases/rel-unknown")).status).toBe(404);
   });
+
+  it("AC-REL-05.1 issues signed export download links for Admins/owners, refuses non-Admins, and records RELEASE_EXPORTED", async () => {
+    const env = { BETTER_AUTH_SECRET: "test-export-signing-secret" };
+    const created = await setup(as(users.an)).request(`/api/versions/${V3}/release`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "key-signed-1" },
+    }, env);
+    expect(created.status).toBe(201);
+    const body = await created.json();
+    expect(body.exportFiles.manifestJsonUrl).toMatch(/^\/api\/releases\/exports\//);
+
+    const download = await setup(as(users.an)).request(body.exportFiles.manifestJsonUrl, undefined, env);
+    expect(download.status).toBe(200);
+    expect(download.headers.get("content-disposition")).toContain("attachment;");
+    expect(download.headers.get("content-security-policy")).toContain("sandbox");
+    expect(download.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(JSON.parse(await download.text())).toEqual(body.manifest);
+    expect(memory.events.some((e) => e.action === "RELEASE_EXPORTED" && e.releaseId === body.id)).toBe(true);
+
+    // Token is bound to the user who requested it, and Makers cannot download exports even with their own link.
+    expect((await setup(as(users.mai)).request(body.exportFiles.manifestJsonUrl, undefined, env)).status).toBe(404);
+    const makerDetail = await (await setup(as(users.mai)).request(`/api/releases/${body.id}`, undefined, env)).json();
+    const makerDownload = await setup(as(users.mai)).request(makerDetail.exportFiles.manifestJsonUrl, undefined, env);
+    expect(makerDownload.status).toBe(403);
+    expect(memory.refusals.some((r) => r.action === "RELEASE_EXPORTED" && r.outcome === "denied")).toBe(true);
+  });
 });
 
 // ------------------------------------------------------------------ the real store
@@ -397,7 +433,7 @@ describe("release store", () => {
     ]);
     expect(puts).toEqual([
       ["exports/r/file.pdf", "FILE", { sha256: HASH, httpMetadata: { contentType: "application/pdf" } }],
-      ["exports/r/m.json", "{}", { sha256: undefined, httpMetadata: { contentType: "application/json" } }],
+      ["exports/r/m.json", "{}", { httpMetadata: { contentType: "application/json" } }],
     ]);
     await expect(store.writeExport([{ key: "k", contentType: "x", body: { copyFrom: "missing" } }])).rejects.toThrow(/missing/);
     await expect(drizzleReleaseStore({} as Db).writeExport([])).rejects.toThrow(/BUCKET/);

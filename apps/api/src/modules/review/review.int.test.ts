@@ -2,10 +2,20 @@ import { ReviewQueueItemSchema, type Band } from "@bcai/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../app.js";
 import type { AppDeps, Session } from "../../env.js";
+import { adminRejectApproved } from "../release/admin-reject.js";
+import { submitReviewDecision } from "./decision-repository.js";
 import { readQueueCandidates } from "./queue-repository.js";
 import type { QueueCandidate } from "./queue.js";
 
 vi.mock("./queue-repository.js", () => ({ readQueueCandidates: vi.fn() }));
+vi.mock("../release/admin-reject.js", async (orig) => ({
+  ...(await orig<typeof import("../release/admin-reject.js")>()),
+  adminRejectApproved: vi.fn(),
+}));
+vi.mock("./review-db.js", async (orig) => ({
+  ...(await orig<typeof import("./review-db.js")>()),
+  withReviewDb: vi.fn(async (_env, run) => run({} as never)),
+}));
 
 const checker: Session = { userId: "maker-and-checker", orgRole: "member" };
 const deadline = "2026-12-20T12:00:00.000Z";
@@ -115,5 +125,23 @@ describe("GET /api/review-queue", () => {
     expect((await off.app.request("/api/review-queue")).status).toBe(404);
     expect(anonymous.readCandidates).not.toHaveBeenCalled();
     expect(off.readCandidates).not.toHaveBeenCalled();
+  });
+
+  it("AC-REL-07.1 delegates approved-version reject decisions to M4 adminRejectApproved", async () => {
+    const expected = { id: "dec-admin-1", displayId: "DEC-001", versionId: "ver-1", kind: "reject" } as never;
+    vi.mocked(adminRejectApproved).mockResolvedValueOnce(expected);
+    const out = await submitReviewDecision({ DATABASE_URL: "mock" }, {
+      versionId: "ver-1",
+      session: { userId: "usr-an", orgRole: "member" },
+      input: { kind: "reject", expectedStatus: "approved", comment: "Legal requested updated footer wording." },
+      key: "idem_12345678",
+      requestId: "req-1",
+      now: new Date(age),
+    });
+    expect(out).toBe(expected);
+    expect(adminRejectApproved).toHaveBeenCalledWith(expect.objectContaining({
+      versionId: "ver-1",
+      input: { expectedStatus: "approved", comment: "Legal requested updated footer wording.", idempotencyKey: "idem_12345678" },
+    }));
   });
 });

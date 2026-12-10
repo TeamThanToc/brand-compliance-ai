@@ -41,4 +41,16 @@ export const releaseRoutes = defineRoutes([
     success: { status: 200, schema: ReleaseRecordSchema },
     errors: [],
   },
+  {
+    operationId: "downloadReleaseExport",
+    method: "GET",
+    path: "/api/releases/exports/:token",
+    owner: "M4",
+    fr: ["FR-REL-05"],
+    screens: ["SCR-16"],
+    access: allow.signedIn,
+    params: z.object({ token: z.string().min(16) }),
+    success: { status: 200, schema: null, contentType: "application/octet-stream" },
+    errors: [],
+  },
 ]);

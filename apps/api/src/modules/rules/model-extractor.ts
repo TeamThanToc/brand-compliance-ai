@@ -47,10 +47,19 @@ export function readStoredDrafts(value: unknown): ModelDraft[] {
   }));
 }
 
+const BOUNDS = new Set(["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems"]);
+
+function withoutBounds(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutBounds);
+  if (!node || typeof node !== "object") return node;
+  return Object.fromEntries(Object.entries(node).filter(([key]) => !BOUNDS.has(key)).map(([key, value]) => [key, withoutBounds(value)]));
+}
+
 export async function extractGuidelineRange(
   generate: ModelExtractionDeps["generate"], uri: string, start: number, end: number,
 ) {
-  const { $schema: _ignored, ...responseSchema } = z.toJSONSchema(outputSchema, { io: "input", target: "draft-7" });
+  const { $schema: _ignored, ...rawSchema } = z.toJSONSchema(outputSchema, { io: "input", target: "draft-7" }) as Record<string, unknown>;
+  const responseSchema = withoutBounds(rawSchema) as Record<string, unknown>;
   const result = await generate({
     system: SYSTEM,
     parts: [

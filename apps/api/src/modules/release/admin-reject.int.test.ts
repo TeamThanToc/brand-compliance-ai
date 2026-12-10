@@ -111,6 +111,14 @@ describe("FR-REL-07 Admin rejects an approved version", () => {
     expect(await codeOf(reject(users.an))).toBe("VALIDATION_FAILED");
   });
 
+  it("AC-REL-07.2 refuses cross-user idempotency key replay by a non-Admin or another Admin", async () => {
+    const first = await reject(users.an);
+    expect(first.kind).toBe("reject");
+    expect(await codeOf(reject(users.dung))).toBe("FORBIDDEN");
+    state.roles[users.dung] = ["checker", "admin"];
+    expect(await codeOf(reject(users.dung))).toBe("VALIDATION_FAILED");
+  });
+
   it("refuses a Checker with FORBIDDEN (recorded), a stale screen with STALE_VERSION, and outsiders with NOT_FOUND", async () => {
     expect(await codeOf(reject(users.dung))).toBe("FORBIDDEN");
     expect(state.refusals).toEqual([expect.objectContaining({ outcome: "denied", detail: { errorCode: "FORBIDDEN" } })]);

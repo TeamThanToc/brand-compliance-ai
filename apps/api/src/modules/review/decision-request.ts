@@ -58,7 +58,7 @@ export async function readDecisionRequest(request: Request) {
 }
 
 export type EvidenceBucket = {
-  put(key: string, value: ReadableStream<Uint8Array>, options: { sha256?: string; httpMetadata: { contentType: string } }): Promise<unknown>;
+  put(key: string, value: ArrayBuffer | ReadableStream<Uint8Array>, options: { sha256?: string; httpMetadata: { contentType: string } }): Promise<unknown>;
   delete(key: string): Promise<void>;
 };
 

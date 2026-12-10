@@ -4,6 +4,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { planDecision, type DecisionInput, type ReviewCheck, type ReviewFacts } from "../../../../../packages/domain/src/review/decisions.js";
 import type { Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
+import { adminRejectApproved, drizzleAdminRejectStore, isAdminReject } from "../release/admin-reject.js";
 import { getEvidenceBucket, type DecisionEvidence, type EvidenceBucket } from "./decision-request.js";
 import { toIsoUtc, withReviewDb, type ReviewTransaction } from "./review-db.js";
 
@@ -178,6 +179,7 @@ export async function commitReviewDecision(db: Pick<Db, "select" | "transaction"
       const memberships = await tx.select({ role: campaignMember.role }).from(campaignMember)
         .where(and(eq(campaignMember.campaignId, subject.campaignId), eq(campaignMember.userId, session.userId)));
       const roles = memberships.map(({ role }) => role);
+      if (roles.length === 0 && session.orgRole !== "org_admin") throw new ApiFailure("NOT_FOUND");
       // Campaign Admin resolution is separate from M4's rejection of an approved version.
       const actorRole: ActorRole = input.kind === "resolve_escalation" ? "admin" : "checker";
       const refuse = async (code: ApiErrorCode, message?: string): Promise<DecisionOutcome> => {
@@ -239,7 +241,10 @@ export async function commitReviewDecision(db: Pick<Db, "select" | "transaction"
       if (evidence && storageKey) {
         const bucket = resolveBucket();
         uploaded = { bucket, key: storageKey };
-        await bucket.put(storageKey, evidence.file.stream(), { sha256: evidence.sha256, httpMetadata: { contentType: evidence.contentType } });
+        const putOptions: { sha256?: string; httpMetadata: { contentType: string } } = evidence.sha256
+          ? { sha256: evidence.sha256, httpMetadata: { contentType: evidence.contentType } }
+          : { httpMetadata: { contentType: evidence.contentType } };
+        await bucket.put(storageKey, await evidence.file.arrayBuffer(), putOptions);
       }
       return { ok: true, decision: responseOf(saved) };
     });
@@ -261,4 +266,20 @@ export async function commitReviewDecision(db: Pick<Db, "select" | "transaction"
 }
 
 export const submitReviewDecision = (env: Bindings, context: DecisionContext) =>
-  withReviewDb(env, (db) => commitReviewDecision(db, context, () => getEvidenceBucket(env)));
+  withReviewDb(env, (db) => {
+    if (isAdminReject(context.input.kind, context.input.expectedStatus)) {
+      return adminRejectApproved({
+        store: drizzleAdminRejectStore(db),
+        actor: context.session,
+        requestId: context.requestId,
+        versionId: context.versionId,
+        input: {
+          expectedStatus: context.input.expectedStatus,
+          comment: context.input.comment,
+          idempotencyKey: context.key,
+        },
+        now: context.now,
+      });
+    }
+    return commitReviewDecision(db, context, () => getEvidenceBucket(env));
+  });

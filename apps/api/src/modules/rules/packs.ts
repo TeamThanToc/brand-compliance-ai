@@ -21,8 +21,10 @@ const iso = (timestamp: string | null) => timestamp ? new Date(timestamp).toISOS
 
 function ruleDto(rule: Rule, pageTexts: readonly string[]) {
   const [checked] = flagDraftMismatches([rule], pageTexts);
+  const textMismatchFlag = pageTexts.length === 0 && rule.status !== "draft" ? false : checked!.textMismatchFlag;
   return RuleSchema.parse({
     ...checked,
+    textMismatchFlag,
     howToCheck: rule.howToCheck ?? "",
     testCase: rule.testCase ?? "",
     approvedAt: iso(rule.approvedAt),

@@ -76,12 +76,16 @@ export async function adminRejectApproved({ store, actor, requestId, versionId, 
 
   try {
     return await store.transaction(async (tx) => {
-      const earlier = await tx.decisionByKey(input.idempotencyKey);
-      if (earlier && earlier.versionId === versionId) return earlier;
-      if (earlier) throw new ApiFailure("VALIDATION_FAILED", "This idempotency key was used for another version.");
-
       const v = await tx.lockVersion(versionId);
       if (!v) throw new ApiFailure("NOT_FOUND");
+      if (!roles.includes("admin")) {
+        throw new Refused({ ok: false, code: "FORBIDDEN", message: "Only a campaign Admin can reject an approved version.", recordAs: "denied" }, v);
+      }
+
+      const earlier = await tx.decisionByKey(input.idempotencyKey);
+      if (earlier && earlier.versionId === versionId && earlier.actorId === actor.userId && earlier.kind === "reject") return earlier;
+      if (earlier) throw new ApiFailure("VALIDATION_FAILED", "This idempotency key was used for another decision.");
+
       const check = checkAdminReject({ version: v, actor: { userId: actor.userId, campaignRoles: roles }, expectedStatus: input.expectedStatus, comment: input.comment });
       if (!check.ok) throw new Refused(check, v);
 
@@ -155,6 +159,8 @@ const decisionColumns = {
   createdAt: sql<string>`to_char(${decision.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`,
 };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function adminRejectTx(tx: DbTx): AdminRejectTx {
   return {
     async decisionByKey(key) {
@@ -204,6 +210,7 @@ export function adminRejectTx(tx: DbTx): AdminRejectTx {
 export function drizzleAdminRejectStore(db: Db): AdminRejectStore {
   return {
     async campaignOfVersion(versionId) {
+      if (!UUID.test(versionId)) return null;
       const r = await db.select({ campaignId: asset.campaignId }).from(v).innerJoin(asset, eq(asset.id, v.assetId)).where(eq(v.id, versionId));
       return r[0]?.campaignId ?? null;
     },

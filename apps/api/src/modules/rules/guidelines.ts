@@ -110,7 +110,11 @@ export async function storeGuideline(db: Db, bucket: GuidelineBucket, actor: Ses
 
 export async function readPageTexts(bucket: GuidelineBucket, key: string): Promise<string[]> {
   const file = await bucket.get(key);
-  if (!file) throw new ApiFailure("NOT_FOUND");
+  if (!file) {
+    // Seeded guidelines (Data.md §9) do not copy PDFs/page JSON into local/empty R2 buckets.
+    if (key.startsWith("seed/")) return [];
+    throw new ApiFailure("NOT_FOUND");
+  }
   const raw: unknown = await file.json();
   if (!Array.isArray(raw) || raw.some((entry) => typeof entry !== "string")) throw new ApiFailure("INTERNAL");
   return raw;

@@ -59,6 +59,7 @@ export interface HistoryStore {
 }
 
 const { auditEvent: ae, user, asset, assetVersion, campaign, campaignMember } = schema;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const rowColumns = {
   id: ae.id,
@@ -111,6 +112,7 @@ export function drizzleHistoryStore(db: Db, close: () => Promise<void> = async (
 
   return {
     async campaignOfVersion(versionId) {
+      if (!UUID.test(versionId)) return null;
       const r = await db
         .select({ campaignId: asset.campaignId })
         .from(assetVersion)
@@ -119,10 +121,12 @@ export function drizzleHistoryStore(db: Db, close: () => Promise<void> = async (
       return r[0]?.campaignId ?? null;
     },
     async campaignExists(campaignId) {
+      if (!UUID.test(campaignId)) return false;
       const r = await db.select({ id: campaign.id }).from(campaign).where(eq(campaign.id, campaignId));
       return r.length > 0;
     },
     async campaignRoles(campaignId, userId) {
+      if (!UUID.test(campaignId) || !UUID.test(userId)) return [];
       const r = await db
         .select({ role: campaignMember.role })
         .from(campaignMember)
@@ -130,9 +134,12 @@ export function drizzleHistoryStore(db: Db, close: () => Promise<void> = async (
       return r.map((x) => x.role);
     },
     async versionEvents(versionId) {
+      if (!UUID.test(versionId)) return [];
       return (await rows().where(eq(ae.versionId, versionId)).orderBy(asc(ae.at), asc(ae.id))) as HistoryRow[];
     },
     async campaignEvents(campaignId, f) {
+      if (!UUID.test(campaignId)) return { rows: [], total: 0 };
+      if ((f.actorId && !UUID.test(f.actorId)) || (f.assetId && !UUID.test(f.assetId))) return { rows: [], total: 0 };
       const where = activityWhere(campaignId, f);
       const [page, total] = await Promise.all([
         rows()

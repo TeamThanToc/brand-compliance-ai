@@ -142,38 +142,44 @@ export async function releaseVersion({ store, links, ctx, userId, versionId, now
 
       // The export first: if R2 refuses a file (wrong hash, outage), nothing is released (FR-REL-05).
       const files = exportFiles(releaseId, displayId, a.version.originalName, a.version.mime);
+      const exportKeys = [files.asset.key, files.manifest.key, files.summary.key];
       await store.writeExport([
         { key: files.asset.key, contentType: files.asset.contentType, body: { copyFrom: a.version.r2Key }, sha256: a.version.sha256 },
         { key: files.manifest.key, contentType: files.manifest.contentType, body: { text: JSON.stringify(manifest, null, 2) } },
         { key: files.summary.key, contentType: files.summary.contentType, body: { text: renderSummaryHtml(manifest, a.decisions) } },
       ]);
 
-      const row: StoredRelease = {
-        id: releaseId,
-        displayId,
-        versionId,
-        approvalId: a.approval.id,
-        packIds: [...new Set(a.packs.map((p) => p.id))],
-        sha256: a.version.sha256,
-        releasedBy: userId,
-        releasedAt,
-        manifest,
-        exportR2Key: `exports/${releaseId}/`,
-      };
-      await tx.insertRelease(row);
-      await tx.markReleased(versionId);
-      await tx.recordEvent(ctx, {
-        action: "VERSION_RELEASED",
-        campaignId: a.campaign.id,
-        assetId: a.asset.id,
-        versionId,
-        fileSha256: a.version.sha256,
-        releaseId,
-        packRef: [...new Set(a.packs.map((p) => p.ref))].join(", ") || null,
-        detail: { displayId },
-      });
-      // TODO(M5 notify(), FR-NOTIF-01/02): tell the campaign owner and the preparer, after commit.
-      return { release: row, originalName: a.version.originalName, mime: a.version.mime };
+      try {
+        const row: StoredRelease = {
+          id: releaseId,
+          displayId,
+          versionId,
+          approvalId: a.approval.id,
+          packIds: [...new Set(a.packs.map((p) => p.id))],
+          sha256: a.version.sha256,
+          releasedBy: userId,
+          releasedAt,
+          manifest,
+          exportR2Key: `exports/${releaseId}/`,
+        };
+        await tx.insertRelease(row);
+        await tx.markReleased(versionId);
+        await tx.recordEvent(ctx, {
+          action: "VERSION_RELEASED",
+          campaignId: a.campaign.id,
+          assetId: a.asset.id,
+          versionId,
+          fileSha256: a.version.sha256,
+          releaseId,
+          packRef: [...new Set(a.packs.map((p) => p.ref))].join(", ") || null,
+          detail: { displayId },
+        });
+        // TODO(M5 notify(), FR-NOTIF-01/02): tell the campaign owner and the preparer, after commit.
+        return { release: row, originalName: a.version.originalName, mime: a.version.mime };
+      } catch (err) {
+        await store.deleteExport?.(exportKeys).catch(() => undefined);
+        throw err;
+      }
     });
   } catch (err) {
     if (!(err instanceof RefusedRelease)) throw err;

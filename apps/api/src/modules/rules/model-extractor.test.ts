@@ -17,6 +17,11 @@ it("AC-RULE-03.1 reuses the PDF across ranges and keeps a mismatched draft flagg
   for (const [request] of generate.mock.calls) {
     expect(request.system).not.toContain(source);
     expect(request.parts).toContainEqual({ kind: "file", uri: "https://example.com/files/guideline", mimeType: "application/pdf" });
+    const schemaText = JSON.stringify(request.responseSchema);
+    expect(schemaText).not.toContain('"minLength"');
+    expect(schemaText).not.toContain('"maxLength"');
+    expect(schemaText).not.toContain('"minimum"');
+    expect(schemaText).not.toContain('"maxItems"');
   }
   expect(flagDraftMismatches(candidates, pages).map(({ page, textMismatchFlag }) => [page, textMismatchFlag]))
     .toEqual([[1, false], [6, true]]);

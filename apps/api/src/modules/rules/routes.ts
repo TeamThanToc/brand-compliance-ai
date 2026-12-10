@@ -1,8 +1,9 @@
 import { enqueueGuideline } from "./work.js";
 import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extraction.js";
 import { bindPackRoutes } from "./pack-routes.js";
-import { ruleRoutes } from "@bcai/contracts";
+import { ruleRoutes, UPLOAD_LIMITS } from "@bcai/contracts";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { bindRoute } from "../../bind.js";
 import type { AppEnv } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
@@ -13,6 +14,10 @@ const flag = { flag: "rules.enabled" };
 
 export function createRulesRoutes(extractor?: GuidelineExtractor) {
   const app = new Hono<AppEnv>();
+  app.use(upload.path, bodyLimit({
+    maxSize: UPLOAD_LIMITS.guidelineBytes + 2 * 1024 * 1024,
+    onError: () => { throw new ApiFailure("FILE_TOO_LARGE"); },
+  }));
   bindRoute(app, list, (c) => withRulesDb(c.env, async (db) => c.json(await listGuidelines(db))), flag);
   bindRoute(app, upload, async (c, { session }) => {
     if (!session) throw new ApiFailure("FORBIDDEN");

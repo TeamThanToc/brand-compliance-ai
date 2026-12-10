@@ -100,8 +100,11 @@ export interface ReleaseStore {
   /** Roles the person holds in the campaign. Until M5's permission matrix lands (#6), read from campaign_member. */
   campaignRoles(campaignId: string, userId: string): Promise<Role[]>;
   transaction<T>(work: (tx: ReleaseTx) => Promise<T>): Promise<T>;
-  releaseById(releaseId: string): Promise<{ release: StoredRelease; campaignId: string; originalName: string; mime: string } | null>;
+  releaseById(releaseId: string): Promise<{ release: StoredRelease; campaignId: string; campaignOwnerId?: string; assetId?: string; originalName: string; mime: string } | null>;
   writeExport(objects: ExportObject[]): Promise<void>;
+  deleteExport?(keys: string[]): Promise<void>;
+  readExportObject?(key: string): Promise<{ body: ReadableStream<Uint8Array>; size?: number } | null>;
+  recordExport?(ctx: AuditContext, input: AuditEventInput): Promise<void>;
   recordRefusal(ctx: AuditContext, input: AuditEventInput & { outcome: "denied" | "blocked" }): Promise<void>;
   close(): Promise<void>;
 }
@@ -109,9 +112,13 @@ export interface ReleaseStore {
 /** The R2 calls the export needs. Bindings.BUCKET (leader) only declares head(); the R2 binding has these at run time. */
 export interface ExportBucket {
   head(key: string): Promise<unknown>;
-  get(key: string): Promise<{ body: ReadableStream } | null>;
-  put(key: string, value: ReadableStream | string, options?: { sha256?: string; httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<{ body: ReadableStream<Uint8Array>; size?: number } | null>;
+  put(key: string, value: ReadableStream<Uint8Array> | string, options?: { sha256?: string; httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  delete?(key: string): Promise<void>;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+declare const FixedLengthStream: (new (length: number) => TransformStream<Uint8Array, Uint8Array>) | undefined;
 
 const { assetVersion: v, asset, campaign, campaignMember, decision, user, checkRun, checkResult, rulePack, release } = schema;
 
@@ -185,7 +192,7 @@ export function drizzleReleaseStore(db: Db, bucket?: Bindings["BUCKET"], close: 
           .from(checkRun)
           .innerJoin(rulePack, eq(rulePack.id, checkRun.packId))
           .where(inArray(checkRun.versionId, ids))
-          .orderBy(checkRun.versionId, checkRun.checkType, desc(checkRun.createdAt)),
+          .orderBy(checkRun.versionId, checkRun.checkType, desc(checkRun.round)),
         marksReliedOn(db, ids),
       ]);
 
@@ -212,6 +219,7 @@ export function drizzleReleaseStore(db: Db, bucket?: Bindings["BUCKET"], close: 
     },
 
     async campaignOfVersion(versionId) {
+      if (!UUID.test(versionId)) return null;
       const r = await db.select({ campaignId: asset.campaignId }).from(v).innerJoin(asset, eq(asset.id, v.assetId)).where(eq(v.id, versionId));
       return r[0]?.campaignId ?? null;
     },
@@ -227,31 +235,63 @@ export function drizzleReleaseStore(db: Db, bucket?: Bindings["BUCKET"], close: 
     transaction: (work) => db.transaction((tx) => work(releaseTx(tx))),
 
     async releaseById(releaseId) {
+      if (!UUID.test(releaseId)) return null;
       const r = await db
-        .select({ ...releaseColumns, campaignId: asset.campaignId, originalName: v.originalName, mime: v.mime })
+        .select({ ...releaseColumns, campaignId: asset.campaignId, campaignOwnerId: campaign.ownerId, assetId: asset.id, originalName: v.originalName, mime: v.mime })
         .from(release)
         .innerJoin(v, eq(v.id, release.versionId))
         .innerJoin(asset, eq(asset.id, v.assetId))
+        .innerJoin(campaign, eq(campaign.id, asset.campaignId))
         .where(eq(release.id, releaseId));
       const row = r[0];
       if (!row) return null;
-      const { campaignId, originalName, mime, ...rel } = row;
-      return { release: rel as StoredRelease, campaignId, originalName, mime };
+      const { campaignId, campaignOwnerId, assetId, originalName, mime, ...rel } = row;
+      return { release: rel as StoredRelease, campaignId, campaignOwnerId, assetId, originalName, mime };
     },
 
     async writeExport(objects) {
       const b = bucket as unknown as ExportBucket | undefined;
       if (!b) throw new Error("BUCKET is not bound");
       for (const o of objects) {
-        const options = { sha256: o.sha256, httpMetadata: { contentType: o.contentType } };
+        const options: { sha256?: string; httpMetadata: { contentType: string } } = o.sha256 === undefined
+          ? { httpMetadata: { contentType: o.contentType } }
+          : { sha256: o.sha256, httpMetadata: { contentType: o.contentType } };
         if ("text" in o.body) {
           await b.put(o.key, o.body.text, options);
         } else {
           const source = await b.get(o.body.copyFrom);
           if (!source) throw new Error("The released file is missing from R2");
-          await b.put(o.key, source.body, options);
+          if (typeof FixedLengthStream === "function" && typeof source.size === "number") {
+            const fixed = new FixedLengthStream(source.size);
+            const pumping = source.body.pipeTo(fixed.writable).catch(() => undefined);
+            try {
+              await b.put(o.key, fixed.readable, options);
+              await pumping;
+            } catch (error) {
+              if (!source.body.locked) void source.body.cancel().catch(() => undefined);
+              throw error;
+            }
+          } else {
+            await b.put(o.key, source.body, options);
+          }
         }
       }
+    },
+
+    async deleteExport(keys) {
+      const b = bucket as unknown as ExportBucket | undefined;
+      if (!b?.delete) return;
+      await Promise.allSettled(keys.map((key) => b.delete!(key)));
+    },
+
+    async readExportObject(key) {
+      const b = bucket as unknown as ExportBucket | undefined;
+      if (!b) return null;
+      return b.get(key);
+    },
+
+    async recordExport(ctx, input) {
+      await db.transaction((tx) => recordEvent(tx, ctx, { ...input, outcome: "ok" }));
     },
 
     async recordRefusal(ctx, input) {
@@ -317,7 +357,7 @@ export function releaseTx(tx: DbTx): ReleaseTx {
           .from(checkRun)
           .leftJoin(rulePack, eq(rulePack.id, checkRun.packId))
           .where(eq(checkRun.versionId, versionId))
-          .orderBy(checkRun.checkType, desc(checkRun.createdAt)),
+          .orderBy(checkRun.checkType, desc(checkRun.round)),
         tx
           .selectDistinctOn([checkResult.checkType], { checkType: checkResult.checkType, band: checkResult.band, modelId: checkResult.modelId, promptVersion: checkResult.promptVersion, at: iso(checkResult.createdAt) })
           .from(checkResult)

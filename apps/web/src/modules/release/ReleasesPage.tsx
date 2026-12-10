@@ -45,10 +45,12 @@ function CandidateCard({ c }: { c: ReleaseCandidateItem }) {
   });
   const isAdmin = (me.campaignRoles[c.campaignId] ?? []).includes("admin");
   const gate7 = c.gates.find((g) => g.gate === 7);
-  const sod = gate7 && !gate7.passed ? (c.blockedReason ?? GATE_MESSAGES[7]()) : null;
+  const sod = gate7 && !gate7.passed ? (gate7.failureMessage ?? GATE_MESSAGES[7]()) : null;
   const failing = c.gates.filter((g) => !g.passed);
   const releaseReason = !isAdmin ? "Only a campaign Admin can release" : sod;
-  const rejectReason = !isAdmin ? "Only a campaign Admin can reject" : sod;
+  const rejectReason = !isAdmin
+    ? "Only a campaign Admin can reject"
+    : (gate7 && !gate7.passed && gate7.failureMessage?.toLowerCase().includes("prepared") ? gate7.failureMessage : null);
   const open = (d: "release" | "reject") => {
     key.current = idempotencyKey();
     release.reset();
