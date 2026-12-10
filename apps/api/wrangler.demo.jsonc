@@ -1,0 +1,12 @@
+// Owner: Leader (Ownership.md). The demo: the web app built in mock mode, served as static files only.
+// No API, no database, no AI: the fictional data lives in the browser (ADR-022) and resets on reload.
+// Deploy: DEPLOY_ENV=demo pnpm --filter @bcai/api run deploy
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bcai-demo",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
