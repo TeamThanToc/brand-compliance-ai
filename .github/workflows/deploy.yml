@@ -36,32 +36,69 @@ jobs:
     env:
       DEPLOY_ENV: ${{ inputs.target || 'dev' }}
     steps:
+      # Each environment reads only its own secrets and variables: a value is picked with an explicit
+      # `DEPLOY_ENV == '<env>'` test and is empty otherwise, so a missing production value never falls
+      # back to the dev one. Until the dev secrets exist, a merge to main skips with a warning; a manual
+      # production deploy with a missing secret fails.
+      - name: Check the deploy secrets
+        id: setup
+        env:
+          HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_MIGRATOR: ${{ (env.DEPLOY_ENV == 'production' && secrets.PROD_DATABASE_URL_MIGRATOR != '') || (env.DEPLOY_ENV == 'dev' && secrets.DEV_DATABASE_URL_MIGRATOR != '') }}
+        run: |
+          if [ "$HAS_CLOUDFLARE" = true ] && [ "$HAS_MIGRATOR" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$DEPLOY_ENV" = production ]; then
+            echo "::error::Production deploy needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and PROD_DATABASE_URL_MIGRATOR."
+            exit 1
+          else
+            echo "::warning::Deploy to dev skipped: set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and DEV_DATABASE_URL_MIGRATOR."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.setup.outputs.ready == 'true'
         with:
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.setup.outputs.ready == 'true'
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.setup.outputs.ready == 'true'
         with:
           node-version: 22
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+        if: steps.setup.outputs.ready == 'true'
 
       # Expand-first migrations run before the new Worker (DevOps-SRE.md §3), with the migrator role.
       - name: Migrate
-        run: pnpm --filter @bcai/db run --if-present migrate
+        if: steps.setup.outputs.ready == 'true'
+        # At most one of the two is non-empty.
+        run: |
+          export DATABASE_URL_MIGRATOR="${PROD_URL}${DEV_URL}"
+          pnpm --filter @bcai/db run --if-present migrate
         env:
-          DATABASE_URL_MIGRATOR: ${{ env.DEPLOY_ENV == 'production' && secrets.PROD_DATABASE_URL_MIGRATOR || secrets.DEV_DATABASE_URL_MIGRATOR }}
+          PROD_URL: ${{ env.DEPLOY_ENV == 'production' && secrets.PROD_DATABASE_URL_MIGRATOR || '' }}
+          DEV_URL: ${{ env.DEPLOY_ENV == 'dev' && secrets.DEV_DATABASE_URL_MIGRATOR || '' }}
 
+      # Builds the web app (VITE_DATA_MODE=http), creates the R2 bucket and queue if missing
+      # (scripts/provision.ts), then wrangler deploy --env $DEPLOY_ENV.
       - name: Deploy the Worker and the web app
+        if: steps.setup.outputs.ready == 'true'
         run: pnpm --filter @bcai/api run --if-present deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # Skips with a note while DEV_APP_URL / PROD_APP_URL is not set (first deploy).
       - name: Smoke test
-        run: pnpm --filter @bcai/api run --if-present smoke
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          export APP_URL="${PROD_APP_URL}${DEV_APP_URL}"
+          pnpm --filter @bcai/api run --if-present smoke
         env:
-          APP_URL: ${{ env.DEPLOY_ENV == 'production' && vars.PROD_APP_URL || vars.DEV_APP_URL }}
+          PROD_APP_URL: ${{ env.DEPLOY_ENV == 'production' && vars.PROD_APP_URL || '' }}
+          DEV_APP_URL: ${{ env.DEPLOY_ENV == 'dev' && vars.DEV_APP_URL || '' }}

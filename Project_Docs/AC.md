@@ -39,136 +39,136 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
 | AC-ASSET-01.1 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-01.2 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-01.3 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
+| AC-ASSET-01.2 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/upload.test.ts` | Passing |
+| AC-ASSET-01.3 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/upload.test.ts` | Passing |
 | AC-ASSET-01.4 | FR-ASSET-01 | db | UC-01, UC-08 | `apps/api/src/modules/assets/assets.db.test.ts` | Not written |
 | AC-ASSET-01.5 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
 | AC-ASSET-01.6 | FR-ASSET-01 | e2e | UC-01, UC-08 | `e2e/uc01-prepare-submit.spec.ts` | Not written |
 | AC-ASSET-01.7 | FR-ASSET-01 | integration | UC-01, UC-08 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-02.1 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-02.2 | FR-ASSET-02 | db | UC-01 | `apps/api/src/modules/assets/assets.db.test.ts` | Not written |
-| AC-ASSET-02.3 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-02.4 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
+| AC-ASSET-02.1 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/submission-record.int.test.ts` | Passing |
+| AC-ASSET-02.2 | FR-ASSET-02 | db | UC-01 | `apps/api/src/modules/assets/submission-record.int.test.ts` | Passing |
+| AC-ASSET-02.3 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/submission-record.int.test.ts` | Passing |
+| AC-ASSET-02.4 | FR-ASSET-02 | integration | UC-01 | `apps/api/src/modules/assets/submission-record.int.test.ts` | Passing |
 | AC-ASSET-03.1 | FR-ASSET-03 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-03.2 | FR-ASSET-03 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-03.3 | FR-ASSET-03 | db | UC-01 | `apps/api/src/modules/assets/assets.db.test.ts` | Not written |
-| AC-ASSET-04.1 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-04.2 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-04.3 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-04.4 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-05.1 | FR-ASSET-05 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-05.2 | FR-ASSET-05 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
-| AC-ASSET-06.2 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
+| AC-ASSET-03.2 | FR-ASSET-03 | integration | UC-01 | `packages/domain/src/assets/submission.test.ts` | Passing |
+| AC-ASSET-03.3 | FR-ASSET-03 | db | UC-01 | `packages/domain/src/assets/submission.test.ts` | Passing |
+| AC-ASSET-04.1 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
+| AC-ASSET-04.2 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
+| AC-ASSET-04.3 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
+| AC-ASSET-04.4 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
+| AC-ASSET-05.1 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
+| AC-ASSET-05.2 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
+| AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
+| AC-ASSET-06.2 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
 | AC-ASSET-06.3 | FR-ASSET-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-ASSET-07.1 | FR-ASSET-07 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
-| AC-ASSET-07.2 | FR-ASSET-07 | unit | UC-05 | `packages/domain/src/assets/assets.test.ts` | Not written |
+| AC-ASSET-07.1 | FR-ASSET-07 | e2e | UC-05 | `packages/domain/src/assets/compare.test.ts` | Passing |
+| AC-ASSET-07.2 | FR-ASSET-07 | unit | UC-05 | `packages/domain/src/assets/compare.test.ts` | Passing |
 | AC-ASSET-07.3 | FR-ASSET-07 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-ASSET-08.1 | FR-ASSET-08 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
-| AC-ASSET-08.2 | FR-ASSET-08 | unit | UC-05 | `packages/domain/src/assets/assets.test.ts` | Not written |
+| AC-ASSET-08.2 | FR-ASSET-08 | unit | UC-05 | `packages/domain/src/assets/version-order.test.ts` | Passing |
 
 ### AI scoring — `Modules/AI_Scoring.md`
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-SCORE-01.1 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-01.2 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-01.3 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-01.4 | FR-SCORE-01 | integration | UC-01, UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-04.1 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-04.2 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-04.3 | FR-SCORE-04 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-05.1 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-05.2 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-05.3 | FR-SCORE-05 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Not written |
-| AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
+| AC-SCORE-01.1 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-01.2 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-01.3 | FR-SCORE-01 | unit | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-01.4 | FR-SCORE-01 | integration | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
+| AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
+| AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `packages/llm/src/scoring/request.test.ts` | Passing |
+| AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
+| AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
+| AC-SCORE-04.1 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-04.2 | FR-SCORE-04 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-04.3 | FR-SCORE-04 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
+| AC-SCORE-05.1 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-05.2 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-05.3 | FR-SCORE-05 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
+| AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Not written |
-| AC-SCORE-08.1 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-08.3 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-08.4 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-09.1 | FR-SCORE-09 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-09.2 | FR-SCORE-09 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-09.3 | FR-SCORE-09 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-10.1 | FR-SCORE-10 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-10.2 | FR-SCORE-10 | integration | UC-03 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
+| AC-SCORE-08.1 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-08.3 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-08.4 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-09.1 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-09.2 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-09.3 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-10.1 | FR-SCORE-10 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-10.2 | FR-SCORE-10 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-10.3 | FR-SCORE-10 | e2e | UC-03 | `e2e/uc03-scoring-retry.spec.ts` | Not written |
-| AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
-| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `packages/llm/src/scoring/reuse-injection.test.ts` | Passing |
 | AC-SCORE-13.1 | FR-SCORE-13 | e2e | UC-02 | `e2e/uc02-scoring-results.spec.ts` | Not written |
-| AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
-| AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/run.ts (golden set)` | Not written |
-| AC-SCORE-14.2 | FR-SCORE-14 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Not written |
+| AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/progress.test.ts` | Passing |
+| AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/injection.test.ts` | Written |
+| AC-SCORE-14.2 | FR-SCORE-14 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 
 ### Maker-Checker review — `Modules/Review.md`
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-REVIEW-01.1 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-01.2 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-02.1 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-02.2 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-02.3 | FR-REVIEW-02 | a11y | UC-04 | `e2e/a11y-review.spec.ts` | Not written |
-| AC-REVIEW-02.4 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-03.1 | FR-REVIEW-03 | db | UC-04, UC-12 | `apps/api/src/modules/review/review.db.test.ts` | Not written |
-| AC-REVIEW-03.2 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-03.3 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-03.4 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.1 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.2 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-04.3 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-05.1 | FR-REVIEW-05 | e2e | UC-05 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
-| AC-REVIEW-05.2 | FR-REVIEW-05 | integration | UC-05 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-06.1 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-06.2 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-07.1 | FR-REVIEW-07 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-08.1 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-08.2 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
-| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
-| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/a11y-review.spec.ts` | Not written |
-| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Not written |
+| AC-REVIEW-01.1 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Passing |
+| AC-REVIEW-01.2 | FR-REVIEW-01 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Passing |
+| AC-REVIEW-02.1 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.2 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.3 | FR-REVIEW-02 | a11y | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-02.4 | FR-REVIEW-02 | e2e | UC-04 | `e2e/uc04-override-approve.spec.ts` | Passing |
+| AC-REVIEW-03.1 | FR-REVIEW-03 | db | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-03.2 | FR-REVIEW-03 | integration | UC-04, UC-12 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-03.3 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-03.4 | FR-REVIEW-03 | integration | UC-04, UC-12 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-04.1 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-04.2 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-04.3 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-05.1 | FR-REVIEW-05 | e2e | UC-05 | `e2e/uc04-review-rejection.spec.ts` | Passing |
+| AC-REVIEW-05.2 | FR-REVIEW-05 | integration | UC-05 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-06.1 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-06.2 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-07.1 | FR-REVIEW-07 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-08.1 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-08.2 | FR-REVIEW-08 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-09.1 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/analytics.test.ts` | Passing |
+| AC-REVIEW-09.2 | FR-REVIEW-09 | integration | UC-16 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
+| AC-REVIEW-10.1 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.2 | FR-REVIEW-10 | a11y | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
+| AC-REVIEW-10.3 | FR-REVIEW-10 | e2e | UC-04 | `e2e/uc04-review-shortcuts.spec.ts` | Passing |
 
 ### Admin approval and print release — `Modules/Release.md`
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-REL-01.1 | FR-REL-01 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-02.1 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-02.2 | FR-REL-02 | db | UC-07, UC-08 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
-| AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/release.test.ts` | Not written |
-| AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-01.1 | FR-REL-01 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-02.1 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-02.2 | FR-REL-02 | db | UC-07, UC-08 | `apps/api/src/modules/release/release.db.test.ts` | Passing |
+| AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/gates.test.ts` | Passing |
+| AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-03.1 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
 | AC-REL-03.2 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
-| AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-06.1 | FR-REL-06 | db | UC-07 | `apps/api/src/modules/release/release.db.test.ts` | Not written |
-| AC-REL-07.1 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-07.2 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
-| AC-REL-07.3 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/release.int.test.ts` | Not written |
+| AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
+| AC-REL-06.1 | FR-REL-06 | db | UC-07 | `apps/api/src/modules/release/release.db.test.ts` | Passing |
+| AC-REL-07.1 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
+| AC-REL-07.2 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
+| AC-REL-07.3 | FR-REL-07 | integration | UC-09 | `apps/api/src/modules/release/admin-reject.int.test.ts` | Passing |
 
 ### Campaign management — `Modules/Campaigns.md`
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-CAMP-01.1 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-01.1 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.test.ts` | Passing |
+| AC-CAMP-01.2 | FR-CAMP-01 | integration | UC-11 | `apps/api/src/modules/campaigns/campaign-routes.test.ts` | Passing |
 | AC-CAMP-02.1 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-02.2 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-02.2 | FR-CAMP-02 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.test.ts` | Passing |
+| AC-CAMP-03.1 | FR-CAMP-03 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
 | AC-CAMP-03.2 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
-| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
+| AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
+| AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/references.test.ts` | Passing |
 | AC-CAMP-05.1 | FR-CAMP-05 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-06.1 | FR-CAMP-06 | integration | UC-01 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 
@@ -176,48 +176,48 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/provider.test.ts` | Passing |
+| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `packages/domain/src/auth/sign-in-attempts.test.ts` | Passing |
 | AC-AUTH-01.3 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.1 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Not written |
-| AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
+| AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
+| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
+| AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Passing |
+| AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/members.test.ts` | Passing |
 | AC-ROLE-02.2 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-03.1 | FR-ROLE-03 | integration | UC-12 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-04.1 | FR-ROLE-04 | db | UC-12 | `apps/api/src/modules/roles/roles.db.test.ts` | Not written |
 | AC-ROLE-04.2 | FR-ROLE-04 | e2e | UC-12 | `e2e/uc12-separation.spec.ts` | Not written |
 | AC-RULE-01.1 | FR-RULE-01 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
-| AC-RULE-02.1 | FR-RULE-02 | unit | UC-10 | `packages/domain/src/rules/rules.test.ts` | Not written |
-| AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-02.1 | FR-RULE-02 | unit | UC-10 | `packages/domain/src/rules/extraction.test.ts` | Passing |
+| AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `apps/api/src/modules/rules/model-extractor.test.ts` | Passing |
 | AC-RULE-04.1 | FR-RULE-04 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
-| AC-RULE-04.2 | FR-RULE-04 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-04.2 | FR-RULE-04 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
 | AC-RULE-05.1 | FR-RULE-05 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
-| AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
+| AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
 | AC-RULE-06.1 | FR-RULE-06 | integration | UC-15 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
 
 ### Cross-cutting — History, notifications and operations — `Modules/History_and_Notifications.md`
 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
-| AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
-| AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Not written |
-| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-01.1 | FR-HIST-01 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Passing |
+| AC-HIST-01.2 | FR-HIST-01 | db | UC-13 | `apps/api/src/modules/history/history.db.test.ts` | Passing |
+| AC-HIST-01.3 | FR-HIST-01 | integration | UC-13 | `apps/web/src/modules/history/demo-flow.test.ts` | Passing |
 | AC-HIST-02.1 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
+| AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
-| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
-| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
+| AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/routes.int.test.ts` | Passing |
+| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
-| AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Not written |
+| AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/test/shell.test.ts` | Passing |
-| AC-OPS-03.1 | FR-OPS-03 | integration | UC-14 | `apps/api/src/modules/admin/admin.int.test.ts` | Not written |
+| AC-OPS-03.1 | FR-OPS-03 | integration | UC-14 | `apps/api/src/modules/admin/usage.test.ts` | Passing |
 
 ## 3. Use cases and E2E specs
 
@@ -226,7 +226,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | UC-01 | Prepare and submit a version | `e2e/uc01-prepare-submit.spec.ts` | FR-ASSET-01, FR-ASSET-02, FR-ASSET-03, FR-ASSET-04, FR-ASSET-05, FR-SCORE-01, FR-CAMP-06 | Not written |
 | UC-02 | Scoring completes and results are explained | `e2e/uc02-scoring-results.spec.ts` | FR-ASSET-06, FR-SCORE-01, FR-SCORE-02, FR-SCORE-03, FR-SCORE-04, FR-SCORE-05, FR-SCORE-06, FR-SCORE-07, FR-SCORE-12, FR-SCORE-13, FR-SCORE-14 | Not written |
 | UC-03 | Scoring fails, then Retry | `e2e/uc03-scoring-retry.spec.ts` | FR-SCORE-08, FR-SCORE-09, FR-SCORE-10, FR-SCORE-11 | Not written |
-| UC-04 | Checker overrides a check and approves | `e2e/uc04-override-approve.spec.ts` | FR-ASSET-06, FR-SCORE-06, FR-REVIEW-01, FR-REVIEW-02, FR-REVIEW-03, FR-REVIEW-04, FR-REVIEW-07, FR-REVIEW-08, FR-REVIEW-10 | Not written |
+| UC-04 | Checker overrides a check and approves | `e2e/uc04-override-approve.spec.ts` | FR-ASSET-06, FR-SCORE-06, FR-REVIEW-01, FR-REVIEW-02, FR-REVIEW-03, FR-REVIEW-04, FR-REVIEW-07, FR-REVIEW-08, FR-REVIEW-10 | Passing |
 | UC-05 | Rejection loop with comparison | `e2e/uc05-rejection-loop.spec.ts` | FR-ASSET-07, FR-ASSET-08, FR-REVIEW-05, FR-NOTIF-01 | Not written |
 | UC-06 | Escalation | `e2e/uc06-escalation.spec.ts` | FR-REVIEW-06, FR-NOTIF-01 | Not written |
 | UC-07 | Release with manifest, export and notification | `e2e/uc07-release.spec.ts` | FR-REL-01, FR-REL-02, FR-REL-04, FR-REL-05, FR-REL-06, FR-NOTIF-01, FR-NOTIF-02 | Not written |

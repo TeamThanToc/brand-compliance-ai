@@ -1,0 +1,10 @@
+# Copy to .dev.vars (git-ignored) for `wrangler dev`. Never commit real values (Process.md §2).
+# DATABASE_URL: your Neon task branch (task-<issue>) in the dev project; ask the leader.
+DATABASE_URL=
+# Your own free key from https://aistudio.google.com/apikey (fictional data only, ADR-022).
+GEMINI_API_KEY=
+# Optional locally: invitation links are also shown in the app (ADR-042).
+RESEND_API_KEY=
+# Any long random string, e.g. node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+BETTER_AUTH_SECRET=
+SENTRY_DSN=

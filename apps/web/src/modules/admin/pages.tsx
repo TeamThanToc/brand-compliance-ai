@@ -20,13 +20,14 @@ import { isOrgAdmin } from "../../lib/permissions";
 
 // ------------------------------------------------------------------ SCR-24
 
+const formatLatency = (seconds: number) => seconds > 0 ? seconds.toFixed(1) : "—";
 const dayCol = createColumnHelper<AiUsageDay>();
 const dayColumns = [
-  dayCol.accessor("day", { header: "Day (SGT)", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
+  dayCol.accessor("day", { header: "Day (UTC)", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
   dayCol.accessor("calls", { header: "Calls", cell: (c) => <span className="tabular">{c.getValue()}/{c.row.original.dailyCap}</span> }),
   dayCol.accessor("failures", { header: "Failures", cell: (c) => <span className="tabular">{c.getValue()}</span> }),
-  dayCol.accessor("avgLatencySeconds", { header: "Avg s", cell: (c) => <span className="tabular">{c.getValue().toFixed(1)}</span> }),
-  dayCol.accessor("p95LatencySeconds", { header: "p95 s", cell: (c) => <span className="tabular">{c.getValue().toFixed(1)}</span> }),
+  dayCol.accessor("avgLatencySeconds", { header: "Avg s", cell: (c) => <span className="tabular">{formatLatency(c.getValue())}</span> }),
+  dayCol.accessor("p95LatencySeconds", { header: "p95 s", cell: (c) => <span className="tabular">{formatLatency(c.getValue())}</span> }),
   dayCol.accessor("inputTokens", { header: "Tokens in / out", cell: (c) => <span className="tabular">{c.getValue().toLocaleString("en")} / {c.row.original.outputTokens.toLocaleString("en")}</span> }),
   dayCol.accessor("modelId", { header: "Model", cell: (c) => <Mono>{c.row.original.provider} · {c.getValue()}</Mono> }),
 ];
@@ -56,7 +57,7 @@ export function AiUsagePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Operations" title="AI usage & system health" subtitle={`Today (${t.day} SGT) on ${t.provider} · ${t.modelId}`} />
+      <PageHeader eyebrow="Operations" title="AI usage & system health" subtitle={`Today (${t.day} UTC) on ${t.provider} · ${t.modelId}`} />
       {q.data.quotaReached && (
         <Notice tone="fail" icon={<TriangleExclamationPoint className="size-5" aria-hidden />} className="mb-4" role="alert">
           {NOTICES.quotaReached(t.calls, t.dailyCap)}
@@ -67,20 +68,20 @@ export function AiUsagePage() {
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={t.dailyCap}
-          aria-valuenow={t.calls}
+          aria-valuenow={Math.min(t.calls, t.dailyCap)}
           aria-valuetext={`${t.calls} of ${t.dailyCap} daily calls used`}
           className="h-3 overflow-hidden rounded-full bg-subtle"
         >
           <div className={pct >= 100 ? "h-full bg-fail-border" : pct >= 80 ? "h-full bg-review-border" : "h-full bg-brand"} style={{ width: `${pct}%` }} />
         </div>
         <p className="mt-2 text-sm tabular text-ink-2">
-          {t.calls} / {t.dailyCap} calls ({pct}%) · resets at midnight SGT
+          {t.calls} / {t.dailyCap} calls ({pct}%) · app cap resets at midnight UTC
         </p>
       </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Failures today" value={String(t.failures)} />
-        <Stat label="Average scoring latency" value={`${t.avgLatencySeconds.toFixed(1)} s`} />
-        <Stat label="p95 scoring latency" value={`${t.p95LatencySeconds.toFixed(1)} s`} />
+        <Stat label="Average scoring latency" value={t.avgLatencySeconds > 0 ? formatLatency(t.avgLatencySeconds) + " s" : "—"} />
+        <Stat label="p95 scoring latency" value={t.p95LatencySeconds > 0 ? formatLatency(t.p95LatencySeconds) + " s" : "—"} />
         <Stat label="Tokens today" value={(t.inputTokens + t.outputTokens).toLocaleString("en")} sub={`${t.inputTokens.toLocaleString("en")} in · ${t.outputTokens.toLocaleString("en")} out`} />
       </div>
       {failures.length > 0 && (

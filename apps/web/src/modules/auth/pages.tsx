@@ -167,6 +167,10 @@ export function AcceptInvitationPage() {
   const accept = useMutation({
     mutationFn: (v: z.infer<typeof schema>) => api.acceptInvitation({ token, displayName: v.displayName, password: v.password }),
     onSuccess: (s) => {
+      if (!MOCK_MODE) {
+        void navigate("/sign-in", { replace: true });
+        return;
+      }
       resetSession(s);
       void navigate(`/campaigns/${inv.data!.campaignId}`, { replace: true });
     },

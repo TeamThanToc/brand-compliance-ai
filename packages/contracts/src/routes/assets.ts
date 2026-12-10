@@ -180,7 +180,7 @@ export const assetRoutes = defineRoutes([
     owner: "M1",
     fr: ["FR-ASSET-05"],
     screens: ["SCR-09"],
-    access: allow.roles("maker"),
+    access: allow.member, // The handler requires the draft preparer or a campaign Admin.
     params: VersionParams,
     body: { kind: "json", schema: z.object({ reason: z.string().max(500).optional() }) },
     success: { status: 200, schema: AssetVersionSchema },

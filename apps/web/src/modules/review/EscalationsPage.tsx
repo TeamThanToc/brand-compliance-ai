@@ -100,8 +100,9 @@ function EscalationCard({ item }: { item: EscalationItem }) {
 
 export function EscalationsPage() {
   const me = useMe();
-  const q = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations() });
-  if (!hasRoleAnywhere(me, "admin")) return <Navigate to="/403" replace />;
+  const isAdmin = hasRoleAnywhere(me, "admin");
+  const q = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: isAdmin });
+  if (!isAdmin) return <Navigate to="/403" replace />;
   if (q.isPending) return <LoadingBlock rows={4} />;
   if (q.error) return <QueryError error={q.error} onRetry={() => void q.refetch()} />;
   return (

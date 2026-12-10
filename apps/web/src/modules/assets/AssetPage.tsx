@@ -1,3 +1,4 @@
+import { comparisonPredecessor } from "../../../../../packages/domain/src/assets/compare";
 // Owner: M1 (Ownership.md). SCR-07 Asset detail & version list (FR-ASSET-01, FR-ASSET-08): every version
 // newest first, Superseded approvals marked, and the one-version-in-flight rule (AC-ASSET-08.1).
 import type { SessionUser, VersionSummary } from "@bcai/contracts";
@@ -16,13 +17,14 @@ import { can } from "../../lib/permissions";
 export const assetUrl = (campaignId: string, assetId: string) => `/campaigns/${campaignId}/assets/${assetId}`;
 export const versionPath = (campaignId: string, assetId: string, versionId: string) => `${assetUrl(campaignId, assetId)}/versions/${versionId}`;
 
-/** Where "View version" goes: the draft editor for the preparer of a draft, else the version page. */
+/** Where "View version" goes: the draft for its preparer or a campaign Admin. */
 export function viewHref(campaignId: string, assetId: string, v: VersionSummary["version"], me: SessionUser) {
   const base = versionPath(campaignId, assetId, v.id);
-  return v.status === "draft" && v.preparedBy === me.user.id ? `${base}/draft` : base;
+  const canOpenDraft = v.preparedBy === me.user.id || (me.campaignRoles[campaignId] ?? []).includes("admin");
+  return v.status === "draft" && canOpenDraft ? `${base}/draft` : base;
 }
 
-function VersionListRow({ summary, campaignId, me }: { summary: VersionSummary; campaignId: string; me: SessionUser }) {
+function VersionListRow({ summary, campaignId, me, previousNo }: { summary: VersionSummary; campaignId: string; me: SessionUser; previousNo: number | undefined }) {
   const v = summary.version;
   const name = `${v.displayRef.split(" ")[0]} version ${v.versionNo}, ${VERSION_STATUS_LABEL[v.status]}${summary.isSuperseded ? ", Superseded" : ""}${summary.isLatest ? ", Latest" : ""}`;
   return (
@@ -51,9 +53,9 @@ function VersionListRow({ summary, campaignId, me }: { summary: VersionSummary; 
           <LinkButton size="sm" variant="primary" to={viewHref(campaignId, v.assetId, v, me)} aria-label={`View ${name}`}>
             {v.status === "draft" && v.preparedBy === me.user.id ? "Edit draft" : "View version"}
           </LinkButton>
-          {v.versionNo > 1 && (
+          {previousNo !== undefined && (
             <LinkButton size="sm" to={`${versionPath(campaignId, v.assetId, v.id)}/compare`} icon={<GitCompare className="size-4" aria-hidden />}>
-              Compare with v{v.versionNo - 1}
+              Compare with v{previousNo}
             </LinkButton>
           )}
           <LinkButton size="sm" variant="ghost" to={`${versionPath(campaignId, v.assetId, v.id)}/history`} icon={<History className="size-4" aria-hidden />}>
@@ -76,6 +78,7 @@ export function AssetPage() {
   const isMaker = can(me, "version.upload", campaignId);
   const uploadTo = `${assetUrl(campaignId, assetId)}/upload`;
   const next = asset.versionCounter + 1;
+  const records = versions.map(({ version }) => version);
 
   return (
     <div>
@@ -126,7 +129,8 @@ export function AssetPage() {
       ) : (
         <ol className="flex flex-col gap-3" aria-label="Versions, newest first">
           {versions.map((s) => (
-            <VersionListRow key={s.version.id} summary={s} campaignId={campaignId} me={me} />
+            <VersionListRow key={s.version.id} summary={s} campaignId={campaignId} me={me}
+              previousNo={comparisonPredecessor(records, s.version.versionNo)?.versionNo} />
           ))}
         </ol>
       )}

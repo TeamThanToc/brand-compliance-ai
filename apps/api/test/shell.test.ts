@@ -135,3 +135,31 @@ describe("FR-OPS-02 one error shape", () => {
     expect((await res.json()).requestId).toBe("client-abc-123");
   });
 });
+
+describe("NFR-SEC-04 browser protections", () => {
+  it("NFR-SEC-04 sends CSP, frame-ancestors, HSTS, nosniff and Referrer-Policy on API answers", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/health");
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("strict-transport-security")).toContain("max-age=");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  });
+
+  it("NFR-SEC-04 refuses a cross-site form post before any route runs", async () => {
+    const { app } = setup(admin);
+    const res = await app.request("/api/health/deep", {
+      method: "POST",
+      headers: { origin: "https://attacker.example.com", "content-type": "application/x-www-form-urlencoded" },
+      body: "a=1",
+    });
+    expect(res.status).toBe(403);
+    expect(Object.keys(await res.json()).sort()).toEqual(ERROR_KEYS);
+    const json = await app.request("/api/health/deep", {
+      method: "POST", headers: { "sec-fetch-site": "cross-site", "content-type": "application/json" }, body: "{}",
+    });
+    expect(json.status).toBe(403);
+  });
+});

@@ -1,4 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["*.ts", "src"]
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "*.ts",
+    "src"
+  ]
 }
