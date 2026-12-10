@@ -112,10 +112,24 @@ describe.skipIf(!url)("FR-REL database rules (migration 0003_release_gates_lock)
 
   it("AC-REL-02.2 lets exactly one of two release requests for the same version at the same moment succeed", async () => {
     const s = await db.transaction((tx) => seed(tx));
-    const results = await Promise.allSettled([db.transaction((tx) => tx.execute(releaseRow(s))), db.transaction((tx) => tx.execute(releaseRow(s)))]);
-    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    const count = await db.execute(sql`select count(*)::int as n from release where version_id = ${s.version}`);
-    expect((count.rows[0] as { n: number }).n).toBe(1);
+    try {
+      const results = await Promise.allSettled([db.transaction((tx) => tx.execute(releaseRow(s))), db.transaction((tx) => tx.execute(releaseRow(s)))]);
+      expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+      const count = await db.execute(sql`select count(*)::int as n from release where version_id = ${s.version}`);
+      expect((count.rows[0] as { n: number }).n).toBe(1);
+    } finally {
+      const uids = Object.values(s.users);
+      await db.execute(sql`delete from release where version_id = ${s.version}`);
+      await db.execute(sql`delete from decision where version_id = ${s.version}`);
+      await db.execute(sql`delete from check_result where version_id = ${s.version}`);
+      await db.execute(sql`delete from check_run where version_id = ${s.version}`);
+      await db.execute(sql`delete from asset_version where id = ${s.version}`);
+      await db.execute(sql`delete from asset where id = ${s.asset}`);
+      await db.execute(sql`delete from campaign_member where campaign_id = ${s.campaign}`);
+      await db.execute(sql`delete from campaign where id = ${s.campaign}`);
+      await db.execute(sql`delete from rule_pack where id = ${s.pack}`);
+      for (const uid of uids) await db.execute(sql`delete from "user" where id = ${uid}`);
+    }
   });
 
   it("refuses a release when a gate expressible in SQL fails", async () => {
