@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { flagDraftMismatches } from "../../../../../packages/domain/src/rules/extraction.js";
-import { createGuidelineModelExtractor } from "./model-extractor.js";
+import { createGuidelineModelExtractor, extractGuidelineRange } from "./model-extractor.js";
 
 it("AC-RULE-03.1 reuses the PDF across ranges and keeps a mismatched draft flagged", async () => {
   const source = "Document excerpt: allow 8 mm of empty space.";
@@ -25,4 +25,17 @@ it("AC-RULE-03.1 reuses the PDF across ranges and keeps a mismatched draft flagg
   }
   expect(flagDraftMismatches(candidates, pages).map(({ page, textMismatchFlag }) => [page, textMismatchFlag]))
     .toEqual([[1, false], [6, true]]);
+});
+
+it("AC-RULE-03.2 keeps in-range rules and drops out-of-range TOC spillover instead of failing the chunk", async () => {
+  const generate = vi.fn(async () => ({
+    json: {
+      rules: [
+        { code: "1.1", title: "Scope", page: 3, standardText: "The Guidelines apply to all financial institutions." },
+        { code: "4.1", title: "TOC spillover", page: 9, standardText: "Deferred to later range." },
+      ],
+    },
+  }));
+  const drafts = await extractGuidelineRange(generate, "https://example.com/files/g", 1, 5);
+  expect(drafts.map((d) => [d.code, d.page])).toEqual([["1.1", 3]]);
 });

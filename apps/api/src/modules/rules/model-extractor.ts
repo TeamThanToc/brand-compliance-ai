@@ -69,10 +69,8 @@ export async function extractGuidelineRange(
     responseSchema,
   });
   const drafts = readStoredDrafts(result.json);
-  if (drafts.some((rule) => rule.page < start || rule.page > end)) {
-    throw new Error("The extracted rule is outside the requested page range");
-  }
-  return drafts;
+  // Models seeing the full PDF sometimes cite TOC or adjacent-page rules; drop out-of-range spillover cleanly.
+  return drafts.filter((rule) => rule.page >= start && rule.page <= end);
 }
 
 export function createGuidelineModelExtractor(deps: ModelExtractionDeps) {
