@@ -1,7 +1,6 @@
 // Owner: M1 (Ownership.md). The assets slice of the data-access layer (UX-UI.md §6.6; FR-ASSET-01 … 09).
-// Prototype: served by the in-browser fake server. When this module's vertical slice lands, replace
-// `mockClient` below with calls to the real routes (see src/data/http.ts); pages do not change.
 import type { DataAccessClient } from "@bcai/fixtures/data-access";
+import { request } from "../../data/http";
 import { mockClient, putFile } from "../../data/mock";
 
 export type AssetsApi = Pick<
@@ -20,13 +19,37 @@ export type AssetsApi = Pick<
   | "getVersionComparison"
 >;
 
-export const assetsApi: AssetsApi = mockClient;
+const http = import.meta.env.VITE_DATA_MODE === "http";
+const versionRoute = (versionId: string) => "/api/versions/" + encodeURIComponent(versionId);
 
-/**
- * Hands the chosen file's bytes to the store before `uploadVersion` (FR-ASSET-01). The fake server keeps
- * them in IndexedDB so the viewer shows the real artwork; the HTTP slice sends them in the upload request.
- */
-export const keepUploadedFile = (sha256: string, file: Blob): Promise<void> => putFile(sha256, file);
+export const assetsApi: AssetsApi = http ? {
+  ...mockClient,
+  getAssetWithVersions: (campaignId, assetId) =>
+    request("GET", "/api/campaigns/" + encodeURIComponent(campaignId) + "/assets/" + encodeURIComponent(assetId)),
+  getVersionDetail: (versionId) => request("GET", versionRoute(versionId)),
+  getVersionFileUrl: (versionId, kind = "inline") =>
+    request("GET", versionRoute(versionId) + "/file-url", { query: { kind } }),
+  discardDraft: (versionId, reason) => request("POST", versionRoute(versionId) + "/discard", { json: { reason } }),
+} : mockClient;
+
+type UploadInput = Parameters<AssetsApi["uploadVersion"]>[1];
+
+export async function uploadVersionFile(assetId: string, file: Blob, input: UploadInput): ReturnType<AssetsApi["uploadVersion"]> {
+  if (!http) {
+    await putFile(input.sha256, file);
+    return mockClient.uploadVersion(assetId, input);
+  }
+  return request("POST", "/api/assets/" + encodeURIComponent(assetId) + "/versions", {
+    body: file,
+    headers: {
+      "Content-Type": input.mime,
+      "X-File-Name": encodeURIComponent(input.fileName),
+      "X-File-SHA256": input.sha256,
+      "X-Page-Count": String(input.pageCount),
+      "Idempotency-Key": input.idempotencyKey,
+    },
+  });
+}
 
 /** Fictional Nera sample files the prototype offers on the upload screen (ADR-022). */
 export const DEMO_SAMPLES = [

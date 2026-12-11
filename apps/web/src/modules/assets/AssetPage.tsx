@@ -16,10 +16,11 @@ import { can } from "../../lib/permissions";
 export const assetUrl = (campaignId: string, assetId: string) => `/campaigns/${campaignId}/assets/${assetId}`;
 export const versionPath = (campaignId: string, assetId: string, versionId: string) => `${assetUrl(campaignId, assetId)}/versions/${versionId}`;
 
-/** Where "View version" goes: the draft editor for the preparer of a draft, else the version page. */
+/** Where "View version" goes: the draft for its preparer or a campaign Admin. */
 export function viewHref(campaignId: string, assetId: string, v: VersionSummary["version"], me: SessionUser) {
   const base = versionPath(campaignId, assetId, v.id);
-  return v.status === "draft" && v.preparedBy === me.user.id ? `${base}/draft` : base;
+  const canOpenDraft = v.preparedBy === me.user.id || (me.campaignRoles[campaignId] ?? []).includes("admin");
+  return v.status === "draft" && canOpenDraft ? `${base}/draft` : base;
 }
 
 function VersionListRow({ summary, campaignId, me }: { summary: VersionSummary; campaignId: string; me: SessionUser }) {
