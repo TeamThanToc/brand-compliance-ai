@@ -177,13 +177,13 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC | FR | Type | Use case | Planned test file | Status |
 |---|---|---|---|---|---|
 | AC-AUTH-01.1 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-01.2 | FR-AUTH-01 | integration | UC-11 | `packages/domain/src/auth/sign-in-attempts.test.ts` | Passing |
 | AC-AUTH-01.3 | FR-AUTH-01 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-02.1 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
-| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
+| AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
+| AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
 | AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Not written |
 | AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
 | AC-ROLE-02.2 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/roles.int.test.ts` | Not written |
@@ -210,10 +210,10 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-HIST-02.2 | FR-HIST-02 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
 | AC-HIST-02.3 | FR-HIST-02 | e2e | UC-13 | `e2e/uc13-history.spec.ts` | Not written |
 | AC-HIST-03.1 | FR-HIST-03 | integration | UC-13 | `apps/api/src/modules/history/history.int.test.ts` | Not written |
-| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
+| AC-NOTIF-01.1 | FR-NOTIF-01 | integration | UC-05, UC-06, UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/notifications.int.test.ts` | Not written |
-| AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Not written |
+| AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
 | AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/test/shell.test.ts` | Passing |
