@@ -3,6 +3,7 @@
 // `mockClient` below with calls to the real routes (see src/data/http.ts); pages do not change.
 import type { DataAccessClient } from "@bcai/fixtures/data-access";
 import type { Guideline } from "@bcai/contracts";
+import { request } from "../../data/http";
 import { getFile, mockClient, putFile } from "../../data/mock";
 
 export type RulesApi = Pick<
@@ -18,7 +19,24 @@ export type RulesApi = Pick<
   | "revokeRulePack"
 >;
 
-export const rulesApi: RulesApi = mockClient;
+const http = import.meta.env.VITE_DATA_MODE === "http";
+export const rulesApi: RulesApi = http ? {
+  ...mockClient,
+  listGuidelines: () => request("GET", "/api/admin/guidelines"),
+} : mockClient;
+
+type GuidelineUpload = Parameters<RulesApi["uploadGuideline"]>[0];
+
+export async function uploadGuidelineFile(file: File, input: GuidelineUpload): ReturnType<RulesApi["uploadGuideline"]> {
+  await keepGuidelineFile(input.sha256, file);
+  if (!http) return mockClient.uploadGuideline(input);
+
+  const body = new FormData();
+  const { fileName: _fileName, ...meta } = input;
+  body.set("meta", JSON.stringify(meta));
+  body.set("file", file.type === "application/pdf" ? file : new File([file], file.name, { type: "application/pdf" }));
+  return request("POST", "/api/admin/guidelines", { body });
+}
 
 /**
  * Keeps an uploaded guideline PDF so SCR-21 can show each rule beside its page. The data-access contract

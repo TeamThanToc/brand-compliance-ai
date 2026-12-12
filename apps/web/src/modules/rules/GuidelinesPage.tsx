@@ -21,7 +21,8 @@ import { bytes, sgtDate } from "../../lib/format";
 import { pdfPageTexts, sniffMime } from "../../lib/pdf";
 import { isOrgAdmin } from "../../lib/permissions";
 import { sha256File } from "../../lib/sha256";
-import { keepGuidelineFile } from "./api";
+import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extraction";
+import { uploadGuidelineFile } from "./api";
 
 const col = createColumnHelper<Guideline>();
 const columns = [
@@ -83,8 +84,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
 
   const upload = useMutation({
     mutationFn: async (p: Prepared) => {
-      await keepGuidelineFile(p.sha256, p.file);
-      return api.uploadGuideline({ ...form, fileName: p.file.name, pageCount: p.pageTexts.length, sha256: p.sha256, pageTexts: p.pageTexts });
+      return uploadGuidelineFile(p.file, { ...form, fileName: p.file.name, pageCount: p.pageTexts.length, sha256: p.sha256, pageTexts: p.pageTexts });
     },
     onSuccess: async (g) => {
       await invalidate(["rules"]);
@@ -92,6 +92,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
+  const templateCount = prepared && form.code.trim().toUpperCase() === "NF-BG" ? parseNfBgPages(prepared.pageTexts).length : 0;
   const ready = prepared && form.code.trim() && form.title.trim() && form.versionLabel.trim();
 
   return (
@@ -129,6 +130,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
             </span>
           )}
           {prepared && !progress && `${prepared.file.name} · ${bytes(prepared.file.size)} · ${prepared.pageTexts.length} pages read`}
+          {templateCount > 0 && !progress && <span> · {templateCount} template rules found</span>}
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Code" htmlFor="g-code" required>
