@@ -11,6 +11,7 @@ import {
   fail,
   getCampaign,
   hasRole,
+  isOrgAdmin,
   latestRuns,
   latestVersion,
   nextId,
@@ -125,7 +126,30 @@ function buildRelease(s: MockState, u: User, v: MockVersion): ReleaseRecord {
   };
 }
 
-export const releaseMock: Pick<DataAccessClient, "listReleaseCandidates" | "releaseVersion" | "getReleaseDetail"> = {
+export const releaseMock: Pick<DataAccessClient, "listReleaseCandidates" | "listReleases" | "releaseVersion" | "getReleaseDetail"> = {
+  listReleases: () =>
+    call((s) => {
+      const u = requireUser(s);
+      return s.releases
+        .map((rel) => ({ rel, v: s.versions.find((x) => x.id === rel.versionId)! }))
+        .map(({ rel, v }) => ({ rel, v, a: assetOf(s, v) }))
+        .filter(({ a }) => isOrgAdmin(u) || hasRole(s, u, a.campaignId, "admin"))
+        .sort((x, y) => y.rel.releasedAt.localeCompare(x.rel.releasedAt))
+        .map(({ rel, v, a }) => ({
+          id: rel.id,
+          displayId: rel.displayId,
+          versionId: v.id,
+          versionNo: v.versionNo,
+          assetId: a.id,
+          assetDisplayId: a.displayId,
+          assetName: a.name,
+          campaignId: a.campaignId,
+          campaignName: getCampaign(s, a.campaignId).name,
+          releasedByName: userName(s, rel.releasedBy),
+          releasedAt: rel.releasedAt,
+        }));
+    }),
+
   listReleaseCandidates: () =>
     call((s) => {
       const u = requireUser(s);

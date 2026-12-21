@@ -2,8 +2,8 @@
 // routes.ts only talks to ReleaseStore, so tests swap in an in-memory one.
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { createDb, schema, type Db } from "@bcai/db";
-import type { Band, CampaignStatus, Channel, CheckType, ReleaseManifest, Role, RulePackStatus, VersionStatus } from "@bcai/contracts";
-import type { Bindings } from "../../env.js";
+import type { Band, CampaignStatus, Channel, CheckType, ReleaseListItem, ReleaseManifest, Role, RulePackStatus, VersionStatus } from "@bcai/contracts";
+import type { Bindings, Session } from "../../env.js";
 import { recordEvent, recordRefusal, type AuditContext, type AuditEventInput, type DbTx } from "../history/record.js";
 import { notifyInTx } from "../notifications/worker.js";
 import type { SummaryDecision } from "../../../../../packages/domain/src/release/index.js";
@@ -102,6 +102,11 @@ export interface ReleaseStore {
   /** Roles the person holds in the campaign. Until M5's permission matrix lands (#6), read from campaign_member. */
   campaignRoles(campaignId: string, userId: string): Promise<Role[]>;
   transaction<T>(work: (tx: ReleaseTx) => Promise<T>): Promise<T>;
+  /**
+   * Releases of the campaigns where the person is a campaign admin, every release for an org admin
+   * (the roles of SCR-16), newest first: the Released list on SCR-15 (bug report item 2).
+   */
+  releases(session: Session): Promise<ReleaseListItem[]>;
   releaseById(releaseId: string): Promise<{ release: StoredRelease; campaignId: string; campaignOwnerId?: string; assetId?: string; originalName: string; mime: string } | null>;
   writeExport(objects: ExportObject[]): Promise<void>;
   deleteExport?(keys: string[]): Promise<void>;
@@ -235,6 +240,34 @@ export function drizzleReleaseStore(db: Db, bucket?: Bindings["BUCKET"], close: 
     },
 
     transaction: (work) => db.transaction((tx) => work(releaseTx(tx))),
+
+    async releases(session) {
+      const adminCampaigns = db
+        .select({ id: campaignMember.campaignId })
+        .from(campaignMember)
+        .where(and(eq(campaignMember.userId, session.userId), eq(campaignMember.role, "admin")));
+      return db
+        .select({
+          id: release.id,
+          displayId: release.displayId,
+          versionId: release.versionId,
+          versionNo: v.versionNo,
+          assetId: asset.id,
+          assetDisplayId: asset.displayId,
+          assetName: asset.name,
+          campaignId: campaign.id,
+          campaignName: campaign.name,
+          releasedByName: sql<string>`coalesce(${user.displayName}, 'Former member')`,
+          releasedAt: iso(release.releasedAt),
+        })
+        .from(release)
+        .innerJoin(v, eq(v.id, release.versionId))
+        .innerJoin(asset, eq(asset.id, v.assetId))
+        .innerJoin(campaign, eq(campaign.id, asset.campaignId))
+        .leftJoin(user, eq(user.id, release.releasedBy))
+        .where(session.orgRole === "org_admin" ? undefined : inArray(asset.campaignId, adminCampaigns))
+        .orderBy(desc(release.releasedAt), desc(release.displayId));
+    },
 
     async releaseById(releaseId) {
       if (!UUID.test(releaseId)) return null;
