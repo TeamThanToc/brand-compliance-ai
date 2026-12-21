@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { allow, defineRoutes } from "../route.js";
 import { IdSchema } from "../schemas/common.js";
-import { ReleaseCandidateItemSchema, ReleaseRecordSchema } from "../schemas/release.js";
+import { ReleaseCandidateItemSchema, ReleaseListItemSchema, ReleaseRecordSchema } from "../schemas/release.js";
 
 export const releaseRoutes = defineRoutes([
   {
@@ -14,6 +14,17 @@ export const releaseRoutes = defineRoutes([
     screens: ["SCR-15"],
     access: allow.signedIn,
     success: { status: 200, schema: z.array(ReleaseCandidateItemSchema) },
+    errors: [],
+  },
+  {
+    operationId: "listReleases",
+    method: "GET",
+    path: "/api/releases",
+    owner: "M4",
+    fr: ["FR-REL-04"],
+    screens: ["SCR-15"],
+    access: allow.signedIn,
+    success: { status: 200, schema: z.array(ReleaseListItemSchema) },
     errors: [],
   },
   {
