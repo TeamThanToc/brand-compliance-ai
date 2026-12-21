@@ -74,6 +74,22 @@ export const ReleaseRecordSchema = z.object({
 });
 export type ReleaseRecord = z.infer<typeof ReleaseRecordSchema>;
 
+/** One row of the Released list on SCR-15 (bug report item 2). */
+export const ReleaseListItemSchema = z.object({
+  id: z.string(),
+  displayId: z.string().regex(/^REL-\d+$/),
+  versionId: z.string(),
+  versionNo: z.number().int().positive(),
+  assetId: z.string(),
+  assetDisplayId: z.string(),
+  assetName: z.string(),
+  campaignId: z.string(),
+  campaignName: z.string(),
+  releasedByName: z.string(),
+  releasedAt: IsoUtcSchema,
+});
+export type ReleaseListItem = z.infer<typeof ReleaseListItemSchema>;
+
 export const ReleaseCandidateItemSchema = z.object({
   versionId: z.string(),
   displayRef: z.string(),

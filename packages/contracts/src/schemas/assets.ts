@@ -2,7 +2,7 @@
 // Moved from fixtures/schemas at Stage 5; this package is the API contract.
 import { z } from "zod";
 import { CampaignSchema } from "./campaigns.js";
-import { BandSchema, ChannelSchema, CheckTypeSchema, IntentSchema, IsoUtcSchema, MarketSchema, Sha256Schema, VersionStatusSchema } from "./common.js";
+import { BandSchema, ChannelSchema, CheckTypeSchema, IntentSchema, IsoUtcSchema, MarketSchema, RulePackStatusSchema, Sha256Schema, VersionStatusSchema } from "./common.js";
 import { AuditEventSchema } from "./history.js";
 import { DecisionSchema } from "./review.js";
 import { CheckResultSchema, CheckRunSchema, FindingSchema } from "./scoring.js";
@@ -89,6 +89,14 @@ export const AssetWithVersionsResponseSchema = z.object({
 });
 export type AssetWithVersionsResponse = z.infer<typeof AssetWithVersionsResponseSchema>;
 
+export const VersionPackRefSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  version: z.string(),
+  status: RulePackStatusSchema,
+});
+export type VersionPackRef = z.infer<typeof VersionPackRefSchema>;
+
 export const VersionDetailResponseSchema = z.object({
   campaign: CampaignSchema,
   asset: AssetSchema,
@@ -108,6 +116,10 @@ export const VersionDetailResponseSchema = z.object({
     overall: BandSchema.nullable(),
   }),
   historyPreview: z.array(AuditEventSchema),
+  /** Every pack the version's runs used, revoked ones included (SCR-10; bug report item 12). */
+  packs: z.array(VersionPackRefSchema).optional(),
+  /** The release of a `released` version, else null (SCR-10 "View release"; bug report item 2). */
+  releaseId: z.string().nullable().optional(),
 });
 export type VersionDetailResponse = z.infer<typeof VersionDetailResponseSchema>;
 
