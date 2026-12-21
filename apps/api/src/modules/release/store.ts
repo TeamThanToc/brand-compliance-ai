@@ -1,6 +1,6 @@
 // Owner: M4 (Ownership.md). Database and R2 reads behind the release routes (FR-REL-01; Data.md §3.5).
 // routes.ts only talks to ReleaseStore, so tests swap in an in-memory one.
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { createDb, schema, type Db } from "@bcai/db";
 import type { Band, CampaignStatus, Channel, CheckType, ReleaseManifest, Role, RulePackStatus, VersionStatus } from "@bcai/contracts";
 import type { Bindings } from "../../env.js";
@@ -122,7 +122,7 @@ export interface ExportBucket {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 declare const FixedLengthStream: (new (length: number) => TransformStream<Uint8Array, Uint8Array>) | undefined;
 
-const { assetVersion: v, asset, campaign, campaignMember, decision, user, checkRun, checkResult, rulePack, release } = schema;
+const { assetVersion: v, asset, campaign, campaignMember, decision, user, checkRun, checkResult, rulePack, release, allowedMark } = schema;
 
 /** ISO 8601 UTC text of a timestamptz column. */
 const iso = (col: unknown) => sql<string>`to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
@@ -135,12 +135,63 @@ export function sha256OfHead(head: unknown): string | null {
 }
 
 /**
- * Allowed marks Check 01 relied on (gate 6). The schema does not record yet which allowed mark a
- * detected mark matched (AI-ML.md §4.2 `matched_allowed_mark`); asked of M2 in the release PR.
- * Until it does, no mark is reported and gate 6 passes.
+ * Allowed marks Check 01 relied on (gate 6), from the latest Check 01 result of each version:
+ * `check_result.marks_relied_on` (migration 0006). A result written before that column (null) counts every
+ * allowed mark given to Check 01: same campaign, the version's channel, added and valid when the result was
+ * written (Release.md FR-REL-02; KEM, 2026-12-21; bug report item 6). A version with no Check 01 result
+ * (N/A, or not scored) relies on none.
  */
-async function marksReliedOn(_db: unknown, _versionIds: string[]): Promise<Map<string, CandidateRow["marks"]>> {
-  return new Map();
+async function marksReliedOn(db: Pick<Db, "select" | "selectDistinctOn">, versionIds: string[]): Promise<Map<string, CandidateRow["marks"]>> {
+  const out = new Map<string, CandidateRow["marks"]>();
+  if (versionIds.length === 0) return out;
+  const latest = await db
+    .selectDistinctOn([checkResult.versionId], {
+      versionId: checkResult.versionId,
+      relied: checkResult.marksReliedOn,
+      at: iso(checkResult.createdAt),
+      campaignId: asset.campaignId,
+      channel: v.channel,
+    })
+    .from(checkResult)
+    .innerJoin(v, eq(v.id, checkResult.versionId))
+    .innerJoin(asset, eq(asset.id, v.assetId))
+    .where(and(inArray(checkResult.versionId, versionIds), eq(checkResult.checkType, "logo")))
+    .orderBy(checkResult.versionId, desc(checkResult.createdAt));
+
+  const ids = [...new Set(latest.flatMap((r) => r.relied ?? []))];
+  const legacyCampaigns = [...new Set(latest.filter((r) => r.relied === null).map((r) => r.campaignId))];
+  if (ids.length === 0 && legacyCampaigns.length === 0) return out;
+  const marks = await db
+    .select({
+      id: allowedMark.id,
+      campaignId: allowedMark.campaignId,
+      label: allowedMark.label,
+      channels: allowedMark.channels,
+      validFrom: iso(allowedMark.validFrom),
+      validUntil: iso(allowedMark.validUntil),
+      createdAt: iso(allowedMark.createdAt),
+    })
+    .from(allowedMark)
+    .where(or(ids.length ? inArray(allowedMark.id, ids) : undefined, legacyCampaigns.length ? inArray(allowedMark.campaignId, legacyCampaigns) : undefined))
+    .orderBy(allowedMark.label);
+
+  for (const r of latest) {
+    const at = Date.parse(r.at);
+    const relied =
+      r.relied !== null
+        ? marks.filter((m) => r.relied!.includes(m.id))
+        : marks.filter(
+            (m) =>
+              m.campaignId === r.campaignId &&
+              r.channel !== null &&
+              m.channels.includes(r.channel) &&
+              Date.parse(m.createdAt) <= at &&
+              Date.parse(m.validFrom) <= at &&
+              Date.parse(m.validUntil) > at,
+          );
+    out.set(r.versionId, relied.map(({ label, validFrom, validUntil }) => ({ label, validFrom, validUntil })));
+  }
+  return out;
 }
 
 export function drizzleReleaseStore(db: Db, bucket?: Bindings["BUCKET"], close: () => Promise<void> = async () => undefined): ReleaseStore {

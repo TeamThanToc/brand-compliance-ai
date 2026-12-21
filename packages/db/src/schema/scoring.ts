@@ -77,6 +77,11 @@ export const checkResult = pgTable(
     rawRef: text("raw_ref").notNull(),
     reused: boolean("reused").notNull().default(false),
     reusedFromResultId: uuid("reused_from_result_id"),
+    /**
+     * Allowed marks Check 01 relied on (`allowed_mark.id`), re-checked by release gate 6 (FR-REL-02).
+     * Empty for Checks 02 and 03; null on results written before migration 0006 (Data.md v0.5).
+     */
+    marksReliedOn: uuid("marks_relied_on").array(),
     createdAt: createdAt(),
   },
   (t) => [

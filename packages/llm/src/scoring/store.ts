@@ -82,6 +82,11 @@ export interface NewResult {
   rawRef: string;
   reused: boolean;
   reusedFromResultId: string | null;
+  /**
+   * Allowed marks Check 01 relied on (`allowed_mark.id`), for release gate 6 (FR-REL-02). Empty for Checks 02
+   * and 03; null only on a result written before this was recorded, which a reused result copies.
+   */
+  marksReliedOn: string[] | null;
 }
 
 export interface StoredResult extends NewResult {

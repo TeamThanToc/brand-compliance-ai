@@ -108,7 +108,7 @@ describe("Postgres pacing store and allowed marks", () => {
 
     const store = createPgScoringStore({ db, bucket, actor: { userId: null, roles: ["system"] }, requestId: "req-1", provider, now: () => new Date("2026-12-07T10:00:00Z") });
     const marks = await store.allowedMarks("ver-1");
-    expect(marks).toEqual([{ label: "PartnerPay", fileUri: "https://provider.example/files/mark1", mimeType: "image/png" }]);
+    expect(marks).toEqual([{ id: "mark-1", label: "PartnerPay", fileUri: "https://provider.example/files/mark1", mimeType: "image/png" }]);
     expect(uploadFile).toHaveBeenCalledOnce();
     await store.cleanupMarkFiles();
     expect(deleteFile).toHaveBeenCalledWith("files/mark1");

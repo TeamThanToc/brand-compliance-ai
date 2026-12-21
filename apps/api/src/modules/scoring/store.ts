@@ -150,7 +150,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
           id: resultId, runId: result.runId, versionId: result.versionId, checkType: result.checkType, modelScore: result.modelScore,
           finalScore: result.finalScore, band: result.band, gatesApplied: result.gatesApplied, reason: result.reason, uncertainty: result.uncertainty,
           modelId: result.modelId, promptVersion: result.promptVersion, schemaVersion: result.schemaVersion, rawRef: result.rawRef,
-          reused: result.reused, reusedFromResultId: result.reusedFromResultId, createdAt: iso(now),
+          reused: result.reused, reusedFromResultId: result.reusedFromResultId, marksReliedOn: result.marksReliedOn, createdAt: iso(now),
         }).onConflictDoNothing().returning({ id: checkResult.id });
         if (!inserted.length) return; // UNIQUE(run_id): a duplicate delivery is harmless
         if (findings.length) {
@@ -228,7 +228,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
           sql`${allowedMark.validFrom} <= ${nowIso}`,
           sql`${allowedMark.validUntil} > ${nowIso}`,
         ));
-      const out: { label: string; fileUri: string; mimeType: string }[] = [];
+      const out: { id: string; label: string; fileUri: string; mimeType: string }[] = [];
       for (const mark of marks) {
         const obj = await bucket.get(mark.r2Key);
         if (!obj) continue;
@@ -239,7 +239,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
           displayName: mark.id,
         });
         uploadedMarkRefs.push(uploaded.ref);
-        out.push({ label: mark.label, fileUri: uploaded.uri, mimeType: uploaded.mimeType });
+        out.push({ id: mark.id, label: mark.label, fileUri: uploaded.uri, mimeType: uploaded.mimeType });
       }
       return out;
     },
@@ -329,7 +329,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
         id: r.id, createdAt: new Date(r.createdAt), runId: r.runId, versionId: r.versionId, checkType: r.checkType, modelScore: r.modelScore,
         finalScore: r.finalScore, band: r.band, gatesApplied: r.gatesApplied as never, reason: r.reason, scopeNote: null, uncertainty: r.uncertainty,
         modelId: r.modelId, promptVersion: r.promptVersion, schemaVersion: r.schemaVersion, rawRef: r.rawRef, reused: r.reused,
-        reusedFromResultId: r.reusedFromResultId,
+        reusedFromResultId: r.reusedFromResultId, marksReliedOn: r.marksReliedOn,
         findings: rows.map(({ f, code }) => ({
           kind: f.kind, ruleId: f.ruleId, ruleCode: code ?? null, quote: f.quote, quoteVerified: f.quoteVerified, evidence: f.evidence ?? "",
           page: f.page ?? 1, region: normalizeStoredRegion(f.region, f.page), severity: f.severity ?? "minor", confidence: f.confidence ?? 1,
