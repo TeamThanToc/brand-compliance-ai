@@ -3,7 +3,7 @@
 // (UX-UI.md §6.2.5, NFR-A11Y-02, FR-REVIEW-10). Zoom 50 %–300 %.
 import type { NormalizedRegion } from "@bcai/contracts";
 import { ChevronLeft, ChevronRight, MapPin, Minus, Plus, RotateCcw } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
 import { openPdf } from "../lib/pdf";
 import { cx } from "./ui";
 
@@ -48,9 +48,29 @@ export interface ArtworkViewerProps {
   overlay?: { url: string; mime: ArtworkViewerProps["mime"]; opacity: number } | null;
 }
 
-function PageImage({ url, mime, page, width, onSize }: { url: string; mime: ArtworkViewerProps["mime"]; page: number; width: number; onSize?: (h: number) => void }) {
+/** Draws one page. `onDrawn` fires once the page is on screen (PDF rendered or image loaded), or when it failed. */
+function PageImage({
+  url,
+  mime,
+  page,
+  width,
+  onSize,
+  onDrawn,
+  visible = true,
+}: {
+  url: string;
+  mime: ArtworkViewerProps["mime"];
+  page: number;
+  width: number;
+  onSize?: (h: number) => void;
+  onDrawn?: () => void;
+  visible?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
+  // A ref, so a new callback does not restart the rendering effect.
+  const drawn = useRef(onDrawn);
+  drawn.current = onDrawn;
 
   useEffect(() => {
     if (mime !== "application/pdf" || width <= 0) return;
@@ -72,9 +92,13 @@ function PageImage({ url, mime, page, width, onSize }: { url: string; mime: Artw
         onSize?.(viewport.height / dpr);
         task = p.render({ canvas, viewport });
         await task.promise;
+        if (!cancelled) drawn.current?.();
       })
       .catch((e: unknown) => {
-        if (!cancelled && (e as { name?: string })?.name !== "RenderingCancelledException") setError("The file could not be displayed.");
+        if (!cancelled && (e as { name?: string })?.name !== "RenderingCancelledException") {
+          setError("The file could not be displayed.");
+          drawn.current?.();
+        }
       });
     return () => {
       cancelled = true;
@@ -83,8 +107,25 @@ function PageImage({ url, mime, page, width, onSize }: { url: string; mime: Artw
   }, [url, mime, page, width, onSize]);
 
   if (error) return <div className="flex h-64 items-center justify-center bg-surface text-sm text-fail-text">{error}</div>;
-  if (mime === "application/pdf") return <canvas ref={canvasRef} className="block bg-white" aria-hidden />;
-  return <img src={url} alt="" draggable={false} className="block bg-white select-none" style={{ width }} onLoad={(e) => onSize?.(e.currentTarget.height)} />;
+  // Until it is drawn, a canvas is an empty 300 × 150 box: keep it out of the layout so no white box shows.
+  if (mime === "application/pdf") return <canvas ref={canvasRef} className={cx("block bg-white", !visible && "hidden")} aria-hidden />;
+  return (
+    <img
+      src={url}
+      alt=""
+      draggable={false}
+      className={cx("block bg-white select-none", !visible && "hidden")}
+      style={{ width }}
+      onLoad={(e) => {
+        onSize?.(e.currentTarget.height);
+        drawn.current?.();
+      }}
+      onError={() => {
+        setError("The file could not be displayed.");
+        drawn.current?.();
+      }}
+    />
+  );
 }
 
 export function ArtworkViewer({
@@ -119,7 +160,13 @@ export function ArtworkViewer({
   }, []);
 
   const width = Math.max(0, (frameWidth - 32) * zoom);
-  const pageHighlights = highlights.filter((h) => h.page === currentPage);
+  // The page is "drawn" once per file and page; a zoom change re-renders in place without the placeholder.
+  const drawKey = fileUrl ? `${fileUrl}#${currentPage}` : null;
+  const [drawnKey, setDrawnKey] = useState<string | null>(null);
+  const drawn = drawKey !== null && drawnKey === drawKey;
+  const markDrawn = useCallback(() => setDrawnKey(drawKey), [drawKey]);
+  // Evidence boxes are placed in % of the page, so they wait for the page (bug report item 3).
+  const pageHighlights = drawn ? highlights.filter((h) => h.page === currentPage) : [];
 
   // Bring the selected evidence box into view (FR-REVIEW-10).
   useEffect(() => {
@@ -127,7 +174,7 @@ export function ArtworkViewer({
     const box = frameRef.current?.querySelector<HTMLElement>(`[data-finding="${selectedFindingId}"]`);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     box?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center", inline: "center" });
-  }, [selectedFindingId, currentPage, width]);
+  }, [selectedFindingId, currentPage, width, drawn]);
 
   // Follow the other pane when panning is locked (ADR-049).
   useEffect(() => {
@@ -188,8 +235,13 @@ export function ArtworkViewer({
         {!fileUrl ? (
           <div className="h-full animate-shimmer rounded-md bg-subtle" aria-busy="true" />
         ) : (
-          <div className="relative mx-auto shadow-md" style={{ width }}>
-            <PageImage url={fileUrl} mime={mime} page={currentPage} width={width} />
+          <div className={cx("relative mx-auto", drawn && "shadow-md")} style={{ width }}>
+            {!drawn && (
+              <div className="flex h-64 animate-shimmer items-center justify-center rounded-md bg-subtle text-sm text-muted" role="status" aria-live="polite">
+                Loading artwork…
+              </div>
+            )}
+            <PageImage url={fileUrl} mime={mime} page={currentPage} width={width} onDrawn={markDrawn} visible={drawn} />
             {overlay && (
               <div className="pointer-events-none absolute inset-0" style={{ opacity: overlay.opacity }}>
                 <PageImage url={overlay.url} mime={overlay.mime} page={currentPage} width={width} />

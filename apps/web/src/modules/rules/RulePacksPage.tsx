@@ -174,7 +174,10 @@ function RevokeDialog({ pack, onClose }: { pack: RulePack; onClose: () => void }
       onClose();
     },
   });
-  const short = reason.trim().length < 10;
+  // A reason is required and nothing more (Access_and_Rules.md FR-RULE-06; SRS P-07 sets no length for it),
+  // matching the API. The 10-character rule the screen had is gone (bug report item 27, KEM 2026-12-21).
+  const [tried, setTried] = useState(false);
+  const missing = reason.trim().length === 0;
   return (
     <ConfirmDialog
       open
@@ -184,10 +187,13 @@ function RevokeDialog({ pack, onClose }: { pack: RulePack; onClose: () => void }
       variant="destructive"
       isSubmitting={revoke.isPending}
       error={revoke.error}
-      onConfirm={() => !short && revoke.mutate()}
+      onConfirm={() => {
+        setTried(true);
+        if (!missing) revoke.mutate();
+      }}
       onCancel={onClose}
     >
-      <Field label="Reason" htmlFor="revoke-reason" required hint="At least 10 characters." error={reason && short ? `Write at least 10 characters (${reason.trim().length}/10).` : null}>
+      <Field label="Reason" htmlFor="revoke-reason" required hint="Shown on the pack and recorded in history." error={tried && missing ? "Write the reason for revoking this pack." : null}>
         <Textarea id="revoke-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
     </ConfirmDialog>

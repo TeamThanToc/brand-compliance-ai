@@ -4,7 +4,7 @@ import type { Band, CampaignOverviewItem, Channel, VersionStatus } from "@bcai/c
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Package, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
@@ -17,6 +17,7 @@ import { api } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { BAND_LABEL, CHANNEL_LABEL, DISABLED, EMPTY, VERSION_STATUS_LABEL } from "../../lib/copy";
 import { age } from "../../lib/format";
+import { preloadPdfjs } from "../../lib/pdf";
 import { can } from "../roles/permissions";
 import { createCampaignAsset } from "./api";
 
@@ -44,6 +45,8 @@ const STAGES: { key: keyof import("@bcai/contracts").CampaignProgressCounts; lab
 
 export function CampaignOverviewPage() {
   const { campaignId = "" } = useParams();
+  // Most visits go on to an artwork: start loading pdf.js now (bug report item 3).
+  useEffect(() => preloadPdfjs(), []);
   const me = useMe();
   const navigate = useNavigate();
   const toast = useToast();

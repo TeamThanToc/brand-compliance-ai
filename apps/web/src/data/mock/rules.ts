@@ -249,7 +249,8 @@ export const rulesMock: Pick<
       const p = s.rulePacks.find((x) => x.id === packId);
       if (!p) fail("NOT_FOUND");
       if (p.status !== "published") fail("INVALID_TRANSITION", "Only a published pack can be revoked.");
-      if (reason.trim().length < 10) fail("VALIDATION_FAILED", "Write a reason of at least 10 characters.");
+      // Same rule as the API (revokePack): a reason is required, with no minimum length (bug report item 27).
+      if (!reason.trim()) fail("VALIDATION_FAILED", "Write the reason for revoking this pack.");
       p.status = "revoked";
       p.revokedReason = reason.trim();
       record(s, u, "PACK_REVOKED", { packRef: `${p.code}@${p.version}`, reason: p.revokedReason });

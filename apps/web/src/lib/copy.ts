@@ -84,6 +84,7 @@ export const EMPTY = {
 export const CONFIRM = {
   submit: (ref: string) => `Submit ${ref} for AI scoring? The submission record and claim register will be locked.`,
   discard: (ref: string) => `Discard draft ${ref}? This draft cannot be restored, and it will remain in version history.`,
+  leaveUnsaved: "Your changes to the submission record are not saved yet. Leave this page and lose them?",
   approve: (ref: string) => `Approve ${ref}? Confirm that all manual checks are verified and no blocking issues remain.`,
   checkerReject: (ref: string) => `Reject ${ref}? This version is final; the Maker will need to upload a new version.`,
   adminReject: (ref: string) => `Reject approved version ${ref}? It cannot be released and the Maker will be notified.`,

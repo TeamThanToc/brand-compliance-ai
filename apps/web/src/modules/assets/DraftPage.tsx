@@ -9,6 +9,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
+import { useLeaveGuard } from "../../components/LeaveGuard";
 import { VersionStatusBadge } from "../../components/badges";
 import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/feedback";
 import { Blocked, Button, Card, EmptyState, Field, Input, LoadingBlock, Mono, Notice, PageHeader, Select, Textarea } from "../../components/ui";
@@ -190,6 +191,8 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const hasProblems = Object.keys(problems).length > 0;
   const set = (k: keyof RecordForm) => (e: { target: { value: string } }) => setForm((x) => ({ ...x, [k]: e.target.value }));
   const versionHome = versionPath(campaign.id, asset.id, v.id);
+  // Leaving with an unsaved record asks first (bug report item 15).
+  const leaveGuard = useLeaveGuard(editable && dirty);
 
   const saveRecord = () =>
     api.updateSubmissionRecord(v.id, {
@@ -212,6 +215,8 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
       return api.submitVersion(v.id, submitKey.current);
     },
     onSuccess: async (sv) => {
+      // Allowed before the refetch: the frozen version redirects away from this page by itself.
+      leaveGuard.allowLeave();
       await invalidate();
       toast(`${sv.displayRef} submitted. AI scoring has started.`);
       void navigate(versionHome);
@@ -220,6 +225,7 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const discard = useMutation({
     mutationFn: () => api.discardDraft(v.id, discardReason.trim() || undefined),
     onSuccess: async (dv) => {
+      leaveGuard.allowLeave();
       await invalidate();
       toast(`${dv.displayRef} discarded. It stays in the version history.`);
       void navigate(assetUrl(campaign.id, asset.id));
@@ -492,6 +498,7 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
           <Textarea id="discard-reason" rows={2} value={discardReason} onChange={(e) => setDiscardReason(e.target.value)} />
         </Field>
       </ConfirmDialog>
+      {leaveGuard.dialog}
     </div>
   );
 }

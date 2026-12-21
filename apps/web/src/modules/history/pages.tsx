@@ -11,8 +11,9 @@ import { HistoryTimeline } from "../../components/records";
 import { Button, Card, Field, Input, LoadingBlock, Mono, PageHeader, Select } from "../../components/ui";
 import { api } from "../../data/client";
 import { EMPTY, OUTCOME_LABEL } from "../../lib/copy";
-import { endOfSgtDay, shortHash, startOfSgtDay } from "../../lib/format";
+import { shortHash } from "../../lib/format";
 import { can } from "../../lib/permissions";
+import { activityQuery, EMPTY_ACTIVITY_FILTERS, type ActivityFilters } from "./filters";
 
 export function VersionHistoryPage() {
   const { versionId = "" } = useParams();
@@ -64,18 +65,13 @@ export function VersionHistoryPage() {
 export function ActivityPage() {
   const { campaignId = "" } = useParams();
   const me = useMe();
-  const [draft, setDraft] = useState({ action: "", outcome: "" as AuditOutcome | "", from: "", to: "" });
+  const [draft, setDraft] = useState<ActivityFilters>(EMPTY_ACTIVITY_FILTERS);
   const [applied, setApplied] = useState(draft);
   const [page, setPage] = useState(1);
   const overview = useQuery({ queryKey: ["campaigns", "overview", campaignId, {}], queryFn: () => api.getCampaignOverview(campaignId, {}) });
-  const filters = {
-    action: applied.action || undefined,
-    outcome: applied.outcome || undefined,
-    from: applied.from ? startOfSgtDay(applied.from) : undefined,
-    to: applied.to ? endOfSgtDay(applied.to) : undefined,
-    page,
-    pageSize: 25,
-  };
+  // Actor choices: the campaign's members (bug report item 24). If the list fails, the filter offers "All" only.
+  const members = useQuery({ queryKey: ["campaigns", "members", campaignId], queryFn: () => api.listCampaignMembers(campaignId), enabled: can(me, "activity.view", campaignId) });
+  const filters = activityQuery(applied, page);
   const q = useQuery({ queryKey: ["history", "activity", campaignId, filters], queryFn: () => api.listCampaignActivity(campaignId, filters), placeholderData: (p) => p });
   if (!can(me, "activity.view", campaignId)) return <Navigate to="/403" replace />;
   if (q.isPending || overview.isPending) return <LoadingBlock rows={8} />;
@@ -93,6 +89,30 @@ export function ActivityPage() {
           setApplied(draft);
         }}
       >
+        <Field label="Actor" htmlFor="a-actor">
+          <Select id="a-actor" value={draft.actorId} onChange={(e) => setDraft({ ...draft, actorId: e.target.value })}>
+            <option value="">All</option>
+            {[...(members.data ?? [])]
+              .sort((a, b) => a.displayName.localeCompare(b.displayName))
+              .map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.displayName}
+                </option>
+              ))}
+          </Select>
+        </Field>
+        <Field label="Asset" htmlFor="a-asset">
+          <Select id="a-asset" value={draft.assetId} onChange={(e) => setDraft({ ...draft, assetId: e.target.value })}>
+            <option value="">All</option>
+            {[...overview.data.assets]
+              .sort((x, y) => x.displayId.localeCompare(y.displayId, undefined, { numeric: true }))
+              .map((a) => (
+                <option key={a.assetId} value={a.assetId}>
+                  {a.displayId} · {a.name}
+                </option>
+              ))}
+          </Select>
+        </Field>
         <Field label="Action" htmlFor="a-action">
           <Input id="a-action" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} placeholder="VERSION_APPROVED" />
         </Field>
