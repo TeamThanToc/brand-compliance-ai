@@ -26,9 +26,20 @@
     ],
     "manifest": {
       "rules": [
-        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
-        { "ruleId": "rul_nf_ad_03", "code": "NF-AD-03", "textHash": "d100000000000000000000000000000000000000000000000000000000000002" },
-        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+        { "ruleId": "rul_nf_lg_03", "code": "NF-LG-03", "textHash": "6f9689183217e44c5e43967de71bfbd03d12d271490e8ed455b840ead4a9cc3a" },
+        { "ruleId": "rul_nf_lg_04", "code": "NF-LG-04", "textHash": "0fa76b1fe090b7593bbc5bf604a9906775ba119c137690e22f0a75dc5be6f57e" },
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "7d34446895c1055529c985149c08e32119d7fcd5ca184713d7c91dcba9f268c6" },
+        { "ruleId": "rul_nf_lg_10", "code": "NF-LG-10", "textHash": "bded3b827533a6a226ef6061744228c31e01fe2c0f31c3c8b611f50c2aaa6fa4" },
+        { "ruleId": "rul_nf_vi_03", "code": "NF-VI-03", "textHash": "5b178d3166a8210350fb3bf7f99dcd7b9bd910c6dab4bed3c9b4e547197b5037" },
+        { "ruleId": "rul_nf_ch_03", "code": "NF-CH-03", "textHash": "a3e47df2568f03674c7edb18ddc90c148eac16a18f9bbadb463d5833580f469d" },
+        { "ruleId": "rul_nf_ad_01", "code": "NF-AD-01", "textHash": "a1827835fb022ba940ad2221a152ff9ea658be9cf6468ee766709a663a58926c" },
+        { "ruleId": "rul_nf_ad_02", "code": "NF-AD-02", "textHash": "0d77c387080a9e51930a330e30875fbb3554b7badca5575ccd9f292f84096c14" },
+        { "ruleId": "rul_nf_ad_03", "code": "NF-AD-03", "textHash": "8c00a1b52cc23c6123dfdc69ad7a343ef097ce9c1aea5828930c049643791302" },
+        { "ruleId": "rul_nf_ad_05", "code": "NF-AD-05", "textHash": "bf7524291c92b23a2ad3a0dd03e5ae5fa901aec20e40802dc18a99fa5adbc4a2" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "f43b6ed2807cb1246b6a4e265e96ba054b9427a899fe2fbb57f9d9f27d20a56a" },
+        { "ruleId": "rul_fsg_ex21_a", "code": "FSG-03 Ex 2.1(a)", "textHash": "39e4600ec1aece0dba84346f249cfa75e2dedfb2d1d9eb08692735fb0cf0f5b9" },
+        { "ruleId": "rul_fsg_ex21_d", "code": "FSG-03 Ex 2.1(d)", "textHash": "58bcfbeef782c6a2343847f17af54c6f022de4a2484450794b0c43783bb12331" },
+        { "ruleId": "rul_fsg_5_6", "code": "FSG-03 §5.6", "textHash": "927381d55cda9ab8afdd6ee5b0b548dd38accc3a15780cfdff269f847e4a8746" }
       ],
       "qaCaseRefs": ["BR-01", "BR-02", "BR-03", "AD-01", "AD-02", "AD-03"]
     },
@@ -60,8 +71,17 @@
     ],
     "manifest": {
       "rules": [
-        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
-        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+        { "ruleId": "rul_nf_lg_03", "code": "NF-LG-03", "textHash": "6f9689183217e44c5e43967de71bfbd03d12d271490e8ed455b840ead4a9cc3a" },
+        { "ruleId": "rul_nf_lg_04", "code": "NF-LG-04", "textHash": "0fa76b1fe090b7593bbc5bf604a9906775ba119c137690e22f0a75dc5be6f57e" },
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "7d34446895c1055529c985149c08e32119d7fcd5ca184713d7c91dcba9f268c6" },
+        { "ruleId": "rul_nf_lg_10", "code": "NF-LG-10", "textHash": "bded3b827533a6a226ef6061744228c31e01fe2c0f31c3c8b611f50c2aaa6fa4" },
+        { "ruleId": "rul_nf_ad_01", "code": "NF-AD-01", "textHash": "a1827835fb022ba940ad2221a152ff9ea658be9cf6468ee766709a663a58926c" },
+        { "ruleId": "rul_nf_ad_02", "code": "NF-AD-02", "textHash": "0d77c387080a9e51930a330e30875fbb3554b7badca5575ccd9f292f84096c14" },
+        { "ruleId": "rul_nf_ad_03", "code": "NF-AD-03", "textHash": "8c00a1b52cc23c6123dfdc69ad7a343ef097ce9c1aea5828930c049643791302" },
+        { "ruleId": "rul_nf_ad_05", "code": "NF-AD-05", "textHash": "bf7524291c92b23a2ad3a0dd03e5ae5fa901aec20e40802dc18a99fa5adbc4a2" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "f43b6ed2807cb1246b6a4e265e96ba054b9427a899fe2fbb57f9d9f27d20a56a" },
+        { "ruleId": "rul_fsg_ex21_a", "code": "FSG-03 Ex 2.1(a)", "textHash": "39e4600ec1aece0dba84346f249cfa75e2dedfb2d1d9eb08692735fb0cf0f5b9" },
+        { "ruleId": "rul_fsg_5_6", "code": "FSG-03 §5.6", "textHash": "927381d55cda9ab8afdd6ee5b0b548dd38accc3a15780cfdff269f847e4a8746" }
       ],
       "qaCaseRefs": ["BR-01", "AD-01", "WF-03"]
     },
@@ -94,9 +114,18 @@
     ],
     "manifest": {
       "rules": [
-        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000001" },
-        { "ruleId": "rul_nf_ch_09", "code": "NF-CH-09", "textHash": "d100000000000000000000000000000000000000000000000000000000000004" },
-        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "d100000000000000000000000000000000000000000000000000000000000003" }
+        { "ruleId": "rul_nf_lg_03", "code": "NF-LG-03", "textHash": "6f9689183217e44c5e43967de71bfbd03d12d271490e8ed455b840ead4a9cc3a" },
+        { "ruleId": "rul_nf_lg_04", "code": "NF-LG-04", "textHash": "0fa76b1fe090b7593bbc5bf604a9906775ba119c137690e22f0a75dc5be6f57e" },
+        { "ruleId": "rul_nf_lg_09", "code": "NF-LG-09", "textHash": "7d34446895c1055529c985149c08e32119d7fcd5ca184713d7c91dcba9f268c6" },
+        { "ruleId": "rul_nf_lg_10", "code": "NF-LG-10", "textHash": "bded3b827533a6a226ef6061744228c31e01fe2c0f31c3c8b611f50c2aaa6fa4" },
+        { "ruleId": "rul_nf_ch_09", "code": "NF-CH-09", "textHash": "51ce777dd67cf2fcde3aa61e2ce082914f9bb80c81476d9e4737ad3e66abb6df" },
+        { "ruleId": "rul_nf_ad_01", "code": "NF-AD-01", "textHash": "a1827835fb022ba940ad2221a152ff9ea658be9cf6468ee766709a663a58926c" },
+        { "ruleId": "rul_nf_ad_02", "code": "NF-AD-02", "textHash": "0d77c387080a9e51930a330e30875fbb3554b7badca5575ccd9f292f84096c14" },
+        { "ruleId": "rul_nf_ad_03", "code": "NF-AD-03", "textHash": "8c00a1b52cc23c6123dfdc69ad7a343ef097ce9c1aea5828930c049643791302" },
+        { "ruleId": "rul_nf_ad_05", "code": "NF-AD-05", "textHash": "bf7524291c92b23a2ad3a0dd03e5ae5fa901aec20e40802dc18a99fa5adbc4a2" },
+        { "ruleId": "rul_fsg_5_4", "code": "FSG-03 §5.4", "textHash": "f43b6ed2807cb1246b6a4e265e96ba054b9427a899fe2fbb57f9d9f27d20a56a" },
+        { "ruleId": "rul_fsg_ex21_a", "code": "FSG-03 Ex 2.1(a)", "textHash": "39e4600ec1aece0dba84346f249cfa75e2dedfb2d1d9eb08692735fb0cf0f5b9" },
+        { "ruleId": "rul_fsg_5_6", "code": "FSG-03 §5.6", "textHash": "927381d55cda9ab8afdd6ee5b0b548dd38accc3a15780cfdff269f847e4a8746" }
       ],
       "qaCaseRefs": ["BR-01", "BR-02", "AD-01", "WF-03"]
     },
