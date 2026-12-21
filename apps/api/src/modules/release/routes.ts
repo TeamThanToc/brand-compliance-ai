@@ -118,6 +118,17 @@ bindRoute(
 
 bindRoute(
   app,
+  routeOf("listReleases"),
+  (c, { session }) =>
+    withStore(c.env, async (store) => {
+      c.header("Cache-Control", "private, no-store");
+      return c.json(await store.releases(session!));
+    }),
+  FLAG,
+);
+
+bindRoute(
+  app,
   routeOf("releaseVersion"),
   (c, { params, session }) =>
     withStore(c.env, async (store) => {

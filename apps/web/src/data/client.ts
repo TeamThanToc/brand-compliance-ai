@@ -48,7 +48,7 @@ export const api: DataAccessClient = {
   ]),
   ...pick(scoringApi, ["getScoringProgress", "retryScoring"]),
   ...pick(reviewApi, ["listReviewQueue", "submitDecision", "listEscalations", "getOverrideRateAnalytics"]),
-  ...pick(releaseApi, ["listReleaseCandidates", "releaseVersion", "getReleaseDetail"]),
+  ...pick(releaseApi, ["listReleaseCandidates", "listReleases", "releaseVersion", "getReleaseDetail"]),
   ...pick(historyApi, ["listVersionHistory", "listCampaignActivity"]),
   ...pick(rulesApi, [
     "listGuidelines",

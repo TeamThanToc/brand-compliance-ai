@@ -3,7 +3,7 @@
 // on the artwork, Retry for failed checks, and the frozen record and claims.
 import type { CheckRun, CheckType, Decision, VersionDetailResponse } from "@bcai/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Download, GitCompare, History, Pencil, ScanSearch } from "lucide-react";
+import { ClipboardList, Download, GitCompare, History, Pencil, Rocket, ScanSearch } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { nextProgressPollMs, settlementKey } from "./polling";
@@ -72,7 +72,7 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
   }, [polledStatus, v.status, v.statusChangedAt, invalidate]);
 
   const history = useQuery({ queryKey: ["history", "version", v.id], queryFn: () => api.listVersionHistory(v.id) });
-  const packs = useQuery({ queryKey: ["rules", "packs"], queryFn: () => api.listRulePacks(), staleTime: 60_000 });
+  const packs = useQuery({ queryKey: ["rules", "packs"], queryFn: () => api.listRulePacks(), staleTime: 60_000, enabled: !d.packs });
   const names = useMemo(() => new Map((history.data ?? []).map((e) => [e.actorId, e.actorName])), [history.data]);
 
   const retry = useMutation({
@@ -100,8 +100,10 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
   const items = latestFindings(d);
   const highlights = highlightsOf(items);
   const packIds = [...new Set(runs.map((r) => r.packId))];
+  // The detail names every pack its runs used, revoked ones included (bug report item 12); the pack list is
+  // only a fallback for an API without `packs`.
   const packRefs = packIds.map((id) => {
-    const p = packs.data?.find((x) => x.id === id);
+    const p = d.packs?.find((x) => x.id === id) ?? packs.data?.find((x) => x.id === id);
     return p ? `${p.code}@${p.version}${p.status === "revoked" ? " (revoked)" : ""}` : id;
   });
   const showProgress = v.status === "scoring" || v.status === "scoring_failed" || runs.some((r) => r.round > 1);
@@ -140,6 +142,11 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
         }
         actions={
           <>
+            {v.status === "released" && d.releaseId && can(me, "export.download", campaign.id) && (
+              <LinkButton variant="primary" to={`/releases/${d.releaseId}`} icon={<Rocket className="size-4" aria-hidden />}>
+                View release
+              </LinkButton>
+            )}
             {canReview && (
               <LinkButton variant="primary" to={`${base(d)}/review`} icon={<ScanSearch className="size-4" aria-hidden />}>
                 Open review

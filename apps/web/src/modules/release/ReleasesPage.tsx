@@ -4,14 +4,14 @@ import type { ReleaseCandidateItem } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PackageCheck, Rocket, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { VersionStatusBadge } from "../../components/badges";
 import { DecisionDialog } from "../../components/DecisionDialog";
 import { ConfirmDialog, useToast } from "../../components/feedback";
 import { ReleaseGateChecklist } from "../../components/records";
-import { Blocked, Button, EmptyState, LoadingBlock, PageHeader } from "../../components/ui";
+import { Blocked, Button, EmptyState, LoadingBlock, Mono, PageHeader } from "../../components/ui";
 import { api } from "../../data/client";
 import { idempotencyKey, useInvalidate } from "../../data/invalidate";
 import { CONFIRM, EMPTY, GATE_MESSAGES } from "../../lib/copy";
@@ -129,6 +129,45 @@ function CandidateCard({ c }: { c: ReleaseCandidateItem }) {
   );
 }
 
+/** Released list (SCR-15): the way back to a release after the release moment (bug report item 2). */
+function ReleasedList() {
+  const q = useQuery({ queryKey: ["release", "released"], queryFn: () => api.listReleases() });
+  return (
+    <section aria-labelledby="released-heading" className="mt-8">
+      <h2 id="released-heading" className="mb-3 text-lg font-semibold text-ink">
+        Released
+      </h2>
+      {q.isPending ? (
+        <LoadingBlock rows={2} />
+      ) : q.error ? (
+        <QueryError error={q.error} onRetry={() => void q.refetch()} />
+      ) : q.data.length === 0 ? (
+        <p className="text-sm text-muted">Nothing released yet.</p>
+      ) : (
+        <ul className="divide-y divide-matte rounded-lg border border-line bg-surface">
+          {q.data.map((r) => (
+            <li key={r.id}>
+              <Link to={`/releases/${r.id}`} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-canvas">
+                <Mono className="font-semibold text-ink">{r.displayId}</Mono>
+                <span className="text-ink-2">
+                  <span className="font-mono">
+                    {r.assetDisplayId} v{r.versionNo}
+                  </span>{" "}
+                  {r.assetName}
+                </span>
+                <span className="text-sm text-muted">{r.campaignName}</span>
+                <span className="ml-auto text-sm text-muted">
+                  Released by {r.releasedByName} · {sgtDateTime(r.releasedAt, false)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ReleasesPage() {
   const me = useMe();
   const q = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates() });
@@ -148,6 +187,7 @@ export function ReleasesPage() {
           ))}
         </ul>
       )}
+      <ReleasedList />
     </div>
   );
 }
