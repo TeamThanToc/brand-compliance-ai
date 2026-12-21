@@ -43,6 +43,13 @@
       "when": 1796716048724,
       "tag": "0005_roles_separation_of_duties",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797866040750,
+      "tag": "0006_scoring_marks_relied_on",
+      "breakpoints": true
     }
   ]
 }

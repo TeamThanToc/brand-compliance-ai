@@ -150,6 +150,7 @@ describe("scoring job", () => {
       rawRef: `raw/${runs[2]!.id}.json`,
       reused: false,
       reusedFromResultId: null,
+      marksReliedOn: [],
       createdAt: NOW,
       findings: [],
     });
