@@ -21,7 +21,7 @@ export function createRulesRoutes(extractor?: GuidelineExtractor) {
   bindRoute(app, list, (c) => withRulesDb(c.env, async (db) => c.json(await listGuidelines(db))), flag);
   bindRoute(app, upload, async (c, { session }) => {
     if (!session) throw new ApiFailure("FORBIDDEN");
-    const { guideline, pageTexts } = await withRulesDb(c.env, (db) => storeGuideline(db, guidelineBucket(c.env), session, c.req.raw));
+    const { guideline, pageTexts } = await withRulesDb(c.env, (db) => storeGuideline(db, guidelineBucket(c.env), session, c.req.raw, c.get("requestId")));
     const template = guideline.code === "NF-BG" && parseNfBgPages(pageTexts).length > 0;
     if (!template && !extractor) {
       await enqueueGuideline(c.env, guideline.id).catch(() => {

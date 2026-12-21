@@ -115,7 +115,7 @@ export function AiUsagePage() {
               {(
                 [
                   ["Database", h.checks.database.ok, h.checks.database.latencyMs],
-                  ["File storage (R2)", h.checks.r2.ok, h.checks.r2.latencyMs],
+                  ["File storage", h.checks.r2.ok, h.checks.r2.latencyMs],
                   [`AI provider (${h.checks.llmProvider.provider})`, h.checks.llmProvider.ok, h.checks.llmProvider.latencyMs],
                 ] as const
               ).map(([label, ok, ms]) => (

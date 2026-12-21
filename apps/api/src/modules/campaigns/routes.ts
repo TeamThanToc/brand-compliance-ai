@@ -22,7 +22,7 @@ function service(db: Parameters<typeof createCampaignService>[0], c: Context<App
   const deps = c.get("deps");
   function missing(): never { throw new Error("Campaign asset integration is not configured"); }
   return createCampaignService(db, {
-    newId: uuidv7, ...historyFor(deps, c.env),
+    newId: uuidv7, now: deps.now, ...historyFor(deps, c.env),
     createAsset: deps.campaignAssets?.createAsset ?? missing,
     overallBands: deps.campaignAssets?.overallBands ?? missing,
   });

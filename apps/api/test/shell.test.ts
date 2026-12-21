@@ -96,6 +96,7 @@ describe("FR-OPS-02 one error shape", () => {
       errors: [],
     },
     { operationId: "flagged", method: "GET", path: "/api/test/flagged", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },
+    { operationId: "badId", method: "GET", path: "/api/test/bad-id", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },
   ]);
   const boom = new Hono<AppEnv>();
   bindRoute(boom, testRoutes[0], () => {
@@ -106,6 +107,11 @@ describe("FR-OPS-02 one error shape", () => {
   });
   bindRoute(boom, testRoutes[2], (c, { params, body }) => c.json({ id: params.id, n: body.n }));
   bindRoute(boom, testRoutes[3], (c) => c.json({ ok: true }), { flag: "off.enabled" });
+  // What drizzle throws when Postgres refuses a mistyped id: a query error whose cause carries SQLSTATE 22P02.
+  bindRoute(boom, testRoutes[4], () => {
+    const pg = Object.assign(new Error('invalid input syntax for type uuid: "abc"'), { code: "22P02" });
+    throw Object.assign(new Error('Failed query: select * from "asset_version" where id = $1'), { name: "DrizzleQueryError", cause: pg });
+  });
 
   it("AC-OPS-02.1 answers a forced database error and a forced provider error with only code, message and requestId, and logs the request id", async () => {
     for (const path of ["/api/test/db", "/api/test/llm"]) {
@@ -130,6 +136,7 @@ describe("FR-OPS-02 one error shape", () => {
       ["/api/test/echo/not-a-uuid", { method: "POST", body: JSON.stringify({ n: 1 }) }, 400, "VALIDATION_FAILED"],
       ["/api/test/echo/0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", { method: "POST", body: "{bad json" }, 400, "VALIDATION_FAILED"],
       ["/api/test/flagged", undefined, 404, "NOT_FOUND"],
+      ["/api/test/bad-id", undefined, 404, "NOT_FOUND"],
     ];
     for (const [path, init, status, code] of cases) {
       const res = await app.request(path, init);
@@ -137,6 +144,7 @@ describe("FR-OPS-02 one error shape", () => {
       const body = await res.json();
       expect(Object.keys(body).sort()).toEqual(ERROR_KEYS);
       expect(body.code).toBe(code);
+      expect(JSON.stringify(body)).not.toMatch(/asset_version|22P02|syntax/);
     }
     const ok = await app.request("/api/test/echo/0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", { method: "POST", body: JSON.stringify({ n: 2 }) });
     expect(await ok.json()).toEqual({ id: "0190f0b4-7d5e-7a8b-9c1d-2e3f4a5b6c7d", n: 2 });

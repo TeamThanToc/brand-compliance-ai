@@ -103,6 +103,7 @@ export const DISABLED = {
   newerVersion: "A newer version exists",
   campaignLocked: "Campaign is locked — new assets disabled",
   campaignArchived: "Campaign is archived",
+  campaignEnded: "Campaign has ended — new assets disabled",
   lastAdmin: "Cannot remove the last campaign Admin",
 };
 

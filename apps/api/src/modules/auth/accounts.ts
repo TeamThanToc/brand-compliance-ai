@@ -2,7 +2,7 @@ import { deliverAccessLink, type SendAccessLink } from "./access-mail.js";
 import { lockSignInEmail } from "./rate-limit.js";
 import { InvitationSchema, RoleSchema, SessionUserSchema, UserSchema, type Role } from "@bcai/contracts";
 import { schema, type Db } from "@bcai/db";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { isUsableLink, newLinkToken, passwordProblem, tokenHash } from "../../../../../packages/domain/src/auth/one-time-links.js";
 import type { Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
@@ -66,22 +66,35 @@ export async function createInvitation(
   input: { email: string; roles: Invitation["roles"] },
   origin: string,
   now: Date,
+  requestId: string,
   send?: SendAccessLink,
 ) {
   await allowInvite(db, actor, campaignId);
-  const [campaign] = await db.select({ name: schema.campaign.name }).from(schema.campaign).where(eq(schema.campaign.id, campaignId));
+  const [campaign] = await db.select({ name: schema.campaign.name, status: schema.campaign.status }).from(schema.campaign).where(eq(schema.campaign.id, campaignId));
   if (!campaign) throw new ApiFailure("NOT_FOUND");
+  // An archived campaign is read-only (FR-CAMP-02); members.ts refuses role changes the same way.
+  if (campaign.status === "archived") throw new ApiFailure("CAMPAIGN_INACTIVE", "This campaign is archived.");
   const token = newLinkToken();
-  const [invitation] = await db.insert(schema.invitation).values({
-    campaignId,
-    email: input.email.toLowerCase(),
-    roles: [...new Set(input.roles)],
-    tokenHash: await tokenHash(token),
-    expiresAt: new Date(now.getTime() + 7 * DAY_MS).toISOString(),
-    createdBy: actor.userId,
-    emailStatus: "failed",
-  }).returning();
-  if (!invitation) throw new ApiFailure("INTERNAL");
+  const roles = [...new Set(input.roles)];
+  // The invitation and its history row commit together (FR-HIST-01); the email goes out after the commit.
+  const invitation = await db.transaction(async (tx) => {
+    const [row] = await tx.insert(schema.invitation).values({
+      campaignId,
+      email: input.email.toLowerCase(),
+      roles,
+      tokenHash: await tokenHash(token),
+      expiresAt: new Date(now.getTime() + 7 * DAY_MS).toISOString(),
+      createdBy: actor.userId,
+      emailStatus: "failed",
+    }).returning();
+    if (!row) throw new ApiFailure("INTERNAL");
+    await tx.insert(schema.auditEvent).values({
+      action: "INVITATION_CREATED", outcome: "ok", actorId: actor.userId,
+      actorRoles: [actor.orgRole === "org_admin" ? "org_admin" : "admin"],
+      requestId, campaignId, detail: { invitationId: row.id, roles },
+    });
+    return row;
+  });
   const inviteUrl = new URL("/invite/" + token, origin).href;
   const emailStatus = await deliverAccessLink({ kind: "invitation", id: invitation.id, to: invitation.email, url: inviteUrl }, send);
   if (emailStatus === "sent") await db.update(schema.invitation).set({ emailStatus }).where(eq(schema.invitation.id, invitation.id));
@@ -165,14 +178,26 @@ export async function issueResetLink(db: Db, actor: Session, userId: string, ori
   if (!user) throw new ApiFailure("NOT_FOUND");
   const token = newLinkToken();
   const expiresAt = new Date(now.getTime() + DAY_MS).toISOString();
-  const [reset] = await db.insert(schema.passwordReset).values({
-    userId, issuedBy: actor.userId, tokenHash: await tokenHash(token), expiresAt, emailStatus: "failed",
-  }).returning({ id: schema.passwordReset.id });
-  if (!reset) throw new ApiFailure("INTERNAL");
+  const reset = await db.transaction(async (tx) => {
+    // Only the newest link works: an older unused one is ended, so a forwarded or leaked link cannot
+    // reset the password after a newer one was issued (FR-AUTH-04, single use).
+    await endOpenResetLinks(tx, userId, now);
+    const [row] = await tx.insert(schema.passwordReset).values({
+      userId, issuedBy: actor.userId, tokenHash: await tokenHash(token), expiresAt, emailStatus: "failed",
+    }).returning({ id: schema.passwordReset.id });
+    if (!row) throw new ApiFailure("INTERNAL");
+    return row;
+  });
   const resetUrl = new URL("/reset-password/" + token, origin).href;
   const emailStatus = await deliverAccessLink({ kind: "password_reset", id: reset.id, to: user.email, url: resetUrl }, send);
   if (emailStatus === "sent") await db.update(schema.passwordReset).set({ emailStatus }).where(eq(schema.passwordReset.id, reset.id));
   return { resetUrl, expiresAt, emailStatus };
+}
+
+/** Marks every unused reset link of the user as used, so none of them can set a password any more. */
+async function endOpenResetLinks(tx: AuthQuery, userId: string, now: Date) {
+  await tx.update(schema.passwordReset).set({ usedAt: now.toISOString() })
+    .where(and(eq(schema.passwordReset.userId, userId), isNull(schema.passwordReset.usedAt)));
 }
 
 function masked(email: string) {
@@ -209,6 +234,7 @@ export async function applyPasswordReset(db: Db, token: string, password: string
       await tx.insert(schema.account).values({ userId: user.id, accountId: user.id, providerId: "credential", password: passwordHash });
     }
     await tx.delete(schema.session).where(eq(schema.session.userId, user.id));
-    await tx.update(schema.passwordReset).set({ usedAt: timestamp }).where(eq(schema.passwordReset.id, reset.id));
+    // This link and every other unused link of the user end with the password change.
+    await endOpenResetLinks(tx, user.id, now);
   });
 }

@@ -74,7 +74,10 @@ export function CampaignOverviewPage() {
   if (q.error) return <QueryError error={q.error} onRetry={() => void q.refetch()} />;
   const { campaign, counts, assets } = q.data;
   const isMaker = can(me, "asset.create", campaignId);
-  const blocked = campaign.status === "locked" ? DISABLED.campaignLocked : campaign.status === "archived" ? DISABLED.campaignArchived : null;
+  // Past the end date the API refuses new assets and uploads (CAMPAIGN_INACTIVE), so the button says why first.
+  const ended = Date.parse(campaign.endsAt) <= Date.now();
+  const blocked =
+    campaign.status === "locked" ? DISABLED.campaignLocked : campaign.status === "archived" ? DISABLED.campaignArchived : ended ? DISABLED.campaignEnded : null;
   const filtered = Boolean(status || channel || band || search);
 
   return (
@@ -164,7 +167,8 @@ export function CampaignOverviewPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (name.trim()) create.mutate();
+            // Enter pressed twice must not create two assets.
+            if (name.trim() && !create.isPending) create.mutate();
           }}
           className="flex flex-col gap-3"
         >

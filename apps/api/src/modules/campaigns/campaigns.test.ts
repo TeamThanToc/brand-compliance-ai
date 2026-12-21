@@ -80,3 +80,39 @@ it("AC-CAMP-02.2 records the old and new end dates when the end date changes", a
     action: "CAMPAIGN_UPDATED", campaignId, detail: { endsAt: { from: before, to: after } },
   });
 });
+
+const NOW = new Date("2026-12-21T04:00:00.000Z");
+const PAST = "2026-12-20T15:59:59.000Z";
+const LATER = "2027-03-31T15:59:59.000Z";
+
+it("FR-CAMP-01 refuses an end date that has already passed", async () => {
+  const { db } = fakeDatabase({ orgRole: "org_admin", roles: [] });
+  const deps = { ...dependencies(), now: () => NOW };
+  await expect(createCampaignService(db, deps).create(
+    { userId: adminId, requestId: "request-test" },
+    { name: "Q1 Cashback", ownerId, endsAt: PAST },
+  )).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  expect(deps.recordEvent).not.toHaveBeenCalled();
+});
+
+it("FR-CAMP-02 refuses moving the end date into the past, but saves other changes to an ended campaign", async () => {
+  const stored = { id: campaignId, name: "Q1 Cashback", ownerId, reviewDeadline: null, endsAt: LATER, status: "active" };
+  const deps = { ...dependencies(), now: () => NOW };
+  const open = fakeDatabase({ orgRole: "member", roles: ["admin"] }, stored);
+  await expect(createCampaignService(open.db, deps).update({ userId: ownerId, requestId: "request-test" }, campaignId, { endsAt: PAST }))
+    .rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+
+  const ended = fakeDatabase({ orgRole: "member", roles: ["admin"] }, { ...stored, endsAt: PAST });
+  await expect(createCampaignService(ended.db, deps).update({ userId: ownerId, requestId: "request-test" }, campaignId, { name: "Q1 Cashback (ended)", endsAt: PAST }))
+    .resolves.toMatchObject({ name: "Q1 Cashback (ended)", endsAt: PAST });
+});
+
+it("FR-CAMP-06 refuses a new asset once the campaign's end date has passed", async () => {
+  const { db } = fakeDatabase({ orgRole: "member", roles: ["maker"] }, {
+    id: campaignId, name: "Q1 Cashback", ownerId, reviewDeadline: null, endsAt: PAST, status: "active",
+  });
+  const deps = { ...dependencies(), now: () => NOW };
+  await expect(createCampaignService(db, deps).createAsset({ userId: ownerId, requestId: "request-test" }, campaignId, { name: "Standee Orchard Road" }))
+    .rejects.toMatchObject({ code: "CAMPAIGN_INACTIVE" });
+  expect(deps.createAsset).not.toHaveBeenCalled();
+});

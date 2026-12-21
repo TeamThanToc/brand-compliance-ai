@@ -72,7 +72,7 @@ async function readUpload(request: Request) {
   return { file, meta: parsed.data };
 }
 
-export async function storeGuideline(db: Db, bucket: GuidelineBucket, actor: Session, request: Request) {
+export async function storeGuideline(db: Db, bucket: GuidelineBucket, actor: Session, request: Request, requestId: string) {
   const { file, meta } = await readUpload(request);
   const code = meta.code.trim().toUpperCase();
   const title = meta.title.trim();
@@ -91,11 +91,20 @@ export async function storeGuideline(db: Db, bucket: GuidelineBucket, actor: Ses
     if (!texts) throw new ApiFailure("INTERNAL");
     written.push(textsKey);
     keepObjects = true;
-    const [row] = await db.insert(schema.guideline).values({
-      id, code, title, versionLabel, kind: meta.kind, language: meta.language, r2Key: key,
-      sha256: meta.sha256, originalName: file.name, pageTextsR2Key: textsKey,
-      pageCount: meta.pageCount, ingestionStatus: "pending", createdBy: actor.userId,
-    }).onConflictDoNothing({ target: [schema.guideline.code, schema.guideline.versionLabel] }).returning();
+    // The guideline row and its history row commit together (FR-HIST-01).
+    const row = await db.transaction(async (tx) => {
+      const [inserted] = await tx.insert(schema.guideline).values({
+        id, code, title, versionLabel, kind: meta.kind, language: meta.language, r2Key: key,
+        sha256: meta.sha256, originalName: file.name, pageTextsR2Key: textsKey,
+        pageCount: meta.pageCount, ingestionStatus: "pending", createdBy: actor.userId,
+      }).onConflictDoNothing({ target: [schema.guideline.code, schema.guideline.versionLabel] }).returning();
+      if (!inserted) return null;
+      await tx.insert(schema.auditEvent).values({
+        action: "GUIDELINE_UPLOADED", outcome: "ok", actorId: actor.userId, actorRoles: ["org_admin"], requestId,
+        detail: { guidelineId: inserted.id, code, versionLabel, pageCount: meta.pageCount, sha256: meta.sha256 },
+      });
+      return inserted;
+    });
     if (!row) {
       keepObjects = false;
       throw new ApiFailure("VALIDATION_FAILED", "A guideline already uses that code and version.");

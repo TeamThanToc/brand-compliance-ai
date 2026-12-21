@@ -51,7 +51,9 @@ export function DataTable<T>({
   if (data.length === 0 && empty) return <>{empty}</>;
 
   return (
-    <div className="card-elevated overflow-x-auto rounded-lg border border-line bg-surface">
+    // `relative` keeps the table's screen-reader-only labels (absolutely positioned) inside this scroll box;
+    // without it they are placed against the page and widen it on a phone (390 px).
+    <div className="card-elevated relative overflow-x-auto rounded-lg border border-line bg-surface">
       <table className="w-full min-w-[640px] border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead className="bg-canvas/70">

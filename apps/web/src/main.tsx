@@ -8,15 +8,20 @@ import "@fontsource-variable/lexend";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./styles.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { router } from "./app/router";
+import { sessionRecheck } from "./app/session-expiry";
 import { ToastProvider } from "./components/feedback";
 import { isApiError } from "./data/errors";
 
-const queryClient = new QueryClient({
+// A FORBIDDEN answer may mean the session expired: read it again, so an expired session goes to Sign in.
+const onRefused = sessionRecheck(() => queryClient);
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onRefused }),
+  mutationCache: new MutationCache({ onError: onRefused }),
   defaultOptions: {
     queries: {
       // An API answer (404, 403, 409 …) is final; only network-level failures are retried once.

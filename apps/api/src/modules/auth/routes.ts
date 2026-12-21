@@ -88,7 +88,7 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
     const now = c.get("deps").now();
     c.header("Cache-Control", "private, no-store");
     return c.json(await createInvitation(
-      db, signedIn(session), params.campaignId, body, accessOrigin(c.env, c.req.url), now, createAccessMailer(db, c.env, now),
+      db, signedIn(session), params.campaignId, body, accessOrigin(c.env, c.req.url), now, c.get("requestId"), createAccessMailer(db, c.env, now),
     ), 201);
   }), flag);
 

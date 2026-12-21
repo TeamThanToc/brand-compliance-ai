@@ -6,8 +6,9 @@ import { createContext, useContext, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { api } from "../data/client";
 import { can as canDo, type Action } from "../lib/permissions";
+import { SESSION_QUERY_KEY } from "./session-expiry";
 
-export const SESSION_KEY = ["auth", "session"] as const;
+export const SESSION_KEY = SESSION_QUERY_KEY;
 
 export function useSessionQuery() {
   return useQuery({ queryKey: SESSION_KEY, queryFn: () => api.getSession(), staleTime: 60_000 });

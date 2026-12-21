@@ -2,7 +2,7 @@
 // details and status, members and invitations, rule pack per channel, allowed marks.
 import type { AllowedMark, Campaign, CampaignStatus, Channel, Role } from "@bcai/contracts";
 import { canChangeCampaignStatus } from "../../../../../packages/domain/src/campaigns/index";
-import { isEnabled } from "../../app/flags";
+import { useFlag } from "../../app/flags-context";
 import { UPLOAD_LIMITS } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, CirclePause, CirclePlay, ImagePlus, Save, UserPlus } from "lucide-react";
@@ -15,7 +15,7 @@ import { CampaignHeader } from "../../components/CampaignHeader";
 import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/feedback";
 import { CopyableLinkField } from "../../components/records";
 import { Button, Card, Checkbox, EmptyState, Field, Input, LoadingBlock, Notice, Select, Tabs } from "../../components/ui";
-import { api } from "../../data/client";
+import { api, MOCK_MODE } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { CHANNEL_LABEL, CONFIRM, DISABLED, ROLE_LABEL } from "../../lib/copy";
 import { endOfSgtDay, sgtDate, sgtDateTime, startOfSgtDay, toDateInput } from "../../lib/format";
@@ -32,7 +32,8 @@ const CHANNELS = Object.keys(CHANNEL_LABEL) as Channel[];
 function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolean }) {
   const invalidate = useInvalidate();
   const toast = useToast();
-  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id), enabled: isEnabled("roles.enabled") });
+  const rolesOn = useFlag("roles.enabled");
+  const members = useQuery({ queryKey: ["campaigns", "members", campaign.id], queryFn: () => api.listCampaignMembers(campaign.id), enabled: rolesOn });
   const [name, setName] = useState(campaign.name);
   const [ownerId, setOwnerId] = useState(campaign.ownerId);
   const [deadline, setDeadline] = useState(toDateInput(campaign.reviewDeadline));
@@ -62,6 +63,8 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
   });
 
   const admins = (members.data ?? []).filter((m) => m.roles.includes("admin"));
+  // A new end date in the past would block every upload and release at once; an unchanged one can stay.
+  const endInPast = endsAt !== toDateInput(campaign.endsAt) && endsAt < toDateInput(new Date().toISOString());
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card title="Details">
@@ -69,7 +72,7 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate();
+            if (!endInPast) save.mutate();
           }}
         >
           {save.error && <ErrorBanner error={save.error} />}
@@ -78,7 +81,7 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
               <Input id="s-name" value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Owner" htmlFor="s-owner" hint="Ownership moves only to another Admin of this campaign.">
-              <Select id="s-owner" value={ownerId} disabled={!isEnabled("roles.enabled") || !members.isSuccess} onChange={(e) => setOwnerId(e.target.value)}>
+              <Select id="s-owner" value={ownerId} disabled={!rolesOn || !members.isSuccess} onChange={(e) => setOwnerId(e.target.value)}>
                 {admins.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.displayName}
@@ -91,12 +94,12 @@ function DetailsTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
               <Field label="Review deadline (SGT)" htmlFor="s-deadline">
                 <Input id="s-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
               </Field>
-              <Field label="End date (SGT)" htmlFor="s-end" hint="Release is blocked after this day (gate 4)." required>
-                <Input id="s-end" type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              <Field label="End date (SGT)" htmlFor="s-end" hint="Release is blocked after this day (gate 4)." error={endInPast ? "The end date cannot be in the past." : undefined} required>
+                <Input id="s-end" type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} aria-invalid={endInPast} />
               </Field>
             </div>
             <div>
-              <Button type="submit" variant="primary" icon={<Save className="size-4" aria-hidden />} loading={save.isPending}>
+              <Button type="submit" variant="primary" icon={<Save className="size-4" aria-hidden />} loading={save.isPending} disabled={endInPast}>
                 Save settings
               </Button>
             </div>
@@ -193,7 +196,7 @@ function MembersTab({ campaign, readOnly }: { campaign: Campaign; readOnly: bool
         >
           <fieldset disabled={readOnly} className="flex flex-col gap-4">
             {invite.error && <ErrorBanner error={invite.error} />}
-            <Field label="Email" htmlFor="inv-email" hint="Use a fictional @example.com address in the demo. An address containing “bounce” shows a failed email." required>
+            <Field label="Email" htmlFor="inv-email" hint={MOCK_MODE ? "Use a fictional @example.com address in the demo. An address containing “bounce” shows a failed email." : "Use a fictional @example.com address in the demo."} required>
               <Input id="inv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="new.maker@example.com" />
             </Field>
             <fieldset>
@@ -544,13 +547,13 @@ export function CampaignSettingsPage() {
   const { campaignId = "" } = useParams();
   const me = useMe();
   const [tab, setTab] = useState<Tab>("details");
+  const rolesEnabled = useFlag("roles.enabled");
   const q = useQuery({ queryKey: ["campaigns", "overview", campaignId, {}], queryFn: () => api.getCampaignOverview(campaignId) });
   if (!can(me, "campaign.manage", campaignId)) return <Navigate to="/403" replace />;
   if (q.isPending) return <LoadingBlock rows={6} />;
   if (q.error) return <QueryError error={q.error} />;
   const campaign = q.data.campaign;
   const readOnly = campaign.status === "archived";
-  const rolesEnabled = isEnabled("roles.enabled");
   const activeTab = tab === "members" && !rolesEnabled ? "details" : tab;
   return (
     <div>

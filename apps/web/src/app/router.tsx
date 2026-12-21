@@ -1,7 +1,7 @@
 // Owner: Leader (Ownership.md). Routes (UX-UI.md §6.3.1, ADR-060): public screens, the signed-in shell
 // with every module's screens from the generated registry, and the SCR-26 error routes.
 import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from "react-router";
 import { toApiError } from "../data/errors";
 import { request } from "../data/http";
@@ -9,10 +9,9 @@ import { moduleScreens } from "../screens.gen";
 import { AppShell } from "./AppShell";
 import { ErrorState, RouteErrorBoundary, StatusPage } from "./errors";
 import { isEnabled, MOCK_FLAGS } from "./flags";
+import { FlagsContext, useServerFlags } from "./flags-context";
 import type { ScreenDef } from "./screen";
 import { RequireSession } from "./session";
-
-const FlagsContext = createContext<Readonly<Record<string, boolean>> | undefined>(undefined);
 
 function FlagsLoader() {
   const q = useQuery({
@@ -39,13 +38,13 @@ function FlagsLoader() {
 }
 
 function FlagGuard({ flag, children }: { flag?: string; children: ReactNode }) {
-  const serverFlags = useContext(FlagsContext);
+  const serverFlags = useServerFlags();
   if (!isEnabled(flag, serverFlags)) return <ErrorState kind={404} />;
   return <>{children}</>;
 }
 
 function FlaggedAppShell() {
-  const serverFlags = useContext(FlagsContext);
+  const serverFlags = useServerFlags();
   const screens = useMemo(() => [...moduleScreens].filter((s) => isEnabled(s.flag, serverFlags)), [serverFlags]);
   return (
     <RequireSession>

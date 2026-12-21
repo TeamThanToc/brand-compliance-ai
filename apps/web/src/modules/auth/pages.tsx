@@ -16,6 +16,7 @@ import { api, MOCK_MODE } from "../../data/client";
 import { toApiError } from "../../data/errors";
 import { demo } from "../../data/mock";
 import { NOTICES } from "../../lib/copy";
+import { safeNextPath } from "../../lib/next-path";
 import { sgtDateTime } from "../../lib/format";
 import { PASSWORD_HINT, passwordSchema } from "./password";
 
@@ -80,7 +81,7 @@ export function SignInPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const resetSession = useResetSession();
-  const next = params.get("next") || "/";
+  const next = safeNextPath(params.get("next"));
   const form = useForm<z.infer<typeof signInSchema>>({ resolver: zodResolver(signInSchema), defaultValues: { email: "", password: "" } });
   const signIn = useMutation({
     mutationFn: (v: z.infer<typeof signInSchema>) => api.signIn(v),
@@ -98,14 +99,14 @@ export function SignInPage() {
   });
 
   useEffect(() => form.setFocus("email"), [form]);
-  if (session.data) return <Navigate to="/" replace />;
+  if (session.data) return <Navigate to={next} replace />;
   const err = signIn.error ? toApiError(signIn.error) : null;
 
   return (
     <AuthCard title="Sign in" subtitle="Invitation-only workspace. No self-registration.">
       <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => signIn.mutate(v))}>
         {err &&
-          (err.code === "VALIDATION_FAILED" || err.code === "RATE_LIMITED" ? (
+          (err.code === "VALIDATION_FAILED" || err.code === "RATE_LIMITED" || err.code === "FORBIDDEN" ? (
             <Notice tone="fail" role="alert">
               {err.message}
             </Notice>

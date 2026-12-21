@@ -2,7 +2,7 @@ import { api } from "../../data/client";
 // Owner: M1 (Ownership.md). SCR-11 Version comparison (FR-ASSET-07, ADR-049): the version against its
 // predecessor side by side (page, zoom and pan locked together) or as an opacity overlay, with the
 // metadata, claim, score and finding differences. View changes are client state only.
-import type { Band, VersionComparisonResponse, VersionDetailResponse } from "@bcai/contracts";
+import type { Band, CheckType, VersionComparisonResponse, VersionDetailResponse } from "@bcai/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Columns2, Layers, Link2, Link2Off, Monitor } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -38,7 +38,10 @@ function DiffPill({ status }: { status: "added" | "removed" | "changed" | "uncha
   return <span className={cx("inline-flex rounded-full border px-2 text-xs font-semibold", tone)}>{label}</span>;
 }
 
-function ScoreLine({ side, diffs }: { side: "previous" | "current"; diffs: VersionComparisonResponse["scoreDiffs"] }) {
+/** A band a Checker overrode is labelled "Overridden", as on the version page (FR-REV-03), so a low score next to PASS is explained. */
+const overridden = (detail: VersionDetailResponse, checkType: CheckType) => detail.decisions.some((x) => x.kind === "override" && x.checkType === checkType);
+
+function ScoreLine({ side, diffs, detail }: { side: "previous" | "current"; diffs: VersionComparisonResponse["scoreDiffs"]; detail: VersionDetailResponse }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {diffs.map((d) => {
@@ -48,7 +51,7 @@ function ScoreLine({ side, diffs }: { side: "previous" | "current"; diffs: Versi
         return (
           <li key={d.checkType} className="flex items-center gap-1.5">
             <span className="text-muted">Check {CHECK_NO[d.checkType]}</span>
-            <BandBadge band={band} />
+            <BandBadge band={band} isOverride={overridden(detail, d.checkType)} />
             <span className="tabular">{score ?? "—"}</span>
             {delta !== null && delta !== 0 && <span className={cx("text-xs font-semibold tabular", delta > 0 ? "text-pass-text" : "text-fail-text")}>({delta > 0 ? `+${delta}` : delta})</span>}
           </li>
@@ -208,7 +211,7 @@ export function ComparePage() {
                 showRegionList={false}
                 label={`${label} v${d.version.versionNo}`}
               />
-              <ScoreLine side={label === "Previous" ? "previous" : "current"} diffs={scoreDiffs} />
+              <ScoreLine side={label === "Previous" ? "previous" : "current"} diffs={scoreDiffs} detail={d} />
             </section>
           ))}
         </div>
@@ -233,8 +236,8 @@ export function ComparePage() {
             label="Overlay"
           />
           <div className="grid gap-2 sm:grid-cols-2">
-            <ScoreLine side="previous" diffs={scoreDiffs} />
-            <ScoreLine side="current" diffs={scoreDiffs} />
+            <ScoreLine side="previous" diffs={scoreDiffs} detail={p} />
+            <ScoreLine side="current" diffs={scoreDiffs} detail={c} />
           </div>
         </section>
       )}
@@ -300,12 +303,12 @@ export function ComparePage() {
                   </th>
                   <td className="py-1.5">
                     <span className="inline-flex items-center gap-1.5">
-                      <BandBadge band={d.previousBand} /> <span className="tabular">{d.previousScore ?? "—"}</span>
+                      <BandBadge band={d.previousBand} isOverride={overridden(p, d.checkType)} /> <span className="tabular">{d.previousScore ?? "—"}</span>
                     </span>
                   </td>
                   <td className="py-1.5">
                     <span className="inline-flex items-center gap-1.5">
-                      <BandBadge band={d.currentBand} /> <span className="tabular">{d.currentScore ?? "—"}</span>
+                      <BandBadge band={d.currentBand} isOverride={overridden(c, d.checkType)} /> <span className="tabular">{d.currentScore ?? "—"}</span>
                     </span>
                   </td>
                 </tr>
