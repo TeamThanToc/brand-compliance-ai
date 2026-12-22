@@ -107,6 +107,35 @@ it("FR-CAMP-02 refuses moving the end date into the past, but saves other change
     .resolves.toMatchObject({ name: "Q1 Cashback (ended)", endsAt: PAST });
 });
 
+it("FR-CAMP-06 a repeated create request with the same key returns the first asset and records it once", async () => {
+  const stored = { id: campaignId, name: "Q1 Cashback", ownerId, reviewDeadline: null, endsAt: LATER, status: "active" };
+  const { db } = fakeDatabase({ orgRole: "member", roles: ["maker"] }, stored);
+  const assets = new Map<string, Record<string, unknown>>();
+  const base = db.query.bind(db);
+  db.query = (async (sql: string, params: unknown[] = []) => {
+    if (sql.includes("FROM asset WHERE id")) return { rows: assets.has(params[0] as string) ? [assets.get(params[0] as string)!] : [] };
+    return base(sql, params);
+  }) as SqlExecutor["query"];
+  db.transaction = (run) => run(db);
+  const deps = {
+    ...dependencies(), now: () => NOW,
+    createAsset: vi.fn(async (_tx: SqlExecutor, input: { id?: string; campaignId: string; name: string; actorId: string }) => {
+      const asset = { id: input.id!, displayId: `AS-${assets.size + 101}`, campaignId: input.campaignId, name: input.name, createdBy: input.actorId, versionCounter: 0, createdAt: NOW.toISOString() };
+      assets.set(asset.id, asset);
+      return asset;
+    }),
+  };
+  const service = createCampaignService(db, deps);
+  const request = () => service.createAsset({ userId: ownerId, requestId: "request-test" }, campaignId, { name: "Standee", requestKey: "key-12345678" });
+  const first = await request();
+  await expect(request()).resolves.toEqual(first);
+  expect(deps.createAsset).toHaveBeenCalledTimes(1);
+  expect(deps.recordEvent).toHaveBeenCalledTimes(1);
+  // The same key with another name is a different request, not a silent replay.
+  await expect(service.createAsset({ userId: ownerId, requestId: "request-test" }, campaignId, { name: "Flyer", requestKey: "key-12345678" }))
+    .rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+});
+
 it("FR-CAMP-06 refuses a new asset once the campaign's end date has passed", async () => {
   const { db } = fakeDatabase({ orgRole: "member", roles: ["maker"] }, {
     id: campaignId, name: "Q1 Cashback", ownerId, reviewDeadline: null, endsAt: PAST, status: "active",

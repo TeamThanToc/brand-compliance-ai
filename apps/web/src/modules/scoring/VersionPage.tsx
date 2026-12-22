@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Download, GitCompare, History, Pencil, Rocket, ScanSearch } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { nextProgressPollMs, settlementKey } from "./polling";
+import { nextProgressPollMs, progressRefetch, settlementKey } from "./polling";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
@@ -62,8 +62,7 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
     queryFn: () => api.getScoringProgress(v.id),
     enabled: scoring,
     refetchInterval: (q) => nextProgressPollMs({ scoring, status: q.state.status, data: q.state.data }),
-    // Intervals pause in a hidden tab: read again as soon as the person comes back, so it never stays "Running".
-    refetchOnWindowFocus: true,
+    ...progressRefetch,
   });
   // Polling stops once every run has settled; key by round statusChangedAt so Retry reloads cleanly (FR-SCORE-13).
   const settled = useRef<string | null>(null);

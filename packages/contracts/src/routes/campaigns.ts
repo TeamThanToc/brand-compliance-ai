@@ -201,7 +201,11 @@ export const campaignRoutes = defineRoutes([
     screens: ["SCR-05"],
     access: allow.roles("maker"),
     params: CampaignParams,
-    body: { kind: "json", schema: z.object({ name: z.string().min(1).max(120) }) },
+    body: { kind: "json", schema: z.object({
+      name: z.string().min(1).max(120),
+      /** Repeat it when retrying: the same key never creates a second asset. */
+      requestKey: z.string().min(8).max(100).optional(),
+    }) },
     success: { status: 201, schema: AssetSchema },
     errors: ["CAMPAIGN_INACTIVE"],
   },

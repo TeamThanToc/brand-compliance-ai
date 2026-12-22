@@ -92,7 +92,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const measurements = d.measurements ?? [];
   const unmeasured = measurements.filter((m) => !measured.has(m.code));
   const actReason = isPreparer ? DISABLED.preparedThis : !isChecker ? "Only a Checker of this campaign can decide" : !d.isLatest ? DISABLED.newerVersion : !open ? `Decisions are closed (${VERSION_STATUS_LABEL[v.status]})` : null;
-  const approveReason = actReason ?? (visual.blocked ? "Check the Nera preflight before approval" : null) ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : unmeasured.length ? `Confirm ${unmeasured.length} measured rule${unmeasured.length === 1 ? "" : "s"}` : null);
+  const approveReason = actReason ?? (visual.blocked ? "Check the Nera preflight before approval" : null) ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : unmeasured.length ? `Confirm ${unmeasured.length} pack rule${unmeasured.length === 1 ? "" : "s"}` : null);
 
   const decide = useMutation({
     mutationFn: (p: ReviewDecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
@@ -409,8 +409,8 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           />
 
           {measurements.length > 0 && (
-            <Card title="Measure before approving">
-              <p className="mb-2 text-xs text-muted">Measure each rule on the original at its display size. Approval is refused until every rule is confirmed.</p>
+            <Card title="Check by hand before approving">
+              <p className="mb-2 text-xs text-muted">Check each rule on the original at its display size. Approval is refused until every rule is confirmed.</p>
               <ul className="flex flex-col gap-2 text-sm">
                 {measurements.map((m) => (
                   <li key={m.code}>

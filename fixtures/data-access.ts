@@ -105,7 +105,7 @@ export interface DataAccessClient {
   endAllowedMark(campaignId: string, markId: string, validUntil: string): Promise<AllowedMark>;
 
   // Assets, Versions & Claims (SCR-05, SCR-07, SCR-08, SCR-09, SCR-10, SCR-11)
-  createAsset(campaignId: string, input: { name: string }): Promise<Asset>;
+  createAsset(campaignId: string, input: { name: string; requestKey?: string }): Promise<Asset>;
   getAssetWithVersions(campaignId: string, assetId: string): Promise<AssetWithVersionsResponse>;
   uploadVersion(
     assetId: string,

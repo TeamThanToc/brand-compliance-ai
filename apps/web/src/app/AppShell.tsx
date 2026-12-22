@@ -148,7 +148,7 @@ export function AppShell({ screens }: { screens: ScreenDef[] }) {
         Skip to main content
       </a>
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur no-print">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 md:px-6">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-6">
           <button type="button" className="rounded-md p-2 text-ink-2 hover:bg-subtle md:hidden" aria-label="Open navigation" onClick={() => setDrawer(true)}>
             <Menu className="size-5" aria-hidden />
           </button>

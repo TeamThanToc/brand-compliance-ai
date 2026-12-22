@@ -71,7 +71,7 @@ function approvalPlan(facts: ReviewFacts, input: DecisionInput, comment: string 
   const measured = [...(facts.measurements ?? [])];
   const confirmed = new Set(input.confirmedRuleCodes);
   const unmeasured = measured.filter((code) => !confirmed.has(code));
-  if (unmeasured.length > 0) issues.push(`confirm the measurement of ${unmeasured.join(", ")}`);
+  if (unmeasured.length > 0) issues.push(`confirm the manual check of ${unmeasured.join(", ")}`);
   if (facts.escalated) issues.push("resolve the open escalation");
   if (issues.length > 0) return { error: "VALIDATION_FAILED", message: `Approval blocked: ${issues.join("; ")}.` };
   return { comment, manualIds: required, ...(measured.length ? { confirmedRuleCodes: measured } : {}), status: "approved" };

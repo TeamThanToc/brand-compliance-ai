@@ -10,7 +10,7 @@ import type { SqlExecutor } from "./modules/roles/database.js";
 const BAND_ORDER: Record<Band, number> = { fail: 0, review: 1, pass: 2, na: 3 };
 
 /** M1's port: inserts the asset inside the caller's transaction (display id from asset_display_seq). */
-async function createAsset(tx: SqlExecutor, input: { campaignId: string; name: string; actorId: string }): Promise<Asset> {
+async function createAsset(tx: SqlExecutor, input: { id?: string; campaignId: string; name: string; actorId: string }): Promise<Asset> {
   const { rows } = await tx.query<{
     id: string; displayId: string; campaignId: string; name: string;
     createdBy: string; versionCounter: number; createdAt: Date | string;
@@ -19,7 +19,7 @@ async function createAsset(tx: SqlExecutor, input: { campaignId: string; name: s
      VALUES ($1, $2, $3, $4)
      RETURNING id, display_id AS "displayId", campaign_id AS "campaignId", name,
                created_by AS "createdBy", version_counter AS "versionCounter", created_at AS "createdAt"`,
-    [uuidv7(), input.campaignId, input.name, input.actorId],
+    [input.id ?? uuidv7(), input.campaignId, input.name, input.actorId],
   );
   const row = rows[0]!;
   return { ...row, createdAt: new Date(row.createdAt).toISOString() };
