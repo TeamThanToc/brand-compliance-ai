@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { MOCK_MODE } from "../data/client";
 import { openPdf } from "../lib/pdf";
 import { inspectPages, neraApplies, disclosureAlerts, combinedBand } from "../lib/nera";
 
@@ -39,7 +40,8 @@ async function pixels(url: string, mime: string) {
 }
 type Input={id:string;mime:string;channel:string|null;pageCount:number;intent:string|null};
 export function useNeraCheck(packs:readonly {code:string}[]|undefined,v:Input,url:string|undefined,claims:number){
-  const enabled=neraApplies(packs,v.channel);
+  // The prototype's placeholder artwork is not Nera artwork: measuring it would only report noise.
+  const enabled=!MOCK_MODE&&neraApplies(packs,v.channel);
   const width=v.channel==="web"?1200:360;
   const scan=useQuery({queryKey:["nera-preflight",v.id,width,url],enabled:enabled&&!!url,
     queryFn:async()=>inspectPages(await pixels(url!,v.mime),width),retry:false,staleTime:Infinity});
