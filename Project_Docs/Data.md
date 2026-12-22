@@ -1,7 +1,9 @@
 # Data — Brand Compliance AI
 
-**Status:** v0.4 (Stage 5, 2026-12-07) · **Stack:** Neon Postgres, Drizzle ORM, Cloudflare Workers KV for files (ADR-064; R2 before)
+**Status:** v0.5 (2026-12-21) · **Stack:** Neon Postgres, Drizzle ORM, Cloudflare Workers KV for files (ADR-064; R2 before)
 Related: `Architecture.md` (state machine, jobs, release gates), `AI-ML.md` (results and findings), `Cybersecurity.md`.
+
+**What changed in v0.5:** `check_result.marks_relied_on` (migration 0006), so release gate 6 knows which allowed marks Check 01 relied on (bug report item 6).
 
 **What changed in v0.4:** the tables are now code in `packages/db/src/schema/` (one file per owning slot, ADR-057) and `packages/db/migrations/0000_init.sql`; columns the API contract needs were added: `created_at` on asset, claim, allowed_mark, guideline, rule and rule_pack; `mime` on allowed_mark; `page_count` on guideline. Better Auth's `user`, `session`, `account` and `verification` are in `auth.ts`.
 
@@ -73,7 +75,7 @@ Conventions: `uuid` primary keys (v7), `timestamptz` in UTC, enums as `text` wit
 | Table | Columns | Notes |
 |---|---|---|
 | `check_run` | `id`, `display_id` (`RUN-0042`), `version_id`, `check_type`, `round`, `status` (`pending`/`running`/`succeeded`/`failed`/`na`), `na_reason`, `pack_id`, `attempts`, `lease_until`, `error_code`, `error_message`, `created_at`, `settled_at` | `UNIQUE(version_id, check_type, round)`. Retry by a person = new round. **Rows are the job state** |
-| `check_result` | `id`★, `run_id`★ (unique), `version_id`★, `check_type`★, `model_score`★, `final_score`★, `band`★ (`pass`/`review`/`fail`), `gates_applied`★ (text[]), `reason`★, `uncertainty`★, `model_id`★, `prompt_version`★, `schema_version`★, `raw_ref`★, `reused`★ (bool), `reused_from_result_id`★, `created_at`★ | One result per succeeded run; insert-only. A reused result (FR-SCORE-12, P-20) copies the original's scores and findings and points to it |
+| `check_result` | `id`★, `run_id`★ (unique), `version_id`★, `check_type`★, `model_score`★, `final_score`★, `band`★ (`pass`/`review`/`fail`), `gates_applied`★ (text[]), `reason`★, `uncertainty`★, `model_id`★, `prompt_version`★, `schema_version`★, `raw_ref`★, `reused`★ (bool), `reused_from_result_id`★, `marks_relied_on`★ (uuid[] of `allowed_mark`, null on results written before v0.5), `created_at`★ | One result per succeeded run; insert-only. A reused result (FR-SCORE-12, P-20) copies the original's scores, findings and marks relied on, and points to it. `marks_relied_on` lists the allowed marks Check 01 matched (empty for Checks 02 and 03); release gate 6 re-checks their validity (FR-REL-02) |
 | `finding` | `id`★, `result_id`★, `kind`★ (`violation`/`missing_evidence`/`manual_check`/`suspected_injection`/`unreadable`), `rule_id`★, `quote`★, `quote_verified`★, `evidence`★, `page`★, `region`★ (normalised box), `severity`★, `confidence`★ | Insert-only; a result can have many findings |
 | `provider_file` | `version_id`, `provider`, `file_ref`, `uploaded_at`, `expires_at`, `deleted_at` | Gemini Files API handle, shared by the three checks (ADR-033) |
 

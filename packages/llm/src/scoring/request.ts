@@ -24,6 +24,8 @@ export interface PromptClaim {
 }
 
 export interface PromptAllowedMark {
+  /** `allowed_mark.id`; not sent to the model, used to record the marks relied on (FR-REL-02 gate 6). */
+  id: string;
   label: string;
   fileUri: string;
   mimeType: string;

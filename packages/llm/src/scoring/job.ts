@@ -192,6 +192,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   if (!out) return retryOrFail("invalid_output", "Model answer does not fit the output schema", null, MAX_INVALID_OUTPUT_ATTEMPTS);
 
   const findings = toFindings(version, out, scope, deps.quoteThreshold, run.checkType);
+  const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];
   const gates = applyGates({
     checkType: run.checkType,
     modelScore: out.model_score,
@@ -219,9 +220,31 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     rawRef,
     reused: false,
     reusedFromResultId: null,
+    marksReliedOn,
   };
   await store.completeRun(result, findings, now());
   return { runId: run.id, checkType: run.checkType, outcome: "succeeded" };
+}
+
+const normLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * The allowed marks Check 01 relied on: those whose label the model returned as `matched_allowed_mark`
+ * (case and spacing ignored). A returned label that names no mark given counts every mark given, so release
+ * gate 6 errs on the side of blocking (FR-REL-02; bug report item 6). Ids come in the order the marks were given.
+ */
+export function marksReliedOnOf(
+  detected: readonly { matched_allowed_mark: string | null }[],
+  given: readonly { id: string; label: string }[],
+): string[] {
+  const relied = new Set<string>();
+  for (const d of detected) {
+    const wanted = d.matched_allowed_mark === null ? "" : normLabel(d.matched_allowed_mark);
+    if (!wanted) continue;
+    const hits = given.filter((m) => normLabel(m.label) === wanted);
+    for (const m of hits.length ? hits : given) relied.add(m.id);
+  }
+  return given.filter((m) => relied.has(m.id)).map((m) => m.id);
 }
 
 /** Settles the version when every run of the latest round is settled, then deletes the provider copy. */

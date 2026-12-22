@@ -21,7 +21,7 @@ const input = (checkType: CheckRequestInput["checkType"]) =>
     caption: version.caption,
     claims,
     rules: [{ code: "NF-AD-03", title: "Rate disclosure", standardText: "Rates must show the period and conditions.", severity: "major", needsManual: false }],
-    allowedMarks: [{ label: "Nera Finance", fileUri: "https://provider.example.com/files/m1", mimeType: "image/png" }],
+    allowedMarks: [{ id: "0193f0aa-mark-id-not-for-the-model", label: "Nera Finance", fileUri: "https://provider.example.com/files/m1", mimeType: "image/png" }],
   }) as CheckRequestInput;
 
 describe("one check's request", () => {
@@ -57,6 +57,8 @@ describe("one check's request", () => {
       "https://provider.example.com/files/m1",
     ]);
     expect(JSON.stringify(req)).not.toContain("CLAIM REGISTER");
+    // The mark's id is kept to record the marks relied on (FR-REL-02 gate 6), never sent to the model.
+    expect(JSON.stringify(req)).not.toContain("0193f0aa-mark-id-not-for-the-model");
   });
 
   it("AC-SCORE-03.1 the prompt version is a stable hash of the prompt files", () => {
