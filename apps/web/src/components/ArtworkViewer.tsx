@@ -237,8 +237,10 @@ export function ArtworkViewer({
         ) : (
           <div className={cx("relative mx-auto", drawn && "shadow-md")} style={{ width }}>
             {!drawn && (
-              <div className="flex h-64 animate-shimmer items-center justify-center rounded-md bg-subtle text-sm text-muted" role="status" aria-live="polite">
-                Loading artwork…
+              <div className="relative flex h-64 items-center justify-center overflow-hidden rounded-md bg-subtle text-sm text-muted" role="status" aria-live="polite">
+                {/* Only the background shimmers; fading the text itself would drop it below WCAG AA contrast. */}
+                <span className="absolute inset-0 animate-shimmer bg-matte" aria-hidden />
+                <span className="relative">Loading artwork…</span>
               </div>
             )}
             <PageImage url={fileUrl} mime={mime} page={currentPage} width={width} onDrawn={markDrawn} visible={drawn} />

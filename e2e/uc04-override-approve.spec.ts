@@ -19,9 +19,14 @@ async function openReview(page: Page, scenario: "fail" | "manual") {
   await page.getByRole("button", { name: /^Chi\b/ }).click();
   await expect(page.getByRole("heading", { name: "Welcome back, Chi" })).toBeVisible();
 
-  await page.evaluate(({ scenario, caption, quote }) => {
+  // The prototype saves its own state while it runs, which could overwrite an edit made in the open page.
+  // The edit is applied by an init script instead, before the app starts on the next page load.
+  await page.addInitScript(({ scenario, caption, quote }) => {
     const key = "bcai.prototype.state.v1";
-    const state = JSON.parse(localStorage.getItem(key)!) as FixtureState;
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const state = JSON.parse(raw) as FixtureState;
+    if (state.findings.some((f) => f.id.startsWith("review-"))) return; // already applied on this page load chain
     const version = state.versions.find((v) => v.id === "ver_as104_v1")!;
     version.caption = caption;
     const logo = state.results.find((r) => r.id === "res_104_1_1")!;
@@ -52,6 +57,8 @@ test("AC-REVIEW-02.1 shows the failed check with its quoted rule and artwork reg
   const logo = page.getByRole("region", { name: /^01 / });
   await expect(logo.getByText("Band FAIL", { exact: true }).first()).toBeVisible();
   await expect(logo.getByText(quote, { exact: false })).toBeVisible();
+  // Evidence boxes appear once the page is drawn (bug report Bug 3); drawing a PDF is slower under parallel load.
+  await expect(page.getByText("Loading artwork…")).toHaveCount(0, { timeout: 15_000 });
   const region = page.getByRole("button", { name: /^Evidence: NF-LG-09/ });
   await expect(region).toBeVisible();
   await expect(page.getByRole("button", { name: /NF-LG-09.*page 1.*x 74%/i })).toBeVisible();
