@@ -47,10 +47,12 @@ Related: `SRS.md` §2 (role matrix), `Cybersecurity.md` T1, T2, T7, T11, T12, `D
 - Password: 12–128 characters; refused if it equals the email or is on a short list of common passwords.
 - Expired, used or revoked links are refused with a clear message and no account change (NF-OP-02 test case).
 - Acceptance writes the roles and a history row.
+- When the invited email already has an account, the page asks the invitee to sign in with their current password and then shows only **Join campaign**; no name or password is asked. Accepting for an existing account needs a session of that same email, and a new password sent with it is refused with `VALIDATION_FAILED`, so the account password never changes silently (ADR-067).
 
 **Acceptance criteria**
 - **AC-AUTH-03.1** · integration — Given a valid invitation for Maker and Checker, when the invitee accepts with a valid password, then the account exists and holds both roles in that campaign.
 - **AC-AUTH-03.2** · integration — Given an invitation already used or older than 7 days, when it is opened, then it is refused and no roles change.
+- **AC-AUTH-03.3** · integration — Given an invitation for an email that already has an account, when it is read, then it says the account exists; when it is accepted with a new password or without a session of that email, then it is refused and the password and roles are unchanged; when that user, signed in, accepts it, then they hold the invited roles.
 
 **Links:** UC-11 · Slice 6 · Cybersecurity T12 · Screen: SCR-02
 
@@ -175,7 +177,7 @@ Related: `SRS.md` §2 (role matrix), `Cybersecurity.md` T1, T2, T7, T11, T12, `D
 **Description:** The org admin is the gate: only approved rules can enter a pack.
 
 **Details**
-- Review screen: the PDF page beside each draft rule.
+- Review screen: the PDF page beside each draft rule. The PDF is read from the file store (`GET /api/admin/guidelines/:guidelineId/file`, org admin only), so it opens on any device, not only in the uploader's browser (ADR-067).
 - The org admin may correct a draft rule's text (the correction is recorded) and sets check type (`logo`, `brand`, `mas`), applies to (`asset`, `process`), channels, intents, severity (`blocking`, `major`, `minor`), `overridable`, `needs_manual`.
 - Pixel-precise rules (for example NF-LG-03, NF-LG-04, NF-VI-03) are set `needs_manual` (ADR-040). Process rules (NF-OP, most of FSG-03) are `process` and never scored.
 - Approval freezes the standard text. Retiring a rule removes it from future packs only.
@@ -183,6 +185,7 @@ Related: `SRS.md` §2 (role matrix), `Cybersecurity.md` T1, T2, T7, T11, T12, `D
 **Acceptance criteria**
 - **AC-RULE-04.1** · db — Given an approved rule, when its standard text is updated, then the database refuses it.
 - **AC-RULE-04.2** · integration — Given a draft rule, when it is added to a pack, then it is refused; once approved, it can be added.
+- **AC-RULE-04.3** · integration — Given a stored guideline, when an org admin requests its file, then the stored PDF is returned; when a user who is not an org admin requests it, then it is refused with `FORBIDDEN`.
 
 **Links:** UC-10 · Slice 6 · Data: `rule` · ADR-019, 040 · Cybersecurity T7 · Screen: SCR-21
 

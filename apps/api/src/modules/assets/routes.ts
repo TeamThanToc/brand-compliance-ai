@@ -9,7 +9,8 @@ import { signVersionFileLink, verifyVersionFileLink } from "../../../../../packa
 import { bindRoute } from "../../bind.js";
 import type { AppEnv, Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
-import { listVersions, readVersion, versionDetail } from "./data.js";
+import { listVersions, readClaimSource, readVersion, versionDetail } from "./data.js";
+import { streamStored } from "../../stored-files.js";
 import { discardDraft, recordAssetEvent, uploadVersion, type AssetBucket } from "./mutations.js";
 
 const list = assetRoutes.find((route) => route.operationId === "getAssetWithVersions")!;
@@ -24,6 +25,7 @@ const remove = assetRoutes.find((route) => route.operationId === "deleteClaim")!
 const submit = assetRoutes.find((route) => route.operationId === "submitVersion")!;
 const discard = assetRoutes.find((route) => route.operationId === "discardDraft")!;
 const compare = assetRoutes.find((route) => route.operationId === "getVersionComparison")!;
+const claimSource = assetRoutes.find((route) => route.operationId === "getClaimSourceFile")!;
 const app = new Hono<AppEnv>();
 const flag = { flag: "assets.enabled" };
 
@@ -157,6 +159,11 @@ bindRoute(app, submit, async (c, { params, session }) => {
     submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId")));
   if (enqueue) await enqueueScoring(c.env, params.versionId);
   return c.json(result);
+}, flag);
+
+bindRoute(app, claimSource, async (c, { params, session }) => {
+  const source = await withAssetDb(c.env, (db) => readClaimSource(db, currentUser(session), params.versionId, params.claimId));
+  return streamStored(c.env, source.key, source.name, "attachment");
 }, flag);
 
 export default app;

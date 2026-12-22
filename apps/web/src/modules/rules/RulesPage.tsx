@@ -291,7 +291,7 @@ export function RulesPage() {
               />
             ) : (
               <Card>
-                <p className="text-muted">{file.isPending ? "Loading the PDF…" : "The source PDF is not stored in this prototype; compare against the original file."}</p>
+                <p className="text-muted">{file.isPending ? "Loading the PDF…" : "The source PDF could not be loaded; compare against the original file."}</p>
               </Card>
             )}
           </div>

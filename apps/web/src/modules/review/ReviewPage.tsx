@@ -1,6 +1,7 @@
 // Owner: M3 (Ownership.md). SCR-13 Review screen (FR-REVIEW-02 … 08, FR-REVIEW-10, FR-ROLE-04): the artwork
 // with evidence boxes, each check with its findings, manual checks, N/A confirmation, overrides,
 // escalation, rejection and approval. The preparer sees it read-only (separation of duties).
+import { StoredFileLink, claimSourcePath } from "../../components/StoredFileLink";
 import type { Band, CheckType, DecisionKind, VersionDetailResponse } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleCheck, Flag, GitCompare, History, Keyboard, Monitor, ShieldX, Undo2 } from "lucide-react";
@@ -324,6 +325,12 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
                   <span className="text-xs text-muted">
                     · {c.sourceRef}
                     {c.limits ? ` · ${c.limits}` : ""}
+                    {c.sourceFileName && (
+                      <>
+                        {" · "}
+                        <StoredFileLink href={claimSourcePath(d.version.id, c.id)} name={c.sourceFileName} />
+                      </>
+                    )}
                   </span>
                 </li>
               ))}

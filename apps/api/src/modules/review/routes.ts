@@ -8,6 +8,9 @@ import { readOverrideRate } from "./analytics.js";
 import { submitReviewDecision } from "./decision-repository.js";
 import { readDecisionRequest } from "./decision-request.js";
 import { readEscalations } from "./escalations.js";
+import { readDecisionEvidence } from "./evidence.js";
+import { withReviewDb } from "./review-db.js";
+import { streamStored } from "../../stored-files.js";
 import { readQueueCandidates } from "./queue-repository.js";
 import { listQueue } from "./queue.js";
 
@@ -15,6 +18,7 @@ const listReviewQueue = reviewRoutes.find((route) => route.operationId === "list
 const submitDecision = reviewRoutes.find((route) => route.operationId === "submitDecision")!;
 const listEscalations = reviewRoutes.find((route) => route.operationId === "listEscalations")!;
 const getOverrideRate = reviewRoutes.find((route) => route.operationId === "getOverrideRateAnalytics")!;
+const getEvidence = reviewRoutes.find((route) => route.operationId === "getDecisionEvidence")!;
 const app = new Hono<AppEnv>();
 const reviewFlag = { flag: "review.enabled" };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,6 +62,12 @@ bindRoute(app, getOverrideRate, async (c, { session, query }) => {
   if (!session) throw new ApiFailure("FORBIDDEN");
   if (query.campaignId && !uuid.test(query.campaignId)) throw new ApiFailure("FORBIDDEN");
   return c.json(await readOverrideRate(c.env, session, query, c.get("deps").now()));
+}, reviewFlag);
+
+bindRoute(app, getEvidence, async (c, { session, params }) => {
+  if (!session) throw new ApiFailure("FORBIDDEN");
+  const evidence = await withReviewDb(c.env, (db) => readDecisionEvidence(db, session, params.decisionId));
+  return streamStored(c.env, evidence.key, evidence.name, "attachment");
 }, reviewFlag);
 
 export default app;

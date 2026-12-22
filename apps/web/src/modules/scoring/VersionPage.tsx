@@ -1,6 +1,7 @@
 // Owner: M2 (Ownership.md). SCR-10 Version detail & scoring results (FR-ASSET-06, FR-SCORE-01 … 14):
 // live scoring progress (2 → 4 → 8 → 15 s), each check's explained score with its gates, evidence boxes
 // on the artwork, Retry for failed checks, and the frozen record and claims.
+import { StoredFileLink, claimSourcePath } from "../../components/StoredFileLink";
 import type { CheckRun, CheckType, Decision, VersionDetailResponse } from "@bcai/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Download, GitCompare, History, Pencil, Rocket, ScanSearch } from "lucide-react";
@@ -311,6 +312,12 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
                       · {c.sourceRef}
                       {c.limits ? ` · ${c.limits}` : ""}
                       {c.validUntil ? ` · valid until ${sgtDate(c.validUntil)}` : ""}
+                      {c.sourceFileName && (
+                        <>
+                          {" · "}
+                          <StoredFileLink href={claimSourcePath(d.version.id, c.id)} name={c.sourceFileName} />
+                        </>
+                      )}
                     </span>
                   </li>
                 ))}

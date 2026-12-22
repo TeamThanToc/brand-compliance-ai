@@ -7,9 +7,11 @@ import { bodyLimit } from "hono/body-limit";
 import { bindRoute } from "../../bind.js";
 import type { AppEnv } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
-import { extractGuideline, guidelineBucket, listGuidelines, storeGuideline, withRulesDb, type GuidelineExtractor } from "./guidelines.js";
+import { extractGuideline, guidelineBucket, listGuidelines, readGuidelineFile, storeGuideline, withRulesDb, type GuidelineExtractor } from "./guidelines.js";
+import { streamStored } from "../../stored-files.js";
 
 const [list, upload] = ruleRoutes;
+const guidelineFile = ruleRoutes.find((route) => route.operationId === "getGuidelineFile")!;
 const flag = { flag: "rules.enabled" };
 
 export function createRulesRoutes(extractor?: GuidelineExtractor) {
@@ -19,6 +21,10 @@ export function createRulesRoutes(extractor?: GuidelineExtractor) {
     onError: () => { throw new ApiFailure("FILE_TOO_LARGE"); },
   }));
   bindRoute(app, list, (c) => withRulesDb(c.env, async (db) => c.json(await listGuidelines(db))), flag);
+  bindRoute(app, guidelineFile, async (c, { params }) => {
+    const file = await withRulesDb(c.env, (db) => readGuidelineFile(db, params.guidelineId));
+    return streamStored(c.env, file.key, file.name, "inline", "application/pdf");
+  }, flag);
   bindRoute(app, upload, async (c, { session }) => {
     if (!session) throw new ApiFailure("FORBIDDEN");
     const { guideline, pageTexts } = await withRulesDb(c.env, (db) => storeGuideline(db, guidelineBucket(c.env), session, c.req.raw, c.get("requestId")));

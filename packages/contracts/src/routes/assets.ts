@@ -198,4 +198,16 @@ export const assetRoutes = defineRoutes([
     success: { status: 200, schema: VersionComparisonResponseSchema },
     errors: [],
   },
+  {
+    operationId: "getClaimSourceFile",
+    method: "GET",
+    path: "/api/versions/:versionId/claims/:claimId/source",
+    owner: "M1",
+    fr: ["FR-ASSET-03"],
+    screens: ["SCR-10", "SCR-13"],
+    access: allow.member,
+    params: z.object({ versionId: IdSchema, claimId: IdSchema }),
+    success: { status: 200, schema: null, contentType: "application/octet-stream" },
+    errors: [],
+  },
 ]);

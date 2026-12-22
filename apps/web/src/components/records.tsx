@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CHECK_NO, DECISION_LABEL, EMAIL_STATUS_LABEL, OUTCOME_LABEL, ROLE_LABEL } from "../lib/copy";
 import { sgtDateTime, shortHash } from "../lib/format";
 import { Pill } from "./badges";
+import { StoredFileLink, evidencePath } from "./StoredFileLink";
 import { Modal } from "./feedback";
 import { Button, Kbd, cx } from "./ui";
 
@@ -229,7 +230,11 @@ export function DecisionList({ decisions, nameOf }: { decisions: Decision[]; nam
             </time>
           </p>
           {d.comment && <p className="mt-1 text-sm text-plain">{d.comment}</p>}
-          {d.evidenceFileName && <p className="mt-0.5 text-xs text-muted">Evidence: {d.evidenceFileName}</p>}
+          {d.evidenceFileName && (
+            <p className="mt-0.5 text-xs text-muted">
+              Evidence: <StoredFileLink href={evidencePath(d.id)} name={d.evidenceFileName} />
+            </p>
+          )}
           {d.tickedManualFindingIds.length > 0 && <p className="mt-0.5 text-xs text-muted">{d.tickedManualFindingIds.length} manual checks ticked</p>}
         </li>
       ))}

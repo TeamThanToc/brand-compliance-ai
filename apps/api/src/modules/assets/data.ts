@@ -285,3 +285,14 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
     releaseId: releases[0]?.id ?? null,
   });
 }
+
+/** A claim's stored source file, for a member of the version's campaign (FR-ASSET-03, ADR-067). */
+export async function readClaimSource(db: AssetQuery, actor: Session, versionId: string, claimId: string) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuid.test(versionId) || !uuid.test(claimId)) throw new ApiFailure("NOT_FOUND");
+  const { version } = await readVersion(db, actor, versionId);
+  const [claim] = await db.select({ key: schema.claim.sourceR2Key, name: schema.claim.sourceFileName }).from(schema.claim)
+    .where(and(eq(schema.claim.id, claimId), eq(schema.claim.versionId, version.id)));
+  if (!claim?.key) throw new ApiFailure("NOT_FOUND");
+  return { key: claim.key, name: claim.name ?? "claim-source" };
+}

@@ -259,6 +259,7 @@ System Errors
 - **Data:** `getInvitation(token)`, `acceptInvitation({ token, displayName, password })`; fixtures: `invitations.json` (`inv_pending_01`, `inv_expired_01`).
 - **Components:** `StatusBadge`, `ErrorBanner`.
 - **Actions:** `Activate account & join campaign` → `POST /api/invitations/:token/accept` → creates/updates user & roles, signs in, redirects to `/campaigns/:campaignId`. Disabled if password rules fail client Zod check.
+- **Existing account:** when `getInvitation` says `accountExists`, the card shows campaign, roles and email, then **Sign in to join** (to `/sign-in?next=/invite/:token`); once signed in as that email it shows only **Join campaign**. Signed in as another email, it says so and offers **Sign out** (AC-AUTH-03.3).
 - **States:** loading (validating token) · expired/used/revoked token (`"This invitation link is invalid or expired. Ask your campaign Admin for a new link."`) · `VALIDATION_FAILED` (password < 12 chars, > 128 chars, equals email, or common password) · `INTERNAL`.
 - **Keyboard and screen reader:** Password requirements linked via `aria-describedby`; invalid fields receive `aria-invalid="true"` and inline error text.
 

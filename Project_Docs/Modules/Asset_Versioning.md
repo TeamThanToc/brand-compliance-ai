@@ -58,11 +58,13 @@ Conventions for every module file: each FR has a fixed code, a short description
 - Add, edit and remove only in `draft`, only by the preparer.
 - Claims are sent to Checks 02 and 03 as data; source files are **not** sent to the model (Cybersecurity §4).
 - A claim with no source reference cannot be saved; a missing claim the model detects in the artwork becomes a `missing_evidence` finding (gate G4).
+- Any member of the campaign can download a claim's source file (`GET /api/versions/:versionId/claims/:claimId/source`), so the Checker and the Admin can check the source (ADR-067).
 
 **Acceptance criteria**
 - **AC-ASSET-03.1** · integration — Given a `draft` version, when the preparer adds "0% interest for 30 days" with a source reference and a valid-until date, then a claim `CLM-…` is stored on that version.
 - **AC-ASSET-03.2** · integration — Given a claim without a source reference, when it is saved, then it is refused with `VALIDATION_FAILED`.
 - **AC-ASSET-03.3** · db — Given a submitted version, when a claim is added, edited or removed, then the change is refused.
+- **AC-ASSET-03.4** · integration — Given a claim with a source file, when a member of the campaign requests it, then the stored file is returned as a download; when a user outside the campaign requests it, then it is refused.
 
 **Links:** UC-01 · Slice 1 · Data: `claim` · NF-AD-02 · Screen: SCR-09
 

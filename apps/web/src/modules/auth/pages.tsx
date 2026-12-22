@@ -159,23 +159,7 @@ export function SignInPage() {
 
 export function AcceptInvitationPage() {
   const { token = "" } = useParams();
-  const navigate = useNavigate();
-  const resetSession = useResetSession();
   const inv = useQuery({ queryKey: ["auth", "invitation", token], queryFn: () => api.getInvitation(token) });
-  const email = inv.data?.email ?? "";
-  const schema = passwordSchema(email).and(z.object({ displayName: z.string().trim().min(1, "Enter your display name.").max(80) }));
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { displayName: "", password: "", confirm: "" } });
-  const accept = useMutation({
-    mutationFn: (v: z.infer<typeof schema>) => api.acceptInvitation({ token, displayName: v.displayName, password: v.password }),
-    onSuccess: (s) => {
-      if (!MOCK_MODE) {
-        void navigate("/sign-in", { replace: true });
-        return;
-      }
-      resetSession(s);
-      void navigate(`/campaigns/${inv.data!.campaignId}`, { replace: true });
-    },
-  });
 
   if (inv.isPending)
     return (
@@ -192,7 +176,6 @@ export function AcceptInvitationPage() {
       </AuthCard>
     );
   const i = inv.data;
-  const e = form.formState.errors;
   return (
     <AuthCard
       title="Accept invitation"
@@ -207,29 +190,105 @@ export function AcceptInvitationPage() {
         </div>
       }
     >
-      <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => accept.mutate(v))}>
-        {accept.error && <ErrorBanner error={accept.error} />}
-        <Field label="Email" htmlFor="inv-email" hint="This is the address the invitation was sent to.">
-          <Input id="inv-email" value={i.email} readOnly disabled />
-        </Field>
-        <Field label="Display name" htmlFor="displayName" error={e.displayName?.message} required>
-          <Input id="displayName" autoComplete="name" aria-invalid={Boolean(e.displayName)} {...form.register("displayName")} />
-        </Field>
-        <Field label="Password" htmlFor="password" error={e.password?.message} hint={PASSWORD_HINT} required>
-          <PasswordInput id="password" autoComplete="new-password" aria-describedby="pw-hint" aria-invalid={Boolean(e.password)} {...form.register("password")} />
-        </Field>
-        <span id="pw-hint" className="sr-only">
-          {PASSWORD_HINT}
-        </span>
-        <Field label="Confirm password" htmlFor="confirm" error={e.confirm?.message} required>
-          <PasswordInput id="confirm" autoComplete="new-password" aria-invalid={Boolean(e.confirm)} {...form.register("confirm")} />
-        </Field>
-        <Button type="submit" variant="primary" loading={accept.isPending}>
-          Activate account & join campaign
-        </Button>
-        <p className="text-xs text-muted">Link expires {sgtDateTime(i.expiresAt, false)}.</p>
-      </form>
+      {i.accountExists ? <JoinWithAccount token={token} invitation={i} /> : <NewAccountForm token={token} invitation={i} />}
     </AuthCard>
+  );
+}
+
+type InvitationView = Awaited<ReturnType<typeof api.getInvitation>>;
+
+/** The invited email already has an account: sign in as it, then join; the password is never asked here (AC-AUTH-03.3). */
+function JoinWithAccount({ token, invitation: i }: { token: string; invitation: InvitationView }) {
+  const navigate = useNavigate();
+  const resetSession = useResetSession();
+  const session = useSessionQuery();
+  const join = useMutation({
+    mutationFn: () => api.acceptInvitation({ token }),
+    onSuccess: (s) => {
+      resetSession(s);
+      void navigate(`/campaigns/${i.campaignId}`, { replace: true });
+    },
+  });
+  const signOut = useMutation({ mutationFn: () => api.signOut(), onSuccess: () => resetSession(null) });
+  const me = session.data?.user;
+  const isInvitee = me?.email.toLowerCase() === i.email.toLowerCase();
+
+  return (
+    <div className="flex flex-col gap-4">
+      {join.error && <ErrorBanner error={join.error} />}
+      <Field label="Email" htmlFor="inv-email" hint="This is the address the invitation was sent to.">
+        <Input id="inv-email" value={i.email} readOnly disabled />
+      </Field>
+      {session.isPending ? (
+        <LoadingBlock rows={1} label="Checking your session" />
+      ) : isInvitee ? (
+        <Button variant="primary" loading={join.isPending} onClick={() => join.mutate()}>
+          Join campaign
+        </Button>
+      ) : me ? (
+        <>
+          <Notice tone="review" role="status">
+            You are signed in as {me.email}. Sign out, then sign in as {i.email} to join.
+          </Notice>
+          <Button loading={signOut.isPending} onClick={() => signOut.mutate()}>
+            Sign out
+          </Button>
+        </>
+      ) : (
+        <>
+          <Notice tone="info" role="status">
+            {NOTICES.invitationExistingAccount}
+          </Notice>
+          <Button variant="primary" onClick={() => void navigate(`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`)}>
+            <LogIn className="h-4 w-4" aria-hidden /> Sign in to join
+          </Button>
+        </>
+      )}
+      <p className="text-xs text-muted">Link expires {sgtDateTime(i.expiresAt, false)}.</p>
+    </div>
+  );
+}
+
+function NewAccountForm({ token, invitation: i }: { token: string; invitation: InvitationView }) {
+  const navigate = useNavigate();
+  const resetSession = useResetSession();
+  const schema = passwordSchema(i.email).and(z.object({ displayName: z.string().trim().min(1, "Enter your display name.").max(80) }));
+  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { displayName: "", password: "", confirm: "" } });
+  const accept = useMutation({
+    mutationFn: (v: z.infer<typeof schema>) => api.acceptInvitation({ token, displayName: v.displayName, password: v.password }),
+    onSuccess: (s) => {
+      if (!MOCK_MODE) {
+        void navigate("/sign-in", { replace: true });
+        return;
+      }
+      resetSession(s);
+      void navigate(`/campaigns/${i.campaignId}`, { replace: true });
+    },
+  });
+  const e = form.formState.errors;
+  return (
+    <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => accept.mutate(v))}>
+      {accept.error && <ErrorBanner error={accept.error} />}
+      <Field label="Email" htmlFor="inv-email" hint="This is the address the invitation was sent to.">
+        <Input id="inv-email" value={i.email} readOnly disabled />
+      </Field>
+      <Field label="Display name" htmlFor="displayName" error={e.displayName?.message} required>
+        <Input id="displayName" autoComplete="name" aria-invalid={Boolean(e.displayName)} {...form.register("displayName")} />
+      </Field>
+      <Field label="Password" htmlFor="password" error={e.password?.message} hint={PASSWORD_HINT} required>
+        <PasswordInput id="password" autoComplete="new-password" aria-describedby="pw-hint" aria-invalid={Boolean(e.password)} {...form.register("password")} />
+      </Field>
+      <span id="pw-hint" className="sr-only">
+        {PASSWORD_HINT}
+      </span>
+      <Field label="Confirm password" htmlFor="confirm" error={e.confirm?.message} required>
+        <PasswordInput id="confirm" autoComplete="new-password" aria-invalid={Boolean(e.confirm)} {...form.register("confirm")} />
+      </Field>
+      <Button type="submit" variant="primary" loading={accept.isPending}>
+        Activate account & join campaign
+      </Button>
+      <p className="text-xs text-muted">Link expires {sgtDateTime(i.expiresAt, false)}.</p>
+    </form>
   );
 }
 

@@ -90,4 +90,16 @@ export const reviewRoutes = defineRoutes([
     success: { status: 200, schema: OverrideRateAnalyticsResponseSchema },
     errors: [],
   },
+  {
+    operationId: "getDecisionEvidence",
+    method: "GET",
+    path: "/api/decisions/:decisionId/evidence",
+    owner: "M3",
+    fr: ["FR-REVIEW-04"],
+    screens: ["SCR-10", "SCR-13"],
+    access: allow.member,
+    params: z.object({ decisionId: IdSchema }),
+    success: { status: 200, schema: null, contentType: "application/octet-stream" },
+    errors: [],
+  },
 ]);
