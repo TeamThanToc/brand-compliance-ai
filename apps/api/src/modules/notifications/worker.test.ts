@@ -207,25 +207,34 @@ describe("Notification worker (FR-NOTIF-01, FR-NOTIF-02)", () => {
     expect(sent).toEqual([{ kind: "notify-email", notificationId: releasedIds[0], attempt: 1 }]);
   });
 
-  it("AC-NOTIF-02.1 degrades cleanly when RESEND_API_KEY is empty and retries once on send failure", async () => {
+  it("AC-NOTIF-02.3 records no email (none, not failed) when Resend is not configured", async () => {
+    state.rows.clear();
+    state.reserveOk = true;
+    for (const [i, env] of [{ RESEND_API_KEY: "", RESEND_FROM: "noreply@example.com" }, { RESEND_API_KEY: "test-key", RESEND_FROM: " " }, {}].entries()) {
+      const notifId = `01950000-0000-7000-8000-00000000010${i}`;
+      state.rows.set(notifId, {
+        id: notifId,
+        userId: "user-maker",
+        kind: "version_rejected",
+        emailStatus: "pending",
+        payload: { email: { subject: "Rejected", text: "Please fix" } },
+      });
+      const sends: unknown[] = [];
+      const result = await consumeNotificationMessage(
+        { DATABASE_URL: "postgres://unused.example/db", ...env },
+        { kind: "notify-email", notificationId: notifId, attempt: 1 },
+        async (...args) => { sends.push(args); return { ok: true }; },
+      );
+      expect(result).toEqual({ ack: true });
+      expect(sends).toEqual([]);
+      expect(state.rows.get(notifId)?.emailStatus).toBe("none");
+    }
+  });
+
+  it("AC-NOTIF-02.1 retries once on send failure, then records failed", async () => {
     state.rows.clear();
     state.reserveOk = true;
     const notifId = "01950000-0000-7000-8000-000000000001";
-    state.rows.set(notifId, {
-      id: notifId,
-      userId: "user-maker",
-      kind: "version_rejected",
-      emailStatus: "pending",
-      payload: { email: { subject: "Rejected", text: "Please fix" } },
-    });
-
-    // Empty RESEND_API_KEY: gracefully marks failed and acks without throwing.
-    const degraded = await consumeNotificationMessage(
-      { DATABASE_URL: "postgres://unused.example/db", RESEND_API_KEY: "", RESEND_FROM: "noreply@example.com" },
-      { kind: "notify-email", notificationId: notifId, attempt: 1 },
-    );
-    expect(degraded).toEqual({ ack: true });
-    expect(state.rows.get(notifId)?.emailStatus).toBe("failed");
 
     // With configured key: attempt 1 failure marks retryState=queued and schedules attempt 2 at +60s.
     state.rows.set(notifId, {
