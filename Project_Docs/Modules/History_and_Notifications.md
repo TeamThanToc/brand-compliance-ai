@@ -86,14 +86,16 @@ Related: `Data.md` §3.5–3.6 and §6, `Cybersecurity.md` T3.
 
 **Details**
 - Sent after the transaction commits; one retry after a minute; the status (`sent`, `failed`) is stored. A failed email never blocks or undoes the action, and the in-app notification always exists.
+- When email is not configured (no Resend key or sender), a notification's email status is `none` and the screen shows no email line, because nothing was attempted (ADR-066). Invitation and reset links keep `failed` with "share the link yourself", since that person still needs the link.
 - Emails contain the action, ids and a link to the app; no artwork and no claim text.
 - Stays within the provider's free limits; above a daily threshold, email stops and the in-app notification remains.
 
 **Acceptance criteria**
 - **AC-NOTIF-02.1** · integration — Given a release, when the email provider fails twice, then the release stands, the owner has the in-app notification, and the email status is `failed`.
 - **AC-NOTIF-02.2** · unit — Given a rejection email, when it is built, then it contains the version id, the comment and a link, and no artwork or claim text.
+- **AC-NOTIF-02.3** · unit — Given email is not configured, when a rejection notification is processed, then the in-app notification exists and its email status is `none`, not `failed`.
 
-**Links:** UC-07 · Slice 7 · ADR-011, 042 · Screen: SCR-19
+**Links:** UC-07 · Slice 7 · ADR-011, 042, 066 · Screen: SCR-19
 
 ## Operations
 

@@ -17,12 +17,12 @@ Criteria are written **once**, in `Modules/*.md`; this file lists them with thei
 | `Modules/Release.md` | 7 | 14 |
 | `Modules/Campaigns.md` | 6 | 10 |
 | `Modules/Access_and_Rules.md` | 14 | 22 |
-| `Modules/History_and_Notifications.md` | 8 | 15 |
-| **Total** | **67** | **150** |
+| `Modules/History_and_Notifications.md` | 8 | 16 |
+| **Total** | **67** | **151** |
 
 | Test type | Count |
 |---|---|
-| unit | 17 |
+| unit | 18 |
 | property | 2 |
 | integration | 98 |
 | db | 10 |
@@ -214,6 +214,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-NOTIF-01.2 | FR-NOTIF-01 | e2e | UC-05, UC-06, UC-07 | `e2e/uc05-rejection-loop.spec.ts` | Not written |
 | AC-NOTIF-02.1 | FR-NOTIF-02 | integration | UC-07 | `apps/api/src/modules/notifications/worker.test.ts` | Passing |
 | AC-NOTIF-02.2 | FR-NOTIF-02 | unit | UC-07 | `packages/domain/src/notifications/notifications.test.ts` | Passing |
+| AC-NOTIF-02.3 | FR-NOTIF-02 | unit | UC-07 | `apps/api/src/modules/notifications/worker.test.ts` | Passing |
 | AC-OPS-01.1 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-01.2 | FR-OPS-01 | integration | — | `apps/api/test/shell.test.ts` | Passing |
 | AC-OPS-02.1 | FR-OPS-02 | integration | — | `apps/api/test/shell.test.ts` | Passing |
