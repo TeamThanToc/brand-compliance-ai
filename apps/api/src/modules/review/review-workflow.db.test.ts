@@ -113,6 +113,28 @@ describe.skipIf(!databaseUrl)("review workflow on a disposable database", () => 
     expect(await tx.select().from(notification).where(and(eq(notification.userId, s.admin), eq(notification.kind, "version_approved")))).toHaveLength(1);
   }));
 
+  it("FR-REVIEW-04 refuses approval until the pack's needs-manual rules are confirmed, and records them (ADR-070)", () => withRollback(async (tx) => {
+    const s = await setup(tx);
+    const { guideline, rule, rulePack, packRule } = schema;
+    const [guidelineId, ruleId, packId] = [uuidv7(), uuidv7(), uuidv7()];
+    await tx.insert(guideline).values({
+      id: guidelineId, code: `G-${guidelineId.slice(-8)}`, title: "Fixture guideline", versionLabel: "1.0", kind: "brand", language: "en",
+      r2Key: "fixtures/g", sha256: "b".repeat(64), originalName: "g.pdf", pageTextsR2Key: "fixtures/g.json", pageCount: 1, createdBy: s.admin,
+    });
+    await tx.insert(rule).values({
+      id: ruleId, guidelineId, code: "NF-LG-04", title: "Minimum size", standardText: "The logo is at least 160 px wide.", page: 1,
+      checkType: "logo", severity: "major", needsManual: true, status: "approved", approvedBy: s.admin, approvedAt: scoredAt,
+    });
+    await tx.insert(rulePack).values({ id: packId, code: `NF-PACK-${packId.slice(-8)}`, version: "1.0.0", channels: ["social"], validFrom: scoredAt });
+    await tx.insert(packRule).values({ packId, ruleId });
+    await tx.update(checkRun).set({ packId }).where(eq(checkRun.versionId, s.versionId));
+
+    await expect(s.submit({ kind: "approve", expectedStatus: "in_review" })).rejects.toMatchObject({ code: "VALIDATION_FAILED", message: expect.stringContaining("NF-LG-04") });
+    const saved = await s.submit({ kind: "approve", expectedStatus: "in_review", confirmedRuleCodes: ["NF-LG-04"] });
+    const [event] = await tx.select().from(auditEvent).where(eq(auditEvent.decisionId, saved.id));
+    expect(event?.detail).toMatchObject({ confirmedRuleCodes: ["NF-LG-04"] });
+  }));
+
   it("AC-REVIEW-03.4 refuses a Maker/Checker's own approval and retains the denied history row", () => withRollback(async (tx) => {
     const s = await setup(tx);
     await expect(s.submit({ kind: "approve", expectedStatus: "in_review" }, s.maker)).rejects.toMatchObject({ code: "SEPARATION_OF_DUTIES" });
