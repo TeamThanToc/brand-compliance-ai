@@ -36,6 +36,23 @@ interface GeminiFile {
   mimeType?: string;
   state?: string;
   expirationTime?: string;
+  /** Base64 of the lowercase hex SHA-256 digest (measured 2026-12-22, ADR-068). */
+  sha256Hash?: string;
+}
+
+/** Gemini's `sha256Hash` as lowercase hex; accepts the base64-of-hex form it sends and a base64 raw digest. */
+export function sha256Of(value: string | undefined): string | null {
+  if (!value) return null;
+  if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
+  let raw: string;
+  try {
+    raw = atob(value);
+  } catch {
+    return null;
+  }
+  if (/^[0-9a-f]{64}$/i.test(raw)) return raw.toLowerCase();
+  if (raw.length === 32) return Array.from(raw, (ch) => ch.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  return null;
 }
 
 export function createGeminiProvider(opts: GeminiOptions): LlmProvider {
@@ -73,11 +90,13 @@ export function createGeminiProvider(opts: GeminiOptions): LlmProvider {
 
   function toProviderFile(f: GeminiFile, fallbackMime: string): ProviderFile {
     if (!f.name || !f.uri) throw new LlmError("upload_failed", "Gemini upload returned no file handle", { transient: true });
+    const sha256 = sha256Of(f.sha256Hash);
     return {
       ref: f.name,
       uri: f.uri,
       mimeType: f.mimeType ?? fallbackMime,
       expiresAt: f.expirationTime ? new Date(f.expirationTime) : null,
+      ...(sha256 ? { sha256 } : {}),
     };
   }
 

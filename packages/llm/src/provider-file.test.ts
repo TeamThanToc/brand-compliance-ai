@@ -9,7 +9,7 @@ import { ensureProviderFile, releaseProviderFile, type ProviderFileRow, type Pro
 const VERSION = "0192f0a0-0000-7000-8000-000000000001";
 const NOW = new Date("2026-12-07T10:00:00.000Z");
 
-function fakeProvider(opts: { failUploads?: number } = {}) {
+function fakeProvider(opts: { failUploads?: number; sha256?: string } = {}) {
   const uploads: UploadInput[] = [];
   const deletes: string[] = [];
   const calls: GenerateRequest[] = [];
@@ -28,6 +28,7 @@ function fakeProvider(opts: { failUploads?: number } = {}) {
         uri: `https://provider.example.com/files/f${uploads.length}`,
         mimeType: input.mimeType,
         expiresAt: new Date(NOW.getTime() + 48 * 3_600_000),
+        ...(opts.sha256 ? { sha256: opts.sha256 } : {}),
       } satisfies ProviderFile;
     },
     async deleteFile(ref) {
@@ -118,6 +119,26 @@ describe("send the file to the model once", () => {
     const file = await ensureProviderFile({ versionId: VERSION, provider, store, openObject, now: () => NOW });
     expect(uploads).toHaveLength(2);
     expect(file.ref).toBe("files/f2");
+  });
+
+  it("AC-SCORE-02.3 a stored file whose bytes do not match the recorded SHA-256 is refused and the provider copy deleted", async () => {
+    const { provider, deletes } = fakeProvider({ sha256: "b".repeat(64) });
+    const { store, rows } = memoryStore();
+    const declared = async () => ({ ...(await openObject()), sha256: "a".repeat(64) });
+    await expect(ensureProviderFile({ versionId: VERSION, provider, store, openObject: declared, now: () => NOW }))
+      .rejects.toMatchObject({ code: "file_mismatch", transient: false });
+    expect(deletes).toEqual(["files/f1"]);
+    expect(rows.size).toBe(0);
+  });
+
+  it("AC-SCORE-02.3 a matching SHA-256, in any letter case, keeps the handle", async () => {
+    const { provider, deletes } = fakeProvider({ sha256: "a".repeat(64) });
+    const { store, rows } = memoryStore();
+    const declared = async () => ({ ...(await openObject()), sha256: "A".repeat(64) });
+    const file = await ensureProviderFile({ versionId: VERSION, provider, store, openObject: declared, now: () => NOW });
+    expect(file.ref).toBe("files/f1");
+    expect(deletes).toEqual([]);
+    expect(rows.size).toBe(1);
   });
 
   it("AC-SCORE-02.1 an expired or deleted handle is replaced by a new upload", async () => {

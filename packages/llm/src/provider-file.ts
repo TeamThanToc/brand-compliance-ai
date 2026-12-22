@@ -2,7 +2,7 @@
 // settles (FR-SCORE-02, ADR-033). Storage is behind `ProviderFileStore` so the queue consumer plugs in the
 // `provider_file` table (packages/db) and tests use memory.
 import type { VersionStatus } from "@bcai/contracts";
-import type { LlmProvider, ProviderFile, UploadInput } from "./provider.js";
+import { LlmError, type LlmProvider, type ProviderFile, type UploadInput } from "./provider.js";
 
 /** A row of `provider_file` (Data.md §3.4); primary key (versionId, provider). */
 export interface ProviderFileRow {
@@ -36,7 +36,8 @@ export interface EnsureInput {
   provider: LlmProvider;
   store: ProviderFileStore;
   /** Opens the version's object in R2 as a stream; called only when an upload is needed. */
-  openObject: () => Promise<Pick<UploadInput, "body" | "sizeBytes" | "mimeType">>;
+  /** `sha256` is the hash recorded at upload; the provider's own hash must match it (ADR-068). */
+  openObject: () => Promise<Pick<UploadInput, "body" | "sizeBytes" | "mimeType"> & { sha256?: string }>;
   now?: () => Date;
 }
 
@@ -64,7 +65,13 @@ export async function ensureProviderFile(input: EnsureInput): Promise<ProviderFi
 
   const job = (async () => {
     const object = await input.openObject();
-    const file = await input.provider.uploadFile({ ...object, displayName: `version-${input.versionId}` });
+    const { sha256: recorded, ...upload } = object;
+    const file = await input.provider.uploadFile({ ...upload, displayName: `version-${input.versionId}` });
+    if (recorded && file.sha256 && file.sha256.toLowerCase() !== recorded.toLowerCase()) {
+      // The stored bytes are not the file that was uploaded: never score them, and drop the provider copy.
+      await input.provider.deleteFile(file.ref).catch(() => undefined);
+      throw new LlmError("file_mismatch", "The stored file does not match the SHA-256 recorded at upload", { transient: false });
+    }
     const row: ProviderFileRow = {
       versionId: input.versionId,
       provider: input.provider.name,

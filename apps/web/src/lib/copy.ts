@@ -34,6 +34,7 @@ export const RUN_ERROR_MESSAGES: Record<RunErrorCode, string> = {
   provider_error: "AI service returned a temporary error. Press Retry when the service recovers.",
   invalid_output: "AI output did not match the required format after retry. Press Retry to run this check again.",
   upload_failed: "Could not transfer the file to the AI scoring service. Press Retry.",
+  file_mismatch: "The stored file does not match the file that was uploaded. Upload the file again as a new version.",
   blocked: "AI could not assess this asset due to a safety refusal. Inspect the file or reject if unreadable.",
   quota_reached: "Daily AI quota reached. Wait for the daily reset or ask an org admin to switch provider, then press Retry.",
 };

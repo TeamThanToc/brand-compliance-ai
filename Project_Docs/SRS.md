@@ -122,7 +122,7 @@ Final: `discarded`, `rejected`, `released`. Run statuses: `pending`, `running`, 
 | `RATE_LIMITED` | 429 | Sign-in or upload rate limit |
 | `INTERNAL` | 500 | Anything else; details only in logs |
 
-**Run error codes** (`check_run.error_code`, shown in plain words): `timeout`, `rate_limited`, `provider_error`, `invalid_output`, `upload_failed`, `blocked` ("AI could not assess"), `quota_reached` ("daily AI quota reached").
+**Run error codes** (`check_run.error_code`, shown in plain words): `timeout`, `rate_limited`, `provider_error`, `invalid_output`, `upload_failed`, `blocked` ("AI could not assess"), `quota_reached` ("daily AI quota reached"), `file_mismatch` ("the stored file does not match the uploaded file", ADR-068).
 
 **Size and count limits:**
 

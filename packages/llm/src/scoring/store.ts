@@ -113,8 +113,8 @@ export interface ScoringStore {
   settleVersion(versionId: string, to: "in_review" | "scoring_failed", now: Date): Promise<boolean>;
   /** Stores the raw model answer in R2 and returns its key; never shown in the UI (FR-SCORE-06). */
   saveRaw(runId: string, text: string): Promise<string>;
-  /** Opens the version's file in R2 as a stream. */
-  openObject(versionId: string): Promise<Pick<UploadInput, "body" | "sizeBytes" | "mimeType">>;
+  /** Opens the version's file in R2 as a stream, with the SHA-256 recorded at upload (ADR-068). */
+  openObject(versionId: string): Promise<Pick<UploadInput, "body" | "sizeBytes" | "mimeType"> & { sha256?: string }>;
   /** Check 01 reference images: allowed marks valid for the channel, already in the provider's file store. */
   allowedMarks(versionId: string): Promise<PromptAllowedMark[]>;
   providerFiles: ProviderFileStore;

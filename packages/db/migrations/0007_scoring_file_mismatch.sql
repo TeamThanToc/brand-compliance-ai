@@ -1,0 +1,2 @@
+ALTER TABLE "check_run" DROP CONSTRAINT "check_run_error_ck";--> statement-breakpoint
+ALTER TABLE "check_run" ADD CONSTRAINT "check_run_error_ck" CHECK ("check_run"."error_code" is null or "check_run"."error_code" in ('timeout', 'rate_limited', 'provider_error', 'invalid_output', 'upload_failed', 'blocked', 'quota_reached', 'file_mismatch'));

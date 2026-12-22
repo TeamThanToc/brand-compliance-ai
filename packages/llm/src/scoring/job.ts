@@ -26,6 +26,7 @@ const SAFE_ERROR_MESSAGES: Record<RunErrorCode, string> = {
   invalid_output: "AI returned an invalid response",
   upload_failed: "File could not be sent to AI service",
   provider_error: "AI service error",
+  file_mismatch: "The stored file does not match the uploaded file",
 };
 
 /** Fixed user-safe error messages so raw provider errors never reach the UI (FR-SCORE-08, FR-OPS-02). */
@@ -325,9 +326,11 @@ export async function runScoringJob(versionId: string, deps: JobDeps): Promise<J
       // Upload failures are transient and retried before any check runs (FR-SCORE-02).
       if (e instanceof LlmError && e.transient) return { ...empty, retry: true, retryAfterMs: e.retryAfterMs };
       if (e instanceof LlmError) {
+        // A stored file that does not match its recorded hash fails every check for good (ADR-068).
+        const code = e.code === "file_mismatch" ? "file_mismatch" : "upload_failed";
         for (const r of due) {
-          await store.failRun(r.id, "upload_failed", e.message, now());
-          outcomes.push({ runId: r.id, checkType: r.checkType, outcome: "failed", code: "upload_failed" });
+          await store.failRun(r.id, code, e.message, now());
+          outcomes.push({ runId: r.id, checkType: r.checkType, outcome: "failed", code });
         }
         return { ...empty, runs: outcomes, settled: await settleIfDone(versionId, deps) };
       }
