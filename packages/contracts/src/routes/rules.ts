@@ -161,4 +161,16 @@ export const ruleRoutes = defineRoutes([
     success: { status: 200, schema: RulePackSchema },
     errors: ["INVALID_TRANSITION"],
   },
+  {
+    operationId: "getGuidelineFile",
+    method: "GET",
+    path: "/api/admin/guidelines/:guidelineId/file",
+    owner: "M6",
+    fr: ["FR-RULE-04"],
+    screens: ["SCR-21"],
+    access: allow.orgAdmin,
+    params: z.object({ guidelineId: IdSchema }),
+    success: { status: 200, schema: null, contentType: "application/pdf" },
+    errors: [],
+  },
 ]);

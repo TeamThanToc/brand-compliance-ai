@@ -11,20 +11,20 @@ Criteria are written **once**, in `Modules/*.md`; this file lists them with thei
 
 | Module file | FRs | Acceptance criteria |
 |---|---|---|
-| `Modules/Asset_Versioning.md` | 8 | 28 |
+| `Modules/Asset_Versioning.md` | 8 | 29 |
 | `Modules/AI_Scoring.md` | 14 | 36 |
-| `Modules/Review.md` | 10 | 25 |
+| `Modules/Review.md` | 10 | 26 |
 | `Modules/Release.md` | 7 | 14 |
 | `Modules/Campaigns.md` | 6 | 10 |
-| `Modules/Access_and_Rules.md` | 14 | 22 |
+| `Modules/Access_and_Rules.md` | 14 | 24 |
 | `Modules/History_and_Notifications.md` | 8 | 16 |
-| **Total** | **67** | **151** |
+| **Total** | **67** | **155** |
 
 | Test type | Count |
 |---|---|
 | unit | 18 |
 | property | 2 |
-| integration | 98 |
+| integration | 102 |
 | db | 10 |
 | e2e | 20 |
 | a11y | 2 |
@@ -52,6 +52,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ASSET-03.1 | FR-ASSET-03 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
 | AC-ASSET-03.2 | FR-ASSET-03 | integration | UC-01 | `packages/domain/src/assets/submission.test.ts` | Passing |
 | AC-ASSET-03.3 | FR-ASSET-03 | db | UC-01 | `packages/domain/src/assets/submission.test.ts` | Passing |
+| AC-ASSET-03.4 | FR-ASSET-03 | integration | UC-01 | `apps/api/src/modules/assets/assets.int.test.ts` | Not written |
 | AC-ASSET-04.1 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-04.2 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-04.3 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
@@ -125,6 +126,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-REVIEW-04.1 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
 | AC-REVIEW-04.2 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
 | AC-REVIEW-04.3 | FR-REVIEW-04 | integration | UC-04 | `packages/domain/src/review/decisions.test.ts` | Passing |
+| AC-REVIEW-04.4 | FR-REVIEW-04 | integration | UC-04 | `apps/api/src/modules/review/review.int.test.ts` | Not written |
 | AC-REVIEW-05.1 | FR-REVIEW-05 | e2e | UC-05 | `e2e/uc04-review-rejection.spec.ts` | Passing |
 | AC-REVIEW-05.2 | FR-REVIEW-05 | integration | UC-05 | `packages/domain/src/review/decisions.test.ts` | Passing |
 | AC-REVIEW-06.1 | FR-REVIEW-06 | integration | UC-06 | `apps/api/src/modules/review/review-workflow.db.test.ts` | Passing |
@@ -183,6 +185,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-AUTH-02.2 | FR-AUTH-02 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
 | AC-AUTH-03.1 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
 | AC-AUTH-03.2 | FR-AUTH-03 | integration | UC-11 | `packages/domain/src/auth/one-time-links.test.ts` | Passing |
+| AC-AUTH-03.3 | FR-AUTH-03 | integration | UC-11 | `apps/api/src/modules/auth/auth.int.test.ts` | Not written |
 | AC-AUTH-04.1 | FR-AUTH-04 | integration | UC-11 | `apps/api/src/modules/auth/access-mail.test.ts` | Passing |
 | AC-ROLE-01.1 | FR-ROLE-01 | unit | UC-11 | `packages/domain/src/roles/roles.test.ts` | Passing |
 | AC-ROLE-02.1 | FR-ROLE-02 | integration | UC-11 | `apps/api/src/modules/roles/members.test.ts` | Passing |
@@ -195,6 +198,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-RULE-03.1 | FR-RULE-03 | integration | UC-10 | `apps/api/src/modules/rules/model-extractor.test.ts` | Passing |
 | AC-RULE-04.1 | FR-RULE-04 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
 | AC-RULE-04.2 | FR-RULE-04 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
+| AC-RULE-04.3 | FR-RULE-04 | integration | UC-10 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
 | AC-RULE-05.1 | FR-RULE-05 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
 | AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
 | AC-RULE-06.1 | FR-RULE-06 | integration | UC-15 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |

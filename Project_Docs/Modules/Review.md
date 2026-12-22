@@ -67,11 +67,13 @@ Related: `SRS.md` §2 (roles and separation of duties), `UseCase.md` UC-04 … U
 - Refused with `NOT_OVERRIDABLE` when any verified blocking or major finding of that check cites a rule with `overridable = false`.
 - Requires a reason (≥ 20 characters) and one evidence file (PDF, PNG, JPG ≤ 10 MB).
 - The AI result is never changed; the override is a decision with `from_band`, `to_band`, reason and evidence, shown beside the AI result. It counts in the override rate (FR-REVIEW-09).
+- Any member of the campaign can download the evidence file (`GET /api/decisions/:decisionId/evidence`), so the Admin can check it before release (ADR-067).
 
 **Acceptance criteria**
 - **AC-REVIEW-04.1** · integration — Given Check 01 FAIL on an overridable rule, when the Checker overrides to PASS with a reason and evidence, then the effective band is PASS, the AI result is unchanged and both are shown (WF-02).
 - **AC-REVIEW-04.2** · integration — Given a FAIL citing a rule with `overridable = false`, when an override is attempted, then it is refused with `NOT_OVERRIDABLE`.
 - **AC-REVIEW-04.3** · integration — Given an override without evidence or with a 10-character reason, when it is submitted, then it is refused with `VALIDATION_FAILED`.
+- **AC-REVIEW-04.4** · integration — Given an override with evidence, when a member of the campaign requests the evidence, then the stored file is returned as a download; when a user outside the campaign requests it, then it is refused.
 
 **Links:** UC-04 · Slice 3 · Data: `decision` · ADR-030 · NF-OP-06 · Screen: SCR-13
 

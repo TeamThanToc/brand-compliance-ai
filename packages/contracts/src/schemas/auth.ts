@@ -34,6 +34,10 @@ export const InvitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof InvitationSchema>;
 
+/** What the invitee's page reads: `accountExists` tells it to ask for sign-in instead of a new password (FR-AUTH-03). */
+export const InvitationReadSchema = InvitationSchema.extend({ accountExists: z.boolean() });
+export type InvitationRead = z.infer<typeof InvitationReadSchema>;
+
 export const PasswordResetTokenSchema = z.object({
   id: z.string(),
   userId: z.string(),

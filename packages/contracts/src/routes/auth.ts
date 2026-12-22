@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { allow, defineRoutes } from "../route.js";
 import { EmailStatusSchema, IdSchema, IsoUtcSchema, RoleSchema } from "../schemas/common.js";
-import { InvitationSchema, SessionUserSchema } from "../schemas/auth.js";
+import { InvitationReadSchema, InvitationSchema, SessionUserSchema } from "../schemas/auth.js";
 
 const TokenParams = z.object({ token: z.string().min(16) });
 export const PasswordSchema = z.string().min(12).max(128);
@@ -65,7 +65,7 @@ export const authRoutes = defineRoutes([
     screens: ["SCR-02"],
     access: allow.public,
     params: TokenParams,
-    success: { status: 200, schema: InvitationSchema },
+    success: { status: 200, schema: InvitationReadSchema },
     errors: [],
   },
   {
@@ -77,7 +77,9 @@ export const authRoutes = defineRoutes([
     screens: ["SCR-02"],
     access: allow.public,
     params: TokenParams,
-    body: { kind: "json", schema: z.object({ displayName: z.string().min(1).max(80), password: PasswordSchema }) },
+    // A new account sends both fields. An existing account sends neither: the invitee signs in first, as
+    // that email, and joins with the password they already have (FR-AUTH-03).
+    body: { kind: "json", schema: z.object({ displayName: z.string().min(1).max(80).optional(), password: PasswordSchema.optional() }) },
     success: { status: 200, schema: SessionUserSchema },
     errors: [],
   },
