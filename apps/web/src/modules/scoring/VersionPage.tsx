@@ -135,7 +135,7 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
             <span className="text-sm text-muted">Channel: {v.channel ?? "—"}</span>
             <span className="text-sm text-muted">Intent: {v.intent ? INTENT_LABEL[v.intent] : "—"}</span>
             <span className="text-sm text-muted">Prepared by {d.preparerName}</span>
-            {!d.isLatest && <span className="text-sm text-review-text">{DISABLED.newerVersion}</span>}
+            {!d.isLatest && v.status !== "discarded" && <span className="text-sm text-review-text">{DISABLED.newerVersion}</span>}
           </>
         }
         actions={

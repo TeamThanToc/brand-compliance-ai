@@ -13,6 +13,7 @@ import { schema, type Db } from "@bcai/db";
 import { safeRunErrorMessage } from "@bcai/llm";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { summarizeVersionOrder } from "../../../../../packages/domain/src/assets/version-order.js";
+import { toSgt } from "../../../../../packages/domain/src/history/index.js";
 import type { Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 
@@ -173,11 +174,6 @@ export async function listVersions(db: AssetQuery, actor: Session, campaignId: s
   };
 }
 
-const sgt = new Intl.DateTimeFormat("en-SG", {
-  timeZone: "Asia/Singapore",
-  dateStyle: "short",
-  timeStyle: "medium",
-});
 
 type FindingRecord = typeof schema.finding.$inferSelect;
 
@@ -267,7 +263,8 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
     historyPreview: history.map(({ event, actorName }) => ({
       ...event,
       at: iso(event.at),
-      atSgt: sgt.format(new Date(event.at)),
+      // Same "2026-12-17 12:41:14 SGT" form as the Activity page (FR-HIST-02).
+      atSgt: toSgt(iso(event.at)),
       actorId: event.actorId ?? "system",
       actorName: actorName ?? "System",
       actorRoles: event.actorRoles.filter((role): role is VersionDetailResponse["historyPreview"][number]["actorRoles"][number] =>

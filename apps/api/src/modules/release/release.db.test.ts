@@ -151,7 +151,7 @@ describe.skipIf(!url)("FR-REL database rules (migration 0003_release_gates_lock)
       await refused(tx, releaseRow(s, { approval: uuidv7() }), /is not an approval/);
       await accepted(tx, releaseRow(s));
     });
-  });
+  }, 30_000); // many round trips to the Neon branch; the 5 s default is too short from a laptop
 
   it("AC-REL-06.1 refuses a decision, a run or an edit inserted directly in SQL on a released version", async () => {
     await inRolledBackTx(db, async (tx, s) => {

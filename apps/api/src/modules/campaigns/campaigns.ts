@@ -65,9 +65,17 @@ interface CampaignDependencies {
   createAsset: (tx: SqlExecutor, input: { campaignId: string; name: string; actorId: string }) => Promise<Asset>;
   /** M2 supplies the current effective bands, including overrides. */
   overallBands: (db: SqlExecutor, versionIds: string[]) => Promise<ReadonlyMap<string, Band>>;
+  /** The request's clock; tests pass a fixed one. */
+  now?: () => Date;
+}
+
+/** An end date that has passed blocks uploads, submissions and releases (FR-CAMP-01), so it cannot be newly set. */
+function checkFutureEnd(endsAt: string, now: Date) {
+  if (Date.parse(endsAt) <= now.getTime()) throw new ModuleError("VALIDATION_FAILED", "The end date cannot be in the past.");
 }
 
 export function createCampaignService(db: TransactionalStore, deps: CampaignDependencies) {
+  const now = () => deps.now?.() ?? new Date();
   return {
     async list(session: RequestActor) {
       const actor = await getActor(db, session, null);
@@ -85,6 +93,7 @@ export function createCampaignService(db: TransactionalStore, deps: CampaignDepe
         const name = input.name.trim();
         const reviewDeadline = input.reviewDeadline ?? null;
         checkSettings(name, input.endsAt, reviewDeadline);
+        checkFutureEnd(input.endsAt, now());
         if (!isDatabaseId(input.ownerId)) throw new ModuleError("VALIDATION_FAILED", "Choose a valid campaign owner.");
         const owner = await tx.query("SELECT 1 FROM \"user\" WHERE id = $1", [input.ownerId]);
         if (!owner.rows.length) throw new ModuleError("VALIDATION_FAILED", "Choose a valid campaign owner.");
@@ -120,6 +129,8 @@ export function createCampaignService(db: TransactionalStore, deps: CampaignDepe
         const endsAt = input.endsAt ?? before.endsAt;
         const status = input.status ?? before.status;
         checkSettings(name, endsAt, reviewDeadline);
+        // Only a changed end date is checked: an ended campaign can still be renamed, locked or archived.
+        if (Date.parse(endsAt) !== Date.parse(before.endsAt)) checkFutureEnd(endsAt, now());
         if (ownerId !== before.ownerId) {
           if (!isDatabaseId(ownerId)) throw new ModuleError("VALIDATION_FAILED", "Choose a valid campaign owner.");
           const admin = await tx.query(`
@@ -179,7 +190,10 @@ export function createCampaignService(db: TransactionalStore, deps: CampaignDepe
       return db.transaction(async (tx) => {
         const campaign = await getCampaign(tx, campaignId, true);
         const actor = await createAuthorizer(tx, deps.recordDenied).action(session, campaignId, "asset.create");
-        if (campaign.status !== "active") throw new ModuleError("CAMPAIGN_INACTIVE", "The campaign is not active.");
+        // Same rule as upload and submit (assets/data.ts): a campaign past its end date takes no new work.
+        if (campaign.status !== "active" || Date.parse(campaign.endsAt) <= now().getTime()) {
+          throw new ModuleError("CAMPAIGN_INACTIVE", "The campaign is not active.");
+        }
         const name = input.name.trim();
         if (!name || name.length > 120) throw new ModuleError("VALIDATION_FAILED", "Enter an asset name of up to 120 characters.");
         const asset = await deps.createAsset(tx, { campaignId, name, actorId: actor.userId });

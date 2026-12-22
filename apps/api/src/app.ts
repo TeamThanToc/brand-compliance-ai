@@ -26,6 +26,19 @@ function makeLogger(deps: AppDeps, requestId: string): Logger {
 
 const STATUS_CODE: Record<number, ApiErrorCode> = { 400: "VALIDATION_FAILED", 403: "FORBIDDEN", 404: "NOT_FOUND", 429: "RATE_LIMITED" };
 
+/**
+ * True when Postgres refused a value that is not a UUID (SQLSTATE 22P02 on a uuid column), for example a
+ * mistyped id in a link. No row can have that id, so the answer is NOT_FOUND, not INTERNAL. Drizzle wraps
+ * the driver's error, so the cause chain is followed a few steps.
+ */
+function isMalformedUuid(err: unknown): boolean {
+  for (let e = err, depth = 0; e && typeof e === "object" && depth < 5; e = (e as { cause?: unknown }).cause, depth++) {
+    const { code, message } = e as { code?: unknown; message?: unknown };
+    if (code === "22P02" && typeof message === "string" && message.includes("type uuid")) return true;
+  }
+  return false;
+}
+
 /** @param extraApps more route apps, for tests only. */
 export function createApp(deps: AppDeps, extraApps: readonly ModuleApp[] = []) {
   const app = new Hono<AppEnv>();
@@ -80,6 +93,7 @@ export function createApp(deps: AppDeps, extraApps: readonly ModuleApp[] = []) {
       const code = STATUS_CODE[err.status] ?? "INTERNAL";
       if (code !== "INTERNAL") return apiError(c, code);
     }
+    if (isMalformedUuid(err)) return apiError(c, "NOT_FOUND");
     // Unknown error: log its kind only (no message, it may hold SQL or provider text) and answer INTERNAL.
     c.get("log").error("unhandled_error", { kind: err.name });
     return apiError(c, "INTERNAL");

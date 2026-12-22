@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { z } from "zod";
 import { QueryError } from "../../app/errors";
-import { isEnabled } from "../../app/flags";
+import { useFlag } from "../../app/flags-context";
 import { useMe } from "../../app/session";
 import { BandBadge, CampaignStatusBadge, EscalatedChip, RoleChips, VersionStatusBadge } from "../../components/badges";
 import { ErrorBanner, Modal, useToast } from "../../components/feedback";
@@ -30,12 +30,15 @@ interface WorkItem {
 
 function useMyWork() {
   const me = useMe();
-  const checker = hasRoleAnywhere(me, "checker") && isEnabled("review.enabled");
+  const reviewOn = useFlag("review.enabled");
+  const releaseOn = useFlag("release.enabled");
+  const campaignsOn = useFlag("campaigns.enabled");
+  const checker = hasRoleAnywhere(me, "checker") && reviewOn;
   const admin = hasRoleAnywhere(me, "admin");
-  const maker = hasRoleAnywhere(me, "maker") && isEnabled("campaigns.enabled");
+  const maker = hasRoleAnywhere(me, "maker") && campaignsOn;
   const queue = useQuery({ queryKey: ["review", "queue", {}], queryFn: () => api.listReviewQueue(), enabled: checker });
-  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: admin && isEnabled("release.enabled") });
-  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: admin && isEnabled("review.enabled") });
+  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: admin && releaseOn });
+  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: admin && reviewOn });
   const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: maker });
   const makerCampaigns = (campaigns.data ?? []).filter((c) => me.campaignRoles[c.id]?.includes("maker") && c.status !== "archived");
   const overviews = useQueries({
@@ -152,7 +155,7 @@ export function HomePage() {
   const me = useMe();
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
-  const campaignsEnabled = isEnabled("campaigns.enabled");
+  const campaignsEnabled = useFlag("campaigns.enabled");
   const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: campaignsEnabled });
   const visible = campaignsEnabled ? (campaigns.data ?? []).filter((c) => showArchived || c.status !== "archived") : [];
   const overviews = useQueries({ queries: visible.map((c) => ({ queryKey: ["campaigns", "overview", c.id, {}], queryFn: () => api.getCampaignOverview(c.id) })) });

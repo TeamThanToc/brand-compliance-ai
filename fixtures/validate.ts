@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -131,6 +132,17 @@ for (const p of rulePacks) {
     }
   }
   if (p.publishedBy && !userMap.has(p.publishedBy)) fail(`Pack ${p.id} unknown publishedBy ${p.publishedBy}`);
+  // Publishing writes a manifest of every rule's code and text hash (Access_and_Rules.md FR-RULE-05; bug report item 21).
+  if (p.status !== "draft") {
+    const expected = p.ruleIds.map((rid) => {
+      const r = ruleMap.get(rid);
+      return { ruleId: rid, code: r?.code, textHash: r ? createHash("sha256").update(r.standardText, "utf8").digest("hex") : undefined };
+    });
+    const actual = p.manifest.rules.map((e) => ({ ruleId: e.ruleId, code: e.code, textHash: e.textHash }));
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      fail(`Pack ${p.id} manifest must list all ${p.ruleIds.length} rules with their text hashes (it lists ${actual.length})`);
+    }
+  }
 }
 for (const cp of campaignPacks) {
   if (!campaignMap.has(cp.campaignId)) fail(`CampaignPack unknown campaign ${cp.campaignId}`);

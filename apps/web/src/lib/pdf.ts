@@ -14,6 +14,30 @@ export function pdfjs() {
   return lib;
 }
 
+let preloaded = false;
+
+/**
+ * Loads pdf.js and warms its worker file while the browser is idle, so the first artwork of a campaign
+ * appears sooner (bug report item 3: 4.7–7.2 s on production). Safe to call many times.
+ */
+export function preloadPdfjs() {
+  if (preloaded || typeof window === "undefined") return;
+  preloaded = true;
+  const start = () =>
+    void pdfjs()
+      .then((m) => {
+        const link = document.createElement("link");
+        link.rel = "prefetch";
+        link.href = String(m.GlobalWorkerOptions.workerSrc);
+        document.head.append(link);
+      })
+      .catch(() => {
+        preloaded = false;
+      });
+  if ("requestIdleCallback" in window) window.requestIdleCallback(start, { timeout: 3000 });
+  else setTimeout(start, 1500);
+}
+
 const docs = new Map<string, Promise<PDFDocumentProxy>>();
 
 /** Opens a PDF by URL once and keeps it for the session. */
