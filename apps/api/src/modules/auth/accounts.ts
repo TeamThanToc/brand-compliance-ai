@@ -113,8 +113,12 @@ export async function readInvitation(db: Db, token: string, now: Date) {
     .innerJoin(schema.campaign, eq(schema.campaign.id, schema.invitation.campaignId))
     .where(eq(schema.invitation.tokenHash, await tokenHash(token)));
   const invitation = requireInvitation(row?.invitation, now);
-  return publicInvitation(invitation, row!.name, token);
+  const [account] = await db.select({ id: schema.user.id }).from(schema.user)
+    .where(eq(sql<string>`lower(${schema.user.email})`, invitation.email.toLowerCase())).limit(1);
+  return { ...publicInvitation(invitation, row!.name, token), accountExists: Boolean(account) };
 }
+
+const EXISTING_ACCOUNT = "This email already has an account. Sign in with your current password, then join the campaign.";
 
 function enforcePassword(password: string, email: string) {
   if (passwordProblem(password, email)) throw new ApiFailure("VALIDATION_FAILED", "Choose a password that meets the password policy.");
@@ -123,38 +127,42 @@ function enforcePassword(password: string, email: string) {
 export async function acceptInvitation(
   db: Db,
   token: string,
-  input: { displayName: string; password: string },
+  input: { displayName?: string; password?: string },
   now: Date,
   requestId: string,
   hashPassword: PasswordHash,
+  sessionUserId: string | null,
 ) {
   const hash = await tokenHash(token);
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(schema.invitation).where(eq(schema.invitation.tokenHash, hash)).for("update");
     const invitation = requireInvitation(row, now);
-    const displayName = input.displayName.trim();
-    if (!displayName) throw new ApiFailure("VALIDATION_FAILED");
-    enforcePassword(input.password, invitation.email);
     const roles = RoleSchema.array().min(1).parse(invitation.roles);
     const email = invitation.email.toLowerCase();
 
     const [existing] = await tx.select().from(schema.user).where(eq(sql<string>`lower(${schema.user.email})`, email)).limit(1);
     let user = existing;
-    if (!user) {
+    if (user) {
+      // The account keeps its password: a new one sent with an invitation is refused rather than ignored,
+      // and joining needs that account's own session, so a forwarded link cannot join or take it over (ADR-067).
+      if (input.password !== undefined || input.displayName !== undefined) throw new ApiFailure("VALIDATION_FAILED", EXISTING_ACCOUNT);
+      if (sessionUserId !== user.id) throw new ApiFailure("FORBIDDEN", EXISTING_ACCOUNT);
+    } else {
+      const displayName = input.displayName?.trim();
+      if (!displayName || input.password === undefined) throw new ApiFailure("VALIDATION_FAILED", "Enter a display name and a password.");
+      enforcePassword(input.password, invitation.email);
       const [inserted] = await tx.insert(schema.user).values({
         name: displayName, displayName, email, emailVerified: true,
       }).onConflictDoNothing({ target: schema.user.email }).returning();
-      if (inserted) {
-        await tx.insert(schema.account).values({
-          userId: inserted.id,
-          accountId: inserted.id,
-          providerId: "credential",
-          password: await hashPassword(input.password),
-        });
-        user = inserted;
-      } else {
-        [user] = await tx.select().from(schema.user).where(eq(schema.user.email, email));
-      }
+      // Another request made this account a moment ago: it is now an existing account, joined by sign-in.
+      if (!inserted) throw new ApiFailure("VALIDATION_FAILED", EXISTING_ACCOUNT);
+      await tx.insert(schema.account).values({
+        userId: inserted.id,
+        accountId: inserted.id,
+        providerId: "credential",
+        password: await hashPassword(input.password),
+      });
+      user = inserted;
     }
     if (!user) throw new ApiFailure("INTERNAL");
     await tx.insert(schema.campaignMember).values(roles.map((role) => ({

@@ -76,20 +76,29 @@ export const authMock: Pick<
       s.session.userId = null;
     }, 120),
 
-  getInvitation: (token) => call((s) => findInvitation(s, token)),
+  getInvitation: (token) =>
+    call((s) => {
+      const inv = findInvitation(s, token);
+      return { ...inv, accountExists: s.users.some((u) => u.email.toLowerCase() === inv.email.toLowerCase()) };
+    }),
 
   acceptInvitation: ({ token, displayName, password }) =>
     call((s) => {
       const inv = findInvitation(s, token);
-      const problem = passwordProblem(password, inv.email);
-      if (problem) fail("VALIDATION_FAILED", problem);
-      if (!displayName.trim()) fail("VALIDATION_FAILED", "Enter your display name.");
       let user = s.users.find((u) => u.email.toLowerCase() === inv.email.toLowerCase());
-      if (!user) {
+      if (user) {
+        // An existing account joins by its own session and keeps its password (ADR-067).
+        if (password !== undefined || displayName !== undefined) fail("VALIDATION_FAILED", NOTICES.invitationExistingAccount);
+        if (s.session.userId !== user.id) fail("FORBIDDEN", NOTICES.invitationExistingAccount);
+      } else {
+        if (!displayName?.trim()) fail("VALIDATION_FAILED", "Enter your display name.");
+        if (password === undefined) fail("VALIDATION_FAILED", "Choose a password.");
+        const problem = passwordProblem(password, inv.email);
+        if (problem) fail("VALIDATION_FAILED", problem);
         user = { id: nextId(s, "usr"), displayName: displayName.trim(), email: inv.email, orgRole: "member", createdAt: nowIso() };
         s.users.push(user);
+        s.passwords[user.id] = password;
       }
-      s.passwords[user.id] = password;
       const m = s.memberships.find((x) => x.campaignId === inv.campaignId && x.userId === user.id);
       if (m) m.roles = [...new Set<Role>([...m.roles, ...inv.roles])];
       else s.memberships.push({ campaignId: inv.campaignId, userId: user.id, roles: [...inv.roles], grantedBy: inv.createdBy, createdAt: nowIso() });

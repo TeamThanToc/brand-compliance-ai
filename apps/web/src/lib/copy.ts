@@ -45,6 +45,7 @@ export const NOTICES = {
   signInCredentials: "Email or password is incorrect.",
   signInRateLimited: "Too many failed attempts. Wait 15 minutes before trying again.",
   invitationInvalid: "This invitation link is invalid or expired. Ask your campaign Admin for a new link.",
+  invitationExistingAccount: "This email already has an account. Sign in with your current password, then join the campaign.",
   resetInvalid: "This reset link has expired or was already used. Ask an org admin for a new link.",
   narrowReview: "Review screen is designed for 1280 px or wider",
   narrowCompare: "Comparison view works best at 1280 px or wider",

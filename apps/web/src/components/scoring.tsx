@@ -1,6 +1,7 @@
 // Owner: Leader (Ownership.md). Result and review building blocks (UX-UI.md §6.2.5): ScoreDisplay,
 // FindingCard, ScoringProgressPanel, ManualCheckChecklist, ApprovalReadinessBar, CheckResultPanel.
 // Model text, quotes and evidence are rendered as text nodes only (Cybersecurity T10).
+import { StoredFileLink, evidencePath } from "./StoredFileLink";
 import type { Band, CheckResult, CheckRun, CheckType, Decision, Finding, ScoreGate, VersionStatus } from "@bcai/contracts";
 import { BadgeCheck, CircleExclamationPoint, CircleCheck, ClipboardCheck, Clock, LoaderCircle, MapPin, RotateCcw, ShieldQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
@@ -358,7 +359,11 @@ export function CheckResultPanel({
               Overridden {override.fromBand?.toUpperCase()} → {override.toBand?.toUpperCase()} ({override.displayId})
             </p>
             <p className="mt-1 text-plain">{override.comment}</p>
-            {override.evidenceFileName && <p className="mt-1 text-xs">Evidence: {override.evidenceFileName}</p>}
+            {override.evidenceFileName && (
+              <p className="mt-1 text-xs">
+                Evidence: <StoredFileLink href={evidencePath(override.id)} name={override.evidenceFileName} />
+              </p>
+            )}
           </div>
         )}
         {children}

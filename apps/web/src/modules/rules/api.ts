@@ -47,13 +47,19 @@ export async function uploadGuidelineFile(file: File, input: GuidelineUpload): R
 }
 
 /**
- * Keeps an uploaded guideline PDF so SCR-21 can show each rule beside its page. The data-access contract
- * has no guideline file link yet; the fake server keeps the bytes in IndexedDB and falls back to the
- * fictional samples (NF-BG, FSG-03) for the seeded guidelines.
+ * Keeps an uploaded guideline PDF in this browser too, so the prototype (no server) can show it beside each rule.
  */
 export const keepGuidelineFile = (sha256: string, file: Blob): Promise<void> => putFile(sha256, file);
 
-export async function guidelineFileUrl(g: Pick<Guideline, "sha256" | "code">): Promise<string | null> {
+/**
+ * The guideline PDF for SCR-21. With the API it is read from the file store, so it opens on any device
+ * (FR-RULE-04, ADR-067); the prototype uses the copy kept in this browser or the fictional samples.
+ */
+export async function guidelineFileUrl(g: Pick<Guideline, "id" | "sha256" | "code">): Promise<string | null> {
+  if (http) {
+    const res = await fetch("/api/admin/guidelines/" + encodeURIComponent(g.id) + "/file", { credentials: "same-origin" });
+    if (res.ok) return URL.createObjectURL(await res.blob());
+  }
   const blob = await getFile(g.sha256);
   if (blob) return URL.createObjectURL(blob);
   if (g.code.startsWith("NF-BG")) return "/samples/guideline-nf-bg.pdf";

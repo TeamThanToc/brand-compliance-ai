@@ -159,3 +159,12 @@ async function installGuidelineDrafts(tx: Pick<Db, "insert" | "update">, guideli
   await tx.update(schema.guideline).set({ ingestionStatus: drafts.length ? "in_review" : "failed" })
     .where(eq(schema.guideline.id, guideline.id));
 }
+
+/** The stored guideline PDF; the route lets only org admins in (FR-RULE-04, ADR-067). */
+export async function readGuidelineFile(db: Db, guidelineId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guidelineId)) throw new ApiFailure("NOT_FOUND");
+  const [row] = await db.select({ key: schema.guideline.r2Key, name: schema.guideline.originalName }).from(schema.guideline)
+    .where(eq(schema.guideline.id, guidelineId));
+  if (!row) throw new ApiFailure("NOT_FOUND");
+  return row;
+}

@@ -5,7 +5,7 @@
 import { createDb, schema, uuidv7, type Db } from "@bcai/db";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { applyPasswordReset, createInvitation, issueResetLink, validateResetLink } from "./accounts.js";
+import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, readInvitation, validateResetLink } from "./accounts.js";
 
 const url = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CI_DATABASE_URL;
 const ORIGIN = "https://app.example.com";
@@ -90,4 +90,55 @@ describe.skipIf(!url)("FR-AUTH-04 and FR-AUTH-02 on Postgres", () => {
       expect(JSON.stringify(rows[0]?.detail)).not.toContain("@example.com");
     });
   });
-});
+
+  it("AC-AUTH-03.3 tells the invitee the account exists and refuses a new password for it", async () => {
+    await inRollback(async (tx) => {
+      const s = await seed(tx);
+      await tx.execute(sql`insert into account(id, user_id, account_id, provider_id, password) values (${uuidv7()}, ${s.user}, ${s.user}, 'credential', 'test-hash:old')`);
+      const { inviteUrl } = await createInvitation(tx, s.admin, s.campaign, { email: `mai-${s.tag}@example.com`, roles: ["checker"] }, ORIGIN, NOW, "req-test-0301");
+      const token = tokenOf(inviteUrl);
+      expect(await readInvitation(tx, token, NOW)).toMatchObject({ accountExists: true });
+
+      await expect(acceptInvitation(tx, token, { displayName: "Mai", password: "a-brand-new-password-42" }, NOW, "req-test-0302", hashPassword, s.user))
+        .rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+      await expect(acceptInvitation(tx, token, {}, NOW, "req-test-0303", hashPassword, null))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(acceptInvitation(tx, token, {}, NOW, "req-test-0304", hashPassword, s.admin.userId))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      const [account] = await tx.select().from(schema.account).where(eq(schema.account.userId, s.user));
+      expect(account?.password).toBe("test-hash:old");
+      const roles = await tx.select().from(schema.campaignMember)
+        .where(and(eq(schema.campaignMember.campaignId, s.campaign), eq(schema.campaignMember.userId, s.user)));
+      expect(roles).toHaveLength(0);
+    });
+  });
+
+  it("AC-AUTH-03.3 joins a signed-in existing user with the invited roles and keeps their password", async () => {
+    await inRollback(async (tx) => {
+      const s = await seed(tx);
+      await tx.execute(sql`insert into account(id, user_id, account_id, provider_id, password) values (${uuidv7()}, ${s.user}, ${s.user}, 'credential', 'test-hash:old')`);
+      const { inviteUrl } = await createInvitation(tx, s.admin, s.campaign, { email: `MAI-${s.tag}@example.com`, roles: ["maker", "checker"] }, ORIGIN, NOW, "req-test-0305");
+      const joined = await acceptInvitation(tx, tokenOf(inviteUrl), {}, NOW, "req-test-0306", hashPassword, s.user);
+      expect(joined.user.id).toBe(s.user);
+      const roles = await tx.select({ role: schema.campaignMember.role }).from(schema.campaignMember)
+        .where(and(eq(schema.campaignMember.campaignId, s.campaign), eq(schema.campaignMember.userId, s.user)));
+      expect(roles.map((r) => r.role).sort()).toEqual(["checker", "maker"]);
+      const [account] = await tx.select().from(schema.account).where(eq(schema.account.userId, s.user));
+      expect(account?.password).toBe("test-hash:old");
+    });
+  });
+
+  it("AC-AUTH-03.1 creates a new account with a name and password, and refuses one without them", async () => {
+    await inRollback(async (tx) => {
+      const s = await seed(tx);
+      const { inviteUrl } = await createInvitation(tx, s.admin, s.campaign, { email: `new-${s.tag}@example.com`, roles: ["maker"] }, ORIGIN, NOW, "req-test-0307");
+      const token = tokenOf(inviteUrl);
+      expect(await readInvitation(tx, token, NOW)).toMatchObject({ accountExists: false });
+      await expect(acceptInvitation(tx, token, {}, NOW, "req-test-0308", hashPassword, null)).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+      const created = await acceptInvitation(tx, token, { displayName: "Nam", password: "a-brand-new-password-42" }, NOW, "req-test-0309", hashPassword, null);
+      const [account] = await tx.select().from(schema.account).where(eq(schema.account.userId, created.user.id));
+      expect(account?.password).toBe("test-hash:a-brand-new-password-42");
+    });
+  });
+}, 30_000); // Neon cold starts and pooled connections need more than the 5 s default.

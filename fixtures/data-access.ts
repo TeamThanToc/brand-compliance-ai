@@ -26,6 +26,7 @@ import type {
   GuidelineKind,
   Intent,
   Invitation,
+  InvitationRead,
   Notification,
   OverrideRateAnalyticsResponse,
   ReleaseCandidateItem,
@@ -50,8 +51,9 @@ export interface DataAccessClient {
   getSession(): Promise<SessionUser | null>;
   signIn(input: { email: string; password: string }): Promise<SessionUser>;
   signOut(): Promise<void>;
-  getInvitation(token: string): Promise<Invitation>;
-  acceptInvitation(input: { token: string; displayName: string; password: string }): Promise<SessionUser>;
+  getInvitation(token: string): Promise<InvitationRead>;
+  /** A new account sends a name and password; an existing account, signed in as the invited email, sends neither (ADR-067). */
+  acceptInvitation(input: { token: string; displayName?: string; password?: string }): Promise<SessionUser>;
   validateResetToken(token: string): Promise<{ valid: boolean; emailMasked: string; expiresAt: string }>;
   resetPassword(input: { token: string; password: string }): Promise<void>;
 

@@ -95,10 +95,10 @@ export function createAuthRoutes(provider?: BetterAuthProvider) {
   bindRoute(app, read, (c, { params }) => withDb(c.env, async (db) =>
     c.json(await readInvitation(db, params.token, c.get("deps").now()))), flag);
 
-  bindRoute(app, accept, (c, { params, body }) => {
+  bindRoute(app, accept, (c, { params, body, session }) => {
     const auth = requireAuthProvider(c.get("deps"), provider);
     return withDb(c.env, async (db) => c.json(await acceptInvitation(
-      db, params.token, body, c.get("deps").now(), c.get("requestId"), auth.hashPassword.bind(auth),
+      db, params.token, body, c.get("deps").now(), c.get("requestId"), auth.hashPassword.bind(auth), session?.userId ?? null,
     )));
   }, flag);
 
