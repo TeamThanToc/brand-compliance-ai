@@ -78,7 +78,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-01.4 | FR-SCORE-01 | integration | UC-01, UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-02.1 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
 | AC-SCORE-02.2 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/provider-file.test.ts` | Passing |
-| AC-SCORE-02.3 | FR-SCORE-02 | integration | UC-02 | `apps/api/src/modules/scoring/scoring.int.test.ts` | Not written |
+| AC-SCORE-02.3 | FR-SCORE-02 | integration | UC-02 | `packages/llm/src/gemini.test.ts` | Passing |
 | AC-SCORE-03.1 | FR-SCORE-03 | unit | UC-02 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
 | AC-SCORE-03.2 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |
 | AC-SCORE-03.3 | FR-SCORE-03 | integration | UC-02 | `packages/llm/src/scoring/job.test.ts` | Passing |

@@ -3,7 +3,9 @@
 **Status:** v1.1 (Stage 5, 2026-12-07) · **Decisions:** gatekeeper workflow (ADR-055) on GitHub-hosted runners (ADR-062), slots (ADR-056), module assignment (ADR-057), pnpm (ADR-058); working defaults S-01 … S-14 in §15 (ADR-059)
 Related: `Ownership.md` (who owns what), `AGENTS.md` (rules for agents), `DevOps-SRE.md` (pipeline and runbooks), `QA-Testing.md` (test layers).
 
-How seven people, or one person with several agents, change the code in parallel without stepping on each other. Every change reaches `main` through one door: the gatekeeper.
+How seven people, or one person with several agents, change the code in parallel without stepping on each other. Every change reaches `main` through the leader or the gatekeeper.
+
+> **Direct merge (ADR-069).** The gatekeeper is optional. The leader, or an agent the leader tells to, may merge or push a branch to `main` without the `ready` label, the gatekeeper run or the cross-vendor review, once `pnpm gen:check`, `docs:check`, `lint`, `typecheck`, `test` and `fixtures:validate` pass. `main` is never force-pushed. Where §3, §5 or §8 says otherwise, this note wins.
 
 ---
 
