@@ -485,6 +485,7 @@ System Errors
   *Narrow (375 px):* Stacks ArtworkViewer above Scoring & Results; evidence region text list sits immediately beneath viewer.
 - **Data:** `getVersionDetail(versionId)`, `getVersionFileUrl(versionId)`, `getScoringProgress(versionId)`, `retryScoring(versionId)`; fixtures: `versions.json` (`ver_as105_v1`, `ver_as107_v1`, `ver_as108_v1`), `runs.json`, `results.json`, `findings.json`.
 - **Components:** `AppShell`, `StatusBadge`, `BandBadge`, `ScoringProgressPanel`, `ScoreDisplay`, `FindingCard`, `ArtworkViewer`, `ErrorBanner`.
+- **Pack and release links:** the pack line names each pack the runs used as `CODE@version`, with `(revoked)` when revoked, from the version detail itself (`packs`), so a revoked pack never shows as an id (bug report item 12). A `released` version shows `View release` → `SCR-16` (`releaseId`) to campaign `admin` and `org_admin`, the roles of `SCR-16` (KEM, 2026-12-21, bug report item 2).
 - **Actions:** Automatic refresh schedule `2s → 4s → 8s → 15s` while status is `scoring` (stops on `in_review` or `scoring_failed`); `Retry failed checks` → `POST /api/versions/:id/retry` (creates round+1 for failed checks only, keeps succeeded results); `Download file` → fetches 5-min signed URL (`Content-Disposition: attachment`); clicking finding focuses region. Retry disabled with `"A newer version exists"` if not latest (`AC-SCORE-10.2`).
 - **States:** `scoring` (mixed waiting/running/done) · `scoring_failed` (run error messages e.g. `"daily AI quota reached"`, `"AI service did not answer"`, `"AI could not assess"`) · `in_review` · `reused` badge · FSG-03 print scope note (`"FSG-03 formally covers digital media; applied to all channels by client decision"`) · `NOT_FOUND` (non-member).
 - **Keyboard and screen reader:** `ScoringProgressPanel` live region announces check completions; finding cards link to evidence region text list without requiring mouse hover.
@@ -608,7 +609,7 @@ System Errors
 - **Route:** `/releases`
 - **Roles:** Campaign `admin`.
 - **Use cases:** UC-07, UC-08, UC-09 · **FRs:** FR-REL-01, FR-REL-02, FR-REL-03, FR-REL-07 · **Acceptance criteria shown here:** AC-REL-01.1, AC-REL-02.1..02.4, AC-REL-03.1..03.3, AC-REL-07.1..07.3
-- **Purpose:** Displays `approved` versions with live 7-gate previews, lets eligible Admins release or Admin-reject them, and surfaces blocked release explanations.
+- **Purpose:** Displays `approved` versions with live 7-gate previews, lets eligible Admins release or Admin-reject them, and surfaces blocked release explanations. Below them, a **Released** list (newest first: `REL-…`, asset and version, campaign, released by, time) links each release to `SCR-16`, so a release can be opened again after the release moment (bug report item 2).
 - **Wireframe:**
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -624,10 +625,10 @@ System Errors
 └─────────────────────────────────────────────────────────────────────────┘
 ```
   *Narrow (375 px):* Gate badges wrap cleanly in a 2-column grid; actions stack below.
-- **Data:** `listReleaseCandidates()`, `releaseVersion(versionId, idempotencyKey)`, `submitDecision(versionId, { kind: 'reject', actorRole: 'admin', ... })`; fixtures: `versions.json` (`ver_as101_v2`, `ver_as116_v2`, `ver_as119_v1`), `releases.json`.
+- **Data:** `listReleaseCandidates()`, `listReleases()`, `releaseVersion(versionId, idempotencyKey)`, `submitDecision(versionId, { kind: 'reject', actorRole: 'admin', ... })`; fixtures: `versions.json` (`ver_as101_v2`, `ver_as116_v2`, `ver_as119_v1`), `releases.json`.
 - **Components:** `AppShell`, `StatusBadge`, `ReleaseGateChecklist`, `DecisionDialog` (Admin reject ≥ 10 chars), `ConfirmDialog`, `ErrorBanner`.
 - **Actions:** `Release` (or `Try release` on blocked/superseded candidates for WF-03/04 testing, disabled only with explanation when Gate 7 separation applies to prevent accidental UI self-release while still verifying server `GATE_BLOCKED`) → `ConfirmDialog` → `POST /api/versions/:id/release` → navigates to `SCR-16` on success, or displays `ErrorBanner` listing every failing gate in plain words (`FR-REL-03`) on `409 GATE_BLOCKED`; `Reject approved` → `DecisionDialog` (`≥ 10 chars` required) → moves version to `rejected`. Disabled with `"You prepared this version"` / `"You approved this version"` where Gate 7 applies.
-- **States:** loading · empty (`"No approved versions are waiting for release."`) · `GATE_BLOCKED` (all 7 gate failure messages) · `SEPARATION_OF_DUTIES` · `VALIDATION_FAILED` (reject comment < 10 chars).
+- **States:** loading · empty (`"No approved versions are waiting for release."`; Released list: `"Nothing released yet."`) · `GATE_BLOCKED` (all 7 gate failure messages) · `SEPARATION_OF_DUTIES` · `VALIDATION_FAILED` (reject comment < 10 chars).
 - **Keyboard and screen reader:** `ReleaseGateChecklist` exposes `"Gate 2 blocked: v3 exists; only the latest version can be released"` as plain list text.
 
 ### SCR-16 Release Detail — Manifest & Export

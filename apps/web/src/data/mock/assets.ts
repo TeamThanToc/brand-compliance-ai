@@ -73,6 +73,11 @@ export function versionDetail(s: MockState, u: User, versionId: string): Version
     decisions: s.decisions.filter((d) => d.versionId === versionId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     effectiveBands: effectiveBands(s, versionId),
     historyPreview: history.slice(-5).reverse(),
+    // As the API: every pack the runs used, revoked ones included, and the release (bug report items 12 and 2).
+    packs: [...new Set(s.runs.filter((r) => r.versionId === versionId).map((r) => r.packId))]
+      .flatMap((id) => s.rulePacks.filter((p) => p.id === id))
+      .map(({ id, code, version: v, status }) => ({ id, code, version: v, status })),
+    releaseId: s.releases.find((r) => r.versionId === versionId)?.id ?? null,
   };
 }
 

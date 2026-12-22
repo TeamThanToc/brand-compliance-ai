@@ -226,6 +226,15 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
   ]);
   const bands = rollups.get(versionId) ?? emptyBands();
   const isLatest = latest?.id === versionId;
+  // Every pack the runs used, revoked ones included, so the page never shows a pack as an id (bug report item 12).
+  const packIds = [...new Set(runs.map((run) => run.packId).filter((id): id is string => Boolean(id)))];
+  const [packs, releases] = await Promise.all([
+    packIds.length
+      ? db.select({ id: schema.rulePack.id, code: schema.rulePack.code, version: schema.rulePack.version, status: schema.rulePack.status })
+        .from(schema.rulePack).where(inArray(schema.rulePack.id, packIds))
+      : Promise.resolve([]),
+    db.select({ id: schema.release.id }).from(schema.release).where(eq(schema.release.versionId, versionId)),
+  ]);
   return VersionDetailResponseSchema.parse({
     campaign: publicCampaign(context),
     asset: { ...asset, createdAt: iso(asset.createdAt) },
@@ -272,5 +281,7 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
       detail: event.detail && typeof event.detail === "object" && !Array.isArray(event.detail) ? event.detail as Record<string, unknown> : {},
       displayRef: asset.displayId + " v" + version.versionNo,
     })),
+    packs: packIds.flatMap((id) => packs.filter((pack) => pack.id === id)),
+    releaseId: releases[0]?.id ?? null,
   });
 }

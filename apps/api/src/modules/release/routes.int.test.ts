@@ -3,7 +3,7 @@
 // real store are checked at the end.
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { schema, type Db } from "@bcai/db";
-import { ReleaseCandidateItemSchema, ReleaseManifestSchema, ReleaseRecordSchema, type Role } from "@bcai/contracts";
+import { ReleaseCandidateItemSchema, ReleaseListItemSchema, ReleaseManifestSchema, ReleaseRecordSchema, type ReleaseListItem, type Role } from "@bcai/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../app.js";
 import type { AppDeps, Session } from "../../env.js";
@@ -74,6 +74,7 @@ function attempt(extra: Partial<ReleaseAttempt> = {}): ReleaseAttempt {
 
 const memory = vi.hoisted(() => ({
   candidates: [] as CandidateRow[],
+  listed: [] as ReleaseListItem[],
   stored: {} as Record<string, string | null>,
   attempts: {} as Record<string, ReleaseAttempt>,
   roles: {} as Record<string, Role[]>,
@@ -90,6 +91,7 @@ const memory = vi.hoisted(() => ({
 function memoryStore(): ReleaseStore {
   return {
     candidates: async () => memory.candidates,
+    releases: async (who) => (memory.roles[who.userId]?.includes("admin") || who.orgRole === "org_admin" ? memory.listed : []),
     storedSha256: async (key) => (key in memory.stored ? memory.stored[key]! : HASH),
     campaignOfVersion: async (id) => (memory.attempts[id] ? CAMPAIGN : null),
     campaignRoles: async (_c, u) => memory.roles[u] ?? [],
@@ -157,7 +159,7 @@ const list = async (userId: string) => {
 };
 
 beforeEach(() => {
-  Object.assign(memory, { candidates: [], stored: {}, releases: [], released: [], events: [], refusals: [], exports: [], failExport: false, seq: 20, closed: 0 });
+  Object.assign(memory, { listed: [], candidates: [], stored: {}, releases: [], released: [], events: [], refusals: [], exports: [], failExport: false, seq: 20, closed: 0 });
   memory.attempts = { [V3]: attempt() };
   memory.roles = { [users.mai]: ["maker"], [users.dung]: ["checker"], [users.an]: ["admin"], [users.bao]: ["admin"] };
 });
@@ -208,6 +210,28 @@ describe("FR-REL-01 release list", () => {
     expect((await list(users.out)).body).toEqual([]);
     expect((await setup(as(users.an), false).request("/api/releases/candidates")).status).toBe(404);
     expect((await setup(null).request("/api/releases/candidates")).status).toBe(403);
+  });
+});
+
+describe("FR-REL-04 Released list", () => {
+  const row: ReleaseListItem = {
+    id: "rel-1", displayId: "REL-021", versionId: V3, versionNo: 3, assetId: "ast-101", assetDisplayId: "AS-101", assetName: "Q1 Standee",
+    campaignId: CAMPAIGN, campaignName: "Nera Q1 Launch", releasedByName: "An Ng", releasedAt: "2026-12-06T08:45:00.000Z",
+  };
+
+  it("FR-REL-04 lists the releases the store returns for the reader, in the contract's shape", async () => {
+    memory.listed = [row];
+    const res = await setup(as(users.an)).request("/api/releases");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as unknown[];
+    expect(body).toEqual([row]);
+    for (const item of body) expect(ReleaseListItemSchema.safeParse(item).success).toBe(true);
+    expect(await (await setup(as(users.mai)).request("/api/releases")).json()).toEqual([]);
+  });
+
+  it("FR-REL-04 answers NOT_FOUND while release.enabled is off and FORBIDDEN without a session", async () => {
+    expect((await setup(as(users.an), false).request("/api/releases")).status).toBe(404);
+    expect((await setup(null).request("/api/releases")).status).toBe(403);
   });
 });
 

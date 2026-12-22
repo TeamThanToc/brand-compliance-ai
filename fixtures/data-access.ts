@@ -29,6 +29,7 @@ import type {
   Notification,
   OverrideRateAnalyticsResponse,
   ReleaseCandidateItem,
+  ReleaseListItem,
   ReleaseRecord,
   ReviewQueueItem,
   Role,
@@ -180,6 +181,8 @@ export interface DataAccessClient {
 
   // Release (SCR-15, SCR-16)
   listReleaseCandidates(): Promise<ReleaseCandidateItem[]>;
+  /** Released list on SCR-15: releases of the campaigns the reader is admin of (all for an org admin). */
+  listReleases(): Promise<ReleaseListItem[]>;
   releaseVersion(versionId: string, idempotencyKey: string): Promise<ReleaseRecord>;
   getReleaseDetail(releaseId: string): Promise<ReleaseRecord>;
 

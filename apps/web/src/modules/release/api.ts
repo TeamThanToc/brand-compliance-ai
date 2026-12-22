@@ -8,12 +8,14 @@ import { request } from "../../data/http";
 export type ReleaseApi = Pick<
   DataAccessClient,
   | "listReleaseCandidates"
+  | "listReleases"
   | "releaseVersion"
   | "getReleaseDetail"
 >;
 
 export const releaseHttp: ReleaseApi = {
   listReleaseCandidates: () => request("GET", "/api/releases/candidates"),
+  listReleases: () => request("GET", "/api/releases"),
   releaseVersion: (versionId, idempotencyKey) =>
     request("POST", `/api/versions/${encodeURIComponent(versionId)}/release`, { headers: { "Idempotency-Key": idempotencyKey } }),
   getReleaseDetail: (releaseId) => request("GET", `/api/releases/${encodeURIComponent(releaseId)}`),
