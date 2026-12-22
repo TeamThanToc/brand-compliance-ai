@@ -21,7 +21,7 @@ Rules for every coding agent (Claude Code, Codex, Antigravity) and every person 
 5. **Tests first, from the acceptance criteria.** Each test names its AC code in its title, for example `it("AC-ASSET-01.2 refuses a 21 MB PDF", …)`. Never delete, skip or weaken a test to make a check pass.
 6. **Never edit generated files** (they start with `GENERATED`, plus `packages/contracts/openapi.json`, `Project_Docs/AC.md` and `packages/db/migrations/meta/`). Run `pnpm gen`, `pnpm docs:ac` or `pnpm db:generate` instead.
 7. **No secrets anywhere.** `.dev.vars` and `.env*` are git-ignored. Never put a key, password or token in chat, code, docs or logs. Neon and Cloudflare MCP servers point at dev only.
-8. **Fictional demo data only** (ADR-022): `@example.com` emails and the Nera sample files.
+8. **Fictional demo data only in the repository** (ADR-022, ADR-066): `@example.com` emails and the Nera sample files in code, seed, fixtures, tests and documents. The real demo participants' emails exist only in the production database, entered through the app.
 9. **Never push to `main`.** Open a pull request from your branch; only the gatekeeper merges.
 10. **People are named or "they".** Never guess anyone's pronouns.
 

@@ -144,8 +144,8 @@ export async function consumeNotificationMessage(
     const apiKey = env.RESEND_API_KEY?.trim();
     const from = env.RESEND_FROM?.trim();
     if (!apiKey || !from) {
-      // Degrade gracefully when Resend is unconfigured locally or out of service (ADR-042, FR-NOTIF-02).
-      await db.update(notification).set({ emailStatus: "failed" }).where(eq(notification.id, msg.notificationId));
+      // Email is not configured: nothing is attempted, so the status is none, not failed (ADR-066, FR-NOTIF-02).
+      await db.update(notification).set({ emailStatus: "none" }).where(eq(notification.id, msg.notificationId));
       return { ack: true };
     }
 
