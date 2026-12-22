@@ -206,12 +206,12 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
     },
 
     async openObject(versionId) {
-      const [v] = await db.select({ r2Key: assetVersion.r2Key, mime: assetVersion.mime, size: assetVersion.sizeBytes })
+      const [v] = await db.select({ r2Key: assetVersion.r2Key, mime: assetVersion.mime, size: assetVersion.sizeBytes, sha256: assetVersion.sha256 })
         .from(assetVersion).where(eq(assetVersion.id, versionId));
       if (!v) throw new Error("Version not found");
       const object = await bucket.get(v.r2Key);
       if (!object) throw new Error("Version file is missing in storage");
-      return { body: object.body, sizeBytes: object.size ?? v.size, mimeType: v.mime };
+      return { body: object.body, sizeBytes: object.size ?? v.size, mimeType: v.mime, sha256: v.sha256 };
     },
 
     async allowedMarks(versionId) {

@@ -71,6 +71,17 @@ describe("Gemini adapter: file store (ADR-033)", () => {
     expect(calls[1]!.body).toBe(body); // passed through, never copied or base64-encoded
   });
 
+  it("AC-SCORE-02.3 returns the SHA-256 the provider computed, decoded from its base64 form", async () => {
+    const hex = "c65066134f06c91eccaac38dea42abbcb058fa0c97c40f96765ab5594ac6ac5a";
+    const json = { file: { ...fileJson().file, sha256Hash: btoa(hex) } };
+    const { p } = provider([
+      { status: 200, headers: { "x-goog-upload-url": "https://upload.example.com/session/1" } },
+      { status: 200, json },
+    ]);
+    const file = await p.uploadFile({ body: new Uint8Array(4), sizeBytes: 4, mimeType: "application/pdf" });
+    expect(file.sha256).toBe(hex);
+  });
+
   it("waits while the provider is still processing the file", async () => {
     const { p, calls } = provider([
       { status: 200, headers: { "x-goog-upload-url": "https://upload.example.com/session/1" } },

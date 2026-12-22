@@ -32,10 +32,12 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 - No base64, no buffering, no parsing in the Worker. The provider file handle is stored (`provider_file`).
 - The provider file is deleted when the version settles (`in_review` or `scoring_failed`); the provider also expires it after 48 h.
 - An upload failure is transient and retried before any check runs.
+- The provider computes the SHA-256 of the bytes it received from the file store. When it differs from the SHA-256 recorded at upload, the provider file is deleted and every check of the version fails with `file_mismatch`, so a file stored with a wrong hash can never be scored, approved or released (ADR-068).
 
 **Acceptance criteria**
 - **AC-SCORE-02.1** · integration — Given a submitted version with three applicable checks, when scoring runs, then exactly one provider upload happens and all three calls reference the same handle.
 - **AC-SCORE-02.2** · integration — Given a version that reached `in_review`, when the job ends, then the provider delete call was made and `provider_file.deleted_at` is set.
+- **AC-SCORE-02.3** · integration — Given a version whose stored bytes do not match its recorded SHA-256, when scoring uploads it, then the provider file is deleted, no check calls the model and every run fails with `file_mismatch`.
 
 **Links:** UC-02 · Slice 2 · Data: `provider_file` · ADR-033 · Screen: SCR-10
 

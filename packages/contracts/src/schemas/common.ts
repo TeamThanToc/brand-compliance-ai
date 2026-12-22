@@ -122,6 +122,7 @@ export const RunErrorCodeSchema = z.enum([
   "upload_failed",
   "blocked",
   "quota_reached",
+  "file_mismatch",
 ]);
 export type RunErrorCode = z.infer<typeof RunErrorCodeSchema>;
 

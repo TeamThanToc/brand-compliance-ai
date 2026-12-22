@@ -9,6 +9,8 @@ export interface ProviderFile {
   uri: string;
   mimeType: string;
   expiresAt: Date | null;
+  /** Lowercase hex SHA-256 of the bytes the provider received, when it reports one (ADR-068). */
+  sha256?: string;
 }
 
 export interface UploadInput {

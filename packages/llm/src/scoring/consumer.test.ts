@@ -206,6 +206,30 @@ describe("Retry by a person", () => {
   });
 });
 
+describe("stored file integrity (ADR-068)", () => {
+  it("AC-SCORE-02.3 the provider's SHA-256 differs from the recorded one: no model call, every run fails with file_mismatch, the provider copy is deleted", async () => {
+    const store = createMemoryStore({
+      versions: [sampleVersion("v-1")],
+      runs: pendingRuns("v-1", ["logo", "brand", "mas"]),
+      openObject: async () => ({ body: new Uint8Array([0x25, 0x50, 0x44, 0x46]), sizeBytes: 4, mimeType: "application/pdf", sha256: "a".repeat(64) }),
+    });
+    const { provider, log } = scriptedProvider();
+    const upload = provider.uploadFile.bind(provider);
+    provider.uploadFile = async (input) => ({ ...(await upload(input)), sha256: "b".repeat(64) });
+    const out = await handleScoringMessage({ kind: "score", versionId: "v-1" }, { store, provider, now: clock().now });
+
+    expect(out).toEqual({ ack: true });
+    expect(log.calls).toEqual([]);
+    expect(log.deletes).toContain("files/f1");
+    expect((await store.listRuns("v-1")).map((r) => [r.status, r.errorCode])).toEqual([
+      ["failed", "file_mismatch"],
+      ["failed", "file_mismatch"],
+      ["failed", "file_mismatch"],
+    ]);
+    expect(store.state.versions.get("v-1")!.status).toBe("scoring_failed");
+  });
+});
+
 describe("pacing and the daily cap", () => {
   it("AC-SCORE-11.1 the cap is 6 and 6 calls were made today: the runs fail with quota_reached without calling the provider and the version is scoring_failed", async () => {
     const store = oneVersion();

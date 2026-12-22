@@ -102,6 +102,11 @@
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 9007199254740991
+                            },
+                            "file_mismatch": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
                           },
                           "additionalProperties": false
@@ -208,6 +213,11 @@
                                 "maximum": 9007199254740991
                               },
                               "quota_reached": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "file_mismatch": {
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
@@ -20163,7 +20173,8 @@
                               "invalid_output",
                               "upload_failed",
                               "blocked",
-                              "quota_reached"
+                              "quota_reached",
+                              "file_mismatch"
                             ]
                           },
                           "errorMessage": {
@@ -23045,7 +23056,8 @@
                                   "invalid_output",
                                   "upload_failed",
                                   "blocked",
-                                  "quota_reached"
+                                  "quota_reached",
+                                  "file_mismatch"
                                 ]
                               },
                               "errorMessage": {
@@ -24064,7 +24076,8 @@
                                   "invalid_output",
                                   "upload_failed",
                                   "blocked",
-                                  "quota_reached"
+                                  "quota_reached",
+                                  "file_mismatch"
                                 ]
                               },
                               "errorMessage": {
@@ -27087,7 +27100,8 @@
                               "invalid_output",
                               "upload_failed",
                               "blocked",
-                              "quota_reached"
+                              "quota_reached",
+                              "file_mismatch"
                             ]
                           },
                           "errorMessage": {

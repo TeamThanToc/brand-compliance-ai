@@ -20,6 +20,7 @@ export const AiUsageDaySchema = z.object({
       upload_failed: z.number().int().nonnegative(),
       blocked: z.number().int().nonnegative(),
       quota_reached: z.number().int().nonnegative(),
+      file_mismatch: z.number().int().nonnegative(),
     })
     .partial(),
   avgLatencySeconds: z.number().nonnegative(),
