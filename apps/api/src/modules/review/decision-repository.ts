@@ -7,6 +7,7 @@ import { ApiFailure } from "../../errors.js";
 import { adminRejectApproved, drizzleAdminRejectStore, isAdminReject } from "../release/admin-reject.js";
 import { enqueueNotificationEmails, notifyInTx } from "../notifications/worker.js";
 import { getEvidenceBucket, type DecisionEvidence, type EvidenceBucket } from "./decision-request.js";
+import { versionMeasurements } from "./measurements.js";
 import { toIsoUtc, withReviewDb, type ReviewTransaction } from "./review-db.js";
 
 const { asset, assetVersion, auditEvent, campaignMember, checkResult, checkRun, decision, finding, rule } = schema;
@@ -20,7 +21,7 @@ const ACTION: Record<Decision["kind"], string> = {
   confirm_na: "NA_CONFIRMED",
 };
 
-type Subject = Pick<typeof assetVersion.$inferSelect, "id" | "assetId" | "status" | "escalated" | "preparedBy" | "sha256"> & {
+type Subject = Pick<typeof assetVersion.$inferSelect, "id" | "assetId" | "status" | "escalated" | "preparedBy" | "sha256" | "channel" | "intent"> & {
   campaignId: string;
   displayRef: string;
 };
@@ -37,6 +38,11 @@ export type DecisionContext = {
   now: Date;
   appOrigin?: string;
 };
+
+function measuredOf(row: DecisionRow): string[] {
+  const codes = (row.detail as { confirmedRuleCodes?: unknown } | null)?.confirmedRuleCodes;
+  return Array.isArray(codes) ? codes.filter((code): code is string => typeof code === "string") : [];
+}
 
 function responseOf(row: DecisionRow): Decision {
   const { detail, evidenceR2Key: _evidence, ...rest } = row;
@@ -63,6 +69,8 @@ async function readLockedVersion(tx: ReviewTransaction, versionId: string): Prom
     escalated: assetVersion.escalated,
     preparedBy: assetVersion.preparedBy,
     sha256: assetVersion.sha256,
+    channel: assetVersion.channel,
+    intent: assetVersion.intent,
     versionNo: assetVersion.versionNo,
     assetRef: asset.displayId,
     campaignId: asset.campaignId,
@@ -118,7 +126,8 @@ async function readReviewFacts(tx: ReviewTransaction, subject: Subject, decision
       check.locked = true;
     }
   }
-  return { status: subject.status, escalated: subject.escalated, checks, decisions };
+  const measurements = (await versionMeasurements(tx, subject.id, subject.channel, subject.intent)).map((m) => m.code);
+  return { status: subject.status, escalated: subject.escalated, checks, decisions, measurements };
 }
 
 // Local adapters until the M4 history and M5 notification helpers land.
@@ -134,7 +143,10 @@ async function recordReviewEvent(tx: ReviewTransaction, subject: Subject, contex
     versionId: subject.id,
     fileSha256: subject.sha256,
     decisionId: saved?.id,
-    detail: saved ? { displayId: saved.displayId, checkType: saved.checkType, fromBand: saved.fromBand, toBand: saved.toBand } : {},
+    detail: saved ? {
+      displayId: saved.displayId, checkType: saved.checkType, fromBand: saved.fromBand, toBand: saved.toBand,
+      ...(measuredOf(saved).length ? { confirmedRuleCodes: measuredOf(saved) } : {}),
+    } : {},
     requestId: context.requestId,
     at: saved?.createdAt ?? context.now.toISOString(),
   });
@@ -209,7 +221,7 @@ export async function commitReviewDecision(
         fromBand: plan.fromBand ?? null,
         toBand: plan.toBand ?? null,
         comment: plan.comment,
-        detail: plan.manualIds ? { tickedManualFindingIds: plan.manualIds } : {},
+        detail: plan.manualIds ? { tickedManualFindingIds: plan.manualIds, ...(plan.confirmedRuleCodes ? { confirmedRuleCodes: plan.confirmedRuleCodes } : {}) } : {},
         evidenceFileName: evidence?.file.name ?? null,
         evidenceR2Key: storageKey,
         actorId: session.userId,

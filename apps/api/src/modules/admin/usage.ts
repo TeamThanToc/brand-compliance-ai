@@ -1,5 +1,6 @@
+import { requestDb } from "../../request-db.js";
 import { AiUsageStatusResponseSchema, type AiUsageDay, type RunErrorCode } from "@bcai/contracts";
-import { createDb, schema, type Db } from "@bcai/db";
+import { schema, type Db } from "@bcai/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Bindings } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
@@ -97,7 +98,7 @@ export async function readPgAiTelemetry(db: Db, _provider: string, days: readonl
 
 export async function readAiUsage(env: Bindings, now: Date, readTelemetry?: ReadAiTelemetry) {
   if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   const { days, provider, configuredModel, dailyCap } = aiUsageWindow(env, now);
   try {
     const totals = await db.select().from(schema.aiUsageDay)

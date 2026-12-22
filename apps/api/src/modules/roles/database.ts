@@ -1,4 +1,4 @@
-import { createDb } from "@bcai/db";
+import { requestDb } from "../../request-db.js";
 import type { Bindings } from "../../env.js";
 export interface SqlExecutor {
   query<Row extends Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: Row[] }>;
@@ -10,7 +10,7 @@ export interface TransactionalStore extends SqlExecutor {
 
 export async function withModuleDb<T>(env: Bindings, run: (db: TransactionalStore) => Promise<T>) {
   if (!env.DATABASE_URL) throw new Error("Missing database binding");
-  const connection = createDb(env.DATABASE_URL);
+  const connection = requestDb(env);
   const pool = connection.db.$client;
   try {
     return await run({

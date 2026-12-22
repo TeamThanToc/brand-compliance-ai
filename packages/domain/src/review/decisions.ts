@@ -1,4 +1,14 @@
-import type { ApiErrorCode, Band, CheckType, Decision, VersionStatus } from "@bcai/contracts";
+import type { ApiErrorCode, Band, Channel, CheckType, Decision, Intent, VersionStatus } from "@bcai/contracts";
+import { ruleApplies, type ScoringRule } from "../scoring/runs.js";
+
+/**
+ * The rules a Checker must measure before approving a social or web asset: the pack's needs-manual rules that
+ * apply to it (ADR-040). Taken from the pack, never from a campaign or file name.
+ */
+export function measurementRules<R extends ScoringRule>(rules: readonly R[], channel: Channel | null, intent: Intent | null): R[] {
+  if (channel !== "social" && channel !== "web") return [];
+  return rules.filter((r) => r.needsManual && ruleApplies(r, channel, intent ?? "unclear"));
+}
 
 export const REVIEW_CHECKS: readonly CheckType[] = ["logo", "brand", "mas"];
 
@@ -13,6 +23,8 @@ export type ReviewFacts = {
   escalated: boolean;
   checks: Partial<Record<CheckType, ReviewCheck>>;
   decisions: readonly Pick<Decision, "kind" | "checkType">[];
+  /** Codes of the rules that need a measurement by the Checker (`measurementRules`). */
+  measurements?: readonly string[];
 };
 
 export type DecisionInput = {
@@ -22,6 +34,7 @@ export type DecisionInput = {
   toBand?: "pass" | "review";
   comment?: string;
   tickedManualFindingIds?: string[];
+  confirmedRuleCodes?: string[];
 };
 
 type DecisionPlan = {
@@ -30,6 +43,7 @@ type DecisionPlan = {
   fromBand?: Band;
   toBand?: Band;
   manualIds?: string[];
+  confirmedRuleCodes?: string[];
   status?: "approved" | "rejected";
   escalated?: boolean;
 };
@@ -54,9 +68,13 @@ function approvalPlan(facts: ReviewFacts, input: DecisionInput, comment: string 
   }
   const missing = required.filter((id) => !ticked.has(id));
   if (missing.length > 0) issues.push(`unticked manual checks: ${missing.join(", ")}`);
+  const measured = [...(facts.measurements ?? [])];
+  const confirmed = new Set(input.confirmedRuleCodes);
+  const unmeasured = measured.filter((code) => !confirmed.has(code));
+  if (unmeasured.length > 0) issues.push(`confirm the measurement of ${unmeasured.join(", ")}`);
   if (facts.escalated) issues.push("resolve the open escalation");
   if (issues.length > 0) return { error: "VALIDATION_FAILED", message: `Approval blocked: ${issues.join("; ")}.` };
-  return { comment, manualIds: required, status: "approved" };
+  return { comment, manualIds: required, ...(measured.length ? { confirmedRuleCodes: measured } : {}), status: "approved" };
 }
 
 export function planDecision(facts: ReviewFacts, input: DecisionInput, hasEvidence: boolean): DecisionPlan | Refusal {

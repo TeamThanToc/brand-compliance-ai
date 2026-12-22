@@ -1,7 +1,8 @@
+import { requestDb } from "../../request-db.js";
 // Owner: M4 (Ownership.md). Database and R2 reads behind the release routes (FR-REL-01; Data.md §3.5).
 // routes.ts only talks to ReleaseStore, so tests swap in an in-memory one.
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { createDb, schema, type Db } from "@bcai/db";
+import { schema, type Db } from "@bcai/db";
 import type { Band, CampaignStatus, Channel, CheckType, ReleaseListItem, ReleaseManifest, Role, RulePackStatus, VersionStatus } from "@bcai/contracts";
 import type { Bindings, Session } from "../../env.js";
 import { recordEvent, recordRefusal, type AuditContext, type AuditEventInput, type DbTx } from "../history/record.js";
@@ -505,6 +506,6 @@ export function releaseTx(tx: DbTx): ReleaseTx {
 /** Opens a store for one request; the route closes it. */
 export function openReleaseStore(env: Bindings | undefined): ReleaseStore {
   if (!env?.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   return drizzleReleaseStore(db, env.BUCKET, close);
 }

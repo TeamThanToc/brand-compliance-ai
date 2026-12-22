@@ -16,6 +16,7 @@ import { summarizeVersionOrder } from "../../../../../packages/domain/src/assets
 import { toSgt } from "../../../../../packages/domain/src/history/index.js";
 import type { Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
+import { versionMeasurements } from "../review/measurements.js";
 
 type AssetRecord = typeof schema.asset.$inferSelect;
 type VersionRecord = typeof schema.assetVersion.$inferSelect;
@@ -283,6 +284,7 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
     })),
     packs: packIds.flatMap((id) => packs.filter((pack) => pack.id === id)),
     releaseId: releases[0]?.id ?? null,
+    measurements: await versionMeasurements(db, versionId, version.channel, version.intent),
   });
 }
 

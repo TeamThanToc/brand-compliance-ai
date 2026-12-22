@@ -1,3 +1,4 @@
+import { NeraCheck, useNeraCheck } from "../../components/NeraCheck";
 // Owner: M2 (Ownership.md). SCR-10 Version detail & scoring results (FR-ASSET-06, FR-SCORE-01 … 14):
 // live scoring progress (2 → 4 → 8 → 15 s), each check's explained score with its gates, evidence boxes
 // on the artwork, Retry for failed checks, and the frozen record and claims.
@@ -47,6 +48,7 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
   const invalidate = useInvalidate();
   const { campaign, asset, version: v } = d;
   const file = useVersionFile(v.id);
+  const visual = useNeraCheck(d.packs,v,file.data?.url,d.claims.length);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
@@ -60,6 +62,8 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
     queryFn: () => api.getScoringProgress(v.id),
     enabled: scoring,
     refetchInterval: (q) => nextProgressPollMs({ scoring, status: q.state.status, data: q.state.data }),
+    // Intervals pause in a hidden tab: read again as soon as the person comes back, so it never stays "Running".
+    refetchOnWindowFocus: true,
   });
   // Polling stops once every run has settled; key by round statusChangedAt so Retry reloads cleanly (FR-SCORE-13).
   const settled = useRef<string | null>(null);
@@ -200,6 +204,7 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
         </Notice>
       )}
 
+      <NeraCheck check={visual} bands={d.effectiveBands}  />
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="min-w-0">
           <div className="lg:sticky lg:top-20">

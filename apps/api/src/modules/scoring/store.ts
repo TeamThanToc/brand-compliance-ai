@@ -117,7 +117,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
         : [];
       const claims = await db.select().from(claim).where(eq(claim.versionId, versionId)).orderBy(asc(claim.createdAt));
       return {
-        id: v.id, campaignId: row.campaignId, status: v.status, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256,
+        id: v.id, campaignId: row.campaignId, status: v.status, pageCount: v.pageCount, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256,
         claims: claims.map((c) => ({ text: c.text, hasSource: Boolean(c.sourceRef?.trim() || c.sourceR2Key), limits: c.limits, validUntil: c.validUntil, location: c.location })),
         packRules: packRules.map((r) => ({ ...r, channels: r.channels as never, intents: r.intents as never })),
         statusChangedAt: new Date(v.statusChangedAt),

@@ -120,6 +120,8 @@ export const VersionDetailResponseSchema = z.object({
   packs: z.array(VersionPackRefSchema).optional(),
   /** The release of a `released` version, else null (SCR-10 "View release"; bug report item 2). */
   releaseId: z.string().nullable().optional(),
+  /** Rules the Checker must measure and confirm before approving (ADR-040). */
+  measurements: z.array(z.object({ code: z.string(), text: z.string() })).optional(),
 });
 export type VersionDetailResponse = z.infer<typeof VersionDetailResponseSchema>;
 

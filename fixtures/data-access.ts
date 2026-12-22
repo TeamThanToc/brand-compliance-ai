@@ -173,6 +173,7 @@ export interface DataAccessClient {
       comment?: string;
       evidenceFileName?: string;
       tickedManualFindingIds?: string[];
+      confirmedRuleCodes?: string[];
     }
   ): Promise<Decision>;
   listEscalations(): Promise<EscalationItem[]>;

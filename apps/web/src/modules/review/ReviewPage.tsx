@@ -1,3 +1,4 @@
+import { NeraCheck, useNeraCheck } from "../../components/NeraCheck";
 // Owner: M3 (Ownership.md). SCR-13 Review screen (FR-REVIEW-02 … 08, FR-REVIEW-10, FR-ROLE-04): the artwork
 // with evidence boxes, each check with its findings, manual checks, N/A confirmation, overrides,
 // escalation, rejection and approval. The preparer sees it read-only (separation of duties).
@@ -58,10 +59,12 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const wide = useWideScreen();
   const { campaign, asset, version: v } = d;
   const file = useVersionFile(v.id);
+  const visual = useNeraCheck(d.packs,v,file.data?.url,d.claims.length);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const [measured, setMeasured] = useState<Set<string>>(() => new Set());
   const [dialog, setDialog] = useState<DialogState>(null);
   const [locked, setLocked] = useState<Set<CheckType>>(() => new Set());
   const [help, setHelp] = useState(false);
@@ -86,8 +89,10 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
   const open = v.status === "in_review" && d.isLatest;
   const canAct = open && isChecker && !isPreparer;
   const blockers = approvalBlockers(d, ticked);
+  const measurements = d.measurements ?? [];
+  const unmeasured = measurements.filter((m) => !measured.has(m.code));
   const actReason = isPreparer ? DISABLED.preparedThis : !isChecker ? "Only a Checker of this campaign can decide" : !d.isLatest ? DISABLED.newerVersion : !open ? `Decisions are closed (${VERSION_STATUS_LABEL[v.status]})` : null;
-  const approveReason = actReason ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : null);
+  const approveReason = actReason ?? (visual.blocked ? "Check the Nera preflight before approval" : null) ?? (v.escalated ? DISABLED.escalated : blockers.length ? "Resolve the blockers first" : unmeasured.length ? `Confirm ${unmeasured.length} measured rule${unmeasured.length === 1 ? "" : "s"}` : null);
 
   const decide = useMutation({
     mutationFn: (p: ReviewDecisionPayload & { kind: DecisionKind; checkType?: CheckType }) =>
@@ -101,6 +106,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         evidenceFileName: p.evidenceFileName,
         evidenceFile: p.evidenceFile,
         tickedManualFindingIds: p.kind === "approve" ? [...ticked] : undefined,
+        confirmedRuleCodes: p.kind === "approve" ? [...measured] : undefined,
       }),
     onSuccess: async (dec) => {
       await invalidate();
@@ -290,6 +296,7 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
         />
       </div>
 
+      <NeraCheck check={visual} bands={d.effectiveBands} review />
       <div className={cx("grid gap-5", wide ? "grid-cols-[minmax(0,55fr)_minmax(0,45fr)]" : "grid-cols-1")}>
         <div className="flex min-w-0 flex-col gap-4">
           <div className={cx(wide && "sticky top-32")}>
@@ -400,6 +407,37 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
               })
             }
           />
+
+          {measurements.length > 0 && (
+            <Card title="Measure before approving">
+              <p className="mb-2 text-xs text-muted">Measure each rule on the original at its display size. Approval is refused until every rule is confirmed.</p>
+              <ul className="flex flex-col gap-2 text-sm">
+                {measurements.map((m) => (
+                  <li key={m.code}>
+                    <label className="flex items-start gap-2">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        disabled={!canAct}
+                        checked={measured.has(m.code)}
+                        onChange={(e) =>
+                          setMeasured((s) => {
+                            const n = new Set(s);
+                            if (e.target.checked) n.add(m.code);
+                            else n.delete(m.code);
+                            return n;
+                          })
+                        }
+                      />
+                      <span>
+                        <span className="font-mono text-xs font-semibold">{m.code}</span> <span className="text-plain">{m.text}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card title="Other actions">
             <div className="flex flex-wrap items-start gap-3">

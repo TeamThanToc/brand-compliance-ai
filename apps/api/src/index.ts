@@ -1,3 +1,4 @@
+import { requestDb, withRequestDb } from "./request-db.js";
 // Owner: Leader (Ownership.md) for the shell; each slot owns its src/modules/<module>/ folder.
 // Worker entry (Architecture.md §4). Module routes live in src/modules/<module>/routes.ts and are
 // registered through the generated src/modules.gen.ts: add the folder, run `pnpm gen`.
@@ -19,7 +20,7 @@ import type { AppDeps, Bindings } from "./env.js";
 
 async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   try {
     return await run(db);
   } finally {
@@ -78,7 +79,7 @@ function withFiles(env: Bindings): Bindings {
 }
 
 export default {
-  fetch: (request: Request, env: Bindings, ctx: unknown) => app.fetch(request, withFiles(env), ctx as never),
+  fetch: (request: Request, env: Bindings, ctx: unknown) => withRequestDb(withFiles(env), scoped => app.fetch(request, scoped, ctx as never)),
 
   async queue(batch: { messages: readonly WorkMessage[] }, rawEnv: Bindings) {
     const env = withFiles(rawEnv);

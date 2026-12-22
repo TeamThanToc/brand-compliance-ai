@@ -27,6 +27,8 @@ export const SubmitDecisionInputSchema = z.object({
   toBand: z.enum(["pass", "review"]).optional(),
   comment: z.string().max(2000).optional(),
   tickedManualFindingIds: z.array(IdSchema).optional(),
+  /** Approve only: the measured rules the Checker confirms; the server refuses approval while one is missing. */
+  confirmedRuleCodes: z.array(z.string().max(40)).max(200).optional(),
 });
 
 export const reviewRoutes = defineRoutes([

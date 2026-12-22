@@ -8,6 +8,15 @@ import { isApiError } from "../data/errors";
 export const SESSION_QUERY_KEY = ["auth", "session"] as const;
 const RECHECK_GAP_MS = 5_000;
 
+export function sessionState(data: unknown, failed: boolean) {
+  if (data != null) return "ready";
+  return failed ? "retry" : "signed-out";
+}
+
+export function notificationInterval(status: string) {
+  return status === "error" ? 120_000 : 15_000;
+}
+
 export function sessionRecheck(client: () => QueryClient, now: () => number = Date.now) {
   let last = -Infinity;
   return (error: unknown) => {

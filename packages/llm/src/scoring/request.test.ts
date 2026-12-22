@@ -87,3 +87,12 @@ describe("output validation", () => {
     expect(parseCheckOutput({ ...ok, reason: "x".repeat(501) })).toBeNull();
   });
 });
+
+it("AC-SCORE-03.1 sends channel and intent as data without allowing arbitrary version fields", () => {
+  const request = buildCheckRequest({...input("brand"), channel:"web", intent:"education"});
+  const data = JSON.stringify(request.parts);
+  expect(data).toContain("education");
+  expect(data).toContain("web");
+  expect(data).not.toContain(version.campaignName);
+  expect(request.system).toBe(CHECK_PROMPTS.brand);
+});

@@ -1,10 +1,11 @@
+import { requestDb } from "../../request-db.js";
 import { readVersionComparison } from "./comparison.js";
 import { enqueueScoring, submitVersion } from "./submit.js";
 import { addClaim, deleteClaim, readClaimForm, updateClaim, updateSubmission } from "./submission.js";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { assetRoutes } from "@bcai/contracts";
-import { createDb, type Db } from "@bcai/db";
+import { type Db } from "@bcai/db";
 import { signVersionFileLink, verifyVersionFileLink } from "../../../../../packages/domain/src/assets/signed-file-links.js";
 import { bindRoute } from "../../bind.js";
 import type { AppEnv, Bindings, Session } from "../../env.js";
@@ -31,7 +32,7 @@ const flag = { flag: "assets.enabled" };
 
 export async function withAssetDb<T>(env: Bindings, run: (db: Db) => Promise<T>) {
   if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   try {
     return await run(db);
   } finally {

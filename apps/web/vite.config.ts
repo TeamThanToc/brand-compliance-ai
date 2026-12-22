@@ -7,5 +7,6 @@ import { samplesPlugin } from "./vite-samples";
 export default defineConfig({
   plugins: [react(), tailwindcss(), samplesPlugin()],
   server: { port: 5173, strictPort: true },
-  build: { sourcemap: true, chunkSizeWarningLimit: 900 },
+  // Maps would be served publicly with the static assets.
+  build: { sourcemap: false, chunkSizeWarningLimit: 900 },
 });

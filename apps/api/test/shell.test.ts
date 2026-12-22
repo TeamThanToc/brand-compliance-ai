@@ -184,3 +184,12 @@ describe("NFR-SEC-04 browser protections", () => {
     expect(json.status).toBe(403);
   });
 });
+
+it("AC-AUTH-01.1 only the sign-in POST skips resolving a prior session", async () => {
+  const {app, deps}=setup();
+  await app.request("/api/auth/sign-in/email", {method:"POST"});
+  expect(deps.resolveSession).not.toHaveBeenCalled();
+  await app.request("/api/me");
+  await app.request("/api/auth/sign-out", {method:"POST"});
+  expect(deps.resolveSession).toHaveBeenCalledTimes(2);
+});
