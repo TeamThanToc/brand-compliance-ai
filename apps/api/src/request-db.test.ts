@@ -20,12 +20,6 @@ it("AC-AUTH-01.1 shares a lazy database only within one request and cleans up af
   expect(factory.mock.results[0]?.value.db).not.toBe(factory.mock.results[1]?.value.db);
 });
 
-it("AC-AUTH-01.1 caps the connections one request may open, to stay inside the Worker CPU limit", async () => {
-  const factory = vi.fn(() => ({ db: {} as ReturnType<typeof requestDb>["db"], close: async () => {} }));
-  await withRequestDb({ DATABASE_URL: "unused" }, async env => { requestDb(env); }, factory);
-  expect(factory).toHaveBeenCalledWith("unused", { max: 3 });
-});
-
 it("AC-AUTH-01.1 opens just one pool for session, flags and handler and closes it once", async () => {
   const close = vi.fn(async () => {});
   const factory = vi.fn(() => ({ db: {} as ReturnType<typeof requestDb>["db"], close }));

@@ -12,8 +12,8 @@ export { uuidv7 } from "./schema/_shared.js";
  * One pool per request. DATABASE_URL is the Worker's secret (app_rw role, never migrator).
  * Call close() in ctx.waitUntil() when the request ends.
  */
-export function createDb(databaseUrl: string, options: { max?: number } = {}) {
-  const pool = new Pool({ connectionString: databaseUrl, ...options });
+export function createDb(databaseUrl: string) {
+  const pool = new Pool({ connectionString: databaseUrl });
   // An idle client whose socket drops emits "error" on the pool; without a listener that is an uncaught
   // error in the Worker. The query in flight (if any) still rejects and is handled by its caller.
   pool.on("error", () => {});
