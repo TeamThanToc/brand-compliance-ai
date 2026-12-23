@@ -13,7 +13,7 @@ export async function withRequestDb<T>(
   let connection: Connection | undefined;
   const scoped: Scoped = { ...env, [scope]: () => {
     if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-    return connection ??= factory(env.DATABASE_URL, { http: true });
+    return connection ??= factory(env.DATABASE_URL);
   } };
   try {
     return await handler(scoped);
