@@ -8,8 +8,9 @@ import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type LlmProvider, ty
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
 import { normalizeStoredRegion } from "../assets/data.js";
 import { notifyInTx } from "../notifications/worker.js";
+import { applyMeasured, type Measurement } from "../../../../../packages/domain/src/scoring/measured.js";
 
-const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
+const { allowedMark, asset, auditEvent,assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
 
 /** The R2 calls the store makes. */
 export interface ScoringBucket {
@@ -141,10 +142,21 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
       return row ? toRun(row) : null;
     },
 
-    async completeRun(result: NewResult, findings: NewFinding[], now: Date) {
+    async completeRun(modelResult: NewResult, modelFindings: NewFinding[], now: Date) {
       await db.transaction(async (tx) => {
-        const [run] = await tx.select({ status: checkRun.status, packId: checkRun.packId }).from(checkRun).where(eq(checkRun.id, result.runId)).for("update");
+        const [run] = await tx.select({ status: checkRun.status, packId: checkRun.packId }).from(checkRun).where(eq(checkRun.id, modelResult.runId)).for("update");
         if (!run || run.status !== "running") return;
+        // What the browser measured at Submit binds the score (ADR-071), for reused results too.
+        const [submitted] = await tx.select({ detail: auditEvent.detail }).from(auditEvent)
+          .where(and(eq(auditEvent.versionId, modelResult.versionId), eq(auditEvent.action, "VERSION_SUBMITTED"))).limit(1);
+        const detail = submitted?.detail as { measurements?: Measurement[] } | undefined;
+        const measurements = detail?.measurements ?? [];
+        const rules = measurements.length && run.packId
+          ? await tx.select({ id: rule.id, code: rule.code, checkType: rule.checkType, severity: rule.severity })
+            .from(packRule).innerJoin(rule, eq(rule.id, packRule.ruleId)).where(and(eq(packRule.packId, run.packId), eq(rule.status, "approved")))
+          : [];
+        const { result, added } = applyMeasured(modelResult.checkType, modelResult, modelFindings, measurements, rules);
+        const findings = [...modelFindings, ...added];
         const resultId = uuidv7();
         const inserted = await tx.insert(checkResult).values({
           id: resultId, runId: result.runId, versionId: result.versionId, checkType: result.checkType, modelScore: result.modelScore,

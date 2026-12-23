@@ -143,6 +143,6 @@ Defined in `QA-Testing.md` §5. Summary: golden set seeded from the eight files 
 ## 10. Open items
 
 - S3 model choice and limits; S4 extraction accuracy and quote-similarity threshold; S7 Files API retention and limits.
-- Q10 closed: no measuring step; REVIEW and manual measurement (ADR-040).
+- Q10 closed: no measuring step; REVIEW and manual measurement (ADR-040). Refined by ADR-071: the browser measures these rules at Submit, and a measured breach caps the check at 30 with a `violation` finding.
 - Optional pre-filter for Check 01 by perceptual hash of allowed marks (decide after S3 shows token cost).
 - Reverse image search (TinEye, cited in the brief) stays out of scope.

@@ -33,7 +33,10 @@ async function submitKey(header: string | undefined, actor: Session, versionId: 
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function submitVersion(db: Db, actor: Session, versionId: string, header: string | undefined, now: Date, requestId: string) {
+export async function submitVersion(
+  db: Db, actor: Session, versionId: string, header: string | undefined, now: Date, requestId: string,
+  measurements: readonly { rule: string; band: "fail" | "review"; evidence: string; page: number }[] = [],
+) {
   const keyHash = await submitKey(header, actor, versionId);
   return db.transaction(async (tx) => {
     const { version, asset, campaign, roles } = await readVersion(tx, actor, versionId, true);
@@ -85,7 +88,7 @@ export async function submitVersion(db: Db, actor: Session, versionId: string, h
       ...run, versionId, packId: mapping.packId, createdAt: timestamp, settledAt: run.status === "na" ? timestamp : null,
     })));
     await recordAssetEvent(tx, { user: actor, roles, campaignId: campaign.id, assetId: asset.id, versionId, requestId },
-      "VERSION_SUBMITTED", { detail: { packId: mapping.packId, submitKeyHash: keyHash, escalated: updated.escalated } });
+      "VERSION_SUBMITTED", { detail: { packId: mapping.packId, submitKeyHash: keyHash, escalated: updated.escalated, ...(measurements.length ? { measurements } : {}) } });
     return { result: publicVersion(updated, asset), enqueue: true };
   });
 }

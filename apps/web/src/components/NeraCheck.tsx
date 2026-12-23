@@ -38,11 +38,20 @@ async function pixels(url: string, mime: string) {
   ctx.drawImage(img,0,0);
   return [ctx.getImageData(0,0,canvas.width,canvas.height)];
 }
+const displayWidth=(channel:string|null)=>channel==="web"?1200:360;
+
+/** What this browser measures in the file, sent with Submit (ADR-071). The server keeps only rules of its pack. */
+export async function measureForSubmit(url:string|undefined,mime:string,channel:string|null){
+  if(MOCK_MODE||(channel!=="web"&&channel!=="social"))return [];
+  // A file that cannot be read is a review for the Checker, never a silent pass.
+  const pages=url?await pixels(url,mime).catch(()=>[]):[];
+  return inspectPages(pages,displayWidth(channel)).map(a=>({rule:a.rule,band:a.band,evidence:a.evidence.slice(0,300),page:a.page??1}));
+}
 type Input={id:string;mime:string;channel:string|null;pageCount:number;intent:string|null};
 export function useNeraCheck(packs:readonly {code:string}[]|undefined,v:Input,url:string|undefined,claims:number){
   // The prototype's placeholder artwork is not Nera artwork: measuring it would only report noise.
   const enabled=!MOCK_MODE&&neraApplies(packs,v.channel);
-  const width=v.channel==="web"?1200:360;
+  const width=displayWidth(v.channel);
   const scan=useQuery({queryKey:["nera-preflight",v.id,width,url],enabled:enabled&&!!url,
     queryFn:async()=>inspectPages(await pixels(url!,v.mime),width),retry:false,staleTime:Infinity});
   const alerts=[...(scan.data??[]),...disclosureAlerts(v,claims)];

@@ -9,6 +9,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { ArtworkViewer } from "../../components/ArtworkViewer";
+import { measureForSubmit } from "../../components/NeraCheck";
 import { useLeaveGuard } from "../../components/LeaveGuard";
 import { VersionStatusBadge } from "../../components/badges";
 import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/feedback";
@@ -212,7 +213,7 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const submit = useMutation({
     mutationFn: async () => {
       if (dirty) await saveRecord();
-      return api.submitVersion(v.id, submitKey.current);
+      return api.submitVersion(v.id, submitKey.current, await measureForSubmit(file.data?.url, v.mime, form.channel));
     },
     onSuccess: async (sv) => {
       // Allowed before the refetch: the frozen version redirects away from this page by itself.

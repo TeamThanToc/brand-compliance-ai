@@ -4,7 +4,7 @@ import { enqueueScoring, submitVersion } from "./submit.js";
 import { addClaim, deleteClaim, readClaimForm, updateClaim, updateSubmission } from "./submission.js";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { assetRoutes } from "@bcai/contracts";
+import { assetRoutes, SubmitBodySchema } from "@bcai/contracts";
 import { type Db } from "@bcai/db";
 import { signVersionFileLink, verifyVersionFileLink } from "../../../../../packages/domain/src/assets/signed-file-links.js";
 import { bindRoute } from "../../bind.js";
@@ -156,8 +156,18 @@ bindRoute(app, remove, (c, { params, session }) => withAssetDb(c.env, async (db)
 
 bindRoute(app, submit, async (c, { params, session }) => {
   const user = currentUser(session);
+  // The body is optional (ADR-071): a client that measured nothing sends none.
+  const text = await c.req.text();
+  let raw: unknown = {};
+  try {
+    if (text) raw = JSON.parse(text);
+  } catch {
+    throw new ApiFailure("VALIDATION_FAILED");
+  }
+  const body = SubmitBodySchema.safeParse(raw);
+  if (!body.success) throw new ApiFailure("VALIDATION_FAILED");
   const { result, enqueue } = await withAssetDb(c.env, (db) =>
-    submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId")));
+    submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId"), body.data.measurements));
   if (enqueue) await enqueueScoring(c.env, params.versionId);
   return c.json(result);
 }, flag);

@@ -149,7 +149,12 @@ export interface DataAccessClient {
     input: Partial<Omit<Claim, "id" | "displayId" | "versionId">>
   ): Promise<Claim>;
   deleteClaim(versionId: string, claimId: string): Promise<void>;
-  submitVersion(versionId: string, idempotencyKey: string): Promise<AssetVersion>;
+  /** `measurements` are what this browser measured in the artwork (ADR-071); the prototype ignores them. */
+  submitVersion(
+    versionId: string,
+    idempotencyKey: string,
+    measurements?: { rule: string; band: "fail" | "review"; evidence: string; page: number }[],
+  ): Promise<AssetVersion>;
   discardDraft(versionId: string, reason?: string): Promise<AssetVersion>;
   getScoringProgress(versionId: string): Promise<ScoringProgressResponse>;
   retryScoring(versionId: string): Promise<AssetVersion>;

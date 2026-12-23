@@ -35,8 +35,9 @@ export const assetsApi: AssetsApi = http ? {
   updateClaim: (versionId, claimId, json) =>
     request("PATCH", versionRoute(versionId) + "/claims/" + encodeURIComponent(claimId), { json }),
   deleteClaim: (versionId, claimId) => request("DELETE", versionRoute(versionId) + "/claims/" + encodeURIComponent(claimId)),
-  submitVersion: (versionId, idempotencyKey) => request("POST", versionRoute(versionId) + "/submit", {
+  submitVersion: (versionId, idempotencyKey, measurements) => request("POST", versionRoute(versionId) + "/submit", {
     headers: { "Idempotency-Key": idempotencyKey },
+    json: { measurements: measurements ?? [] },
   }),
   discardDraft: (versionId, reason) => request("POST", versionRoute(versionId) + "/discard", { json: { reason } }),
 } : mockClient;

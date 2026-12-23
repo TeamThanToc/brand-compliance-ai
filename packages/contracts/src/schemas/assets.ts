@@ -7,6 +7,16 @@ import { AuditEventSchema } from "./history.js";
 import { DecisionSchema } from "./review.js";
 import { CheckResultSchema, CheckRunSchema, FindingSchema } from "./scoring.js";
 
+/** What the Maker's browser measured in the artwork, sent with Submit (ADR-071). */
+export const MeasurementSchema = z.object({
+  rule: z.string().regex(/^[A-Z0-9-]{1,40}$/),
+  band: z.enum(["fail", "review"]),
+  evidence: z.string().min(1).max(300),
+  page: z.number().int().positive().max(1000),
+});
+/** The optional body of POST /api/versions/:versionId/submit. */
+export const SubmitBodySchema = z.object({ measurements: z.array(MeasurementSchema).max(50).default([]) });
+
 export const AssetSchema = z.object({
   id: z.string(),
   displayId: z.string().regex(/^AS-\d+$/),
