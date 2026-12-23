@@ -28,6 +28,22 @@ function unknownOutcome(requestId: string): ApiRequestError {
   return error;
 }
 
+// A Worker that runs out of CPU fails a request now and then (Workers Free). Reading again is safe; writing is not.
+const READ_RETRY_DELAYS_MS = [1_000, 3_000];
+
+async function sendRead(send: () => Promise<Response>, signal?: AbortSignal): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const delay = signal?.aborted ? undefined : READ_RETRY_DELAYS_MS[attempt];
+    try {
+      const res = await send();
+      if (res.status < 500 || delay === undefined) return res;
+    } catch (error) {
+      if (delay === undefined) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
 export async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
   const url = new URL(path, location.origin);
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
@@ -41,7 +57,8 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   const writes = !["GET", "HEAD"].includes(method.toUpperCase()) && !url.pathname.startsWith("/api/auth/sign-");
   let res: Response;
   try {
-    res = await fetch(url, { method, headers, body, credentials: "same-origin", signal: opts.signal });
+    const send = () => fetch(url, { method, headers, body, credentials: "same-origin", signal: opts.signal });
+    res = ["GET", "HEAD"].includes(method.toUpperCase()) ? await sendRead(send, opts.signal) : await send();
   } catch {
     if (writes) throw unknownOutcome(newRequestId());
     throw new ApiRequestError("INTERNAL", "Network problem. Check your connection and try again.", newRequestId());

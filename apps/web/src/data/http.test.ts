@@ -35,7 +35,47 @@ describe("FR-OPS-02 a write whose outcome is unknown never claims that nothing w
   });
 
   it("does not treat a failed read as an unknown write", async () => {
+    vi.useFakeTimers();
     answer(new TypeError("fetch failed"));
-    expect(isUnknownOutcome(await failure("GET"))).toBe(false);
+    const failed = failure("GET");
+    await vi.runAllTimersAsync();
+    expect(isUnknownOutcome(await failed)).toBe(false);
+    vi.useRealTimers();
+  });
+});
+
+describe("NFR-PERF a read that hits a passing server fault is tried again", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const cpuPage = () => new Response("Worker exceeded CPU time limit", { status: 503 });
+  const internal = () => Response.json({ code: "INTERNAL", message: "Something went wrong.", requestId: "req-1" }, { status: 500 });
+  const run = async (method: string, ...answers: (() => Response)[]) => {
+    const fetched = vi.fn(async () => (answers.length > 1 ? answers.shift()! : answers[0]!)());
+    vi.stubGlobal("fetch", fetched);
+    const settled = request(method, "/api/x").then((value) => ({ value }), (error: { code: string }) => ({ error }));
+    await vi.runAllTimersAsync();
+    return { fetched, ...(await settled) };
+  };
+
+  it("returns the data once the server answers", async () => {
+    const r = await run("GET", cpuPage, internal, () => Response.json({ ok: 1 }));
+    expect(r).toMatchObject({ value: { ok: 1 } });
+    expect(r.fetched).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives up after two retries", async () => {
+    const r = await run("GET", internal);
+    expect(r).toMatchObject({ error: { code: "INTERNAL" } });
+    expect(r.fetched).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["POST", "PUT", "DELETE"])("never repeats a %s", async (method) => {
+    expect((await run(method, internal)).fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not repeat an answer such as NOT_FOUND", async () => {
+    const r = await run("GET", () => Response.json({ code: "NOT_FOUND", requestId: "req-3" }, { status: 404 }));
+    expect(r.fetched).toHaveBeenCalledTimes(1);
   });
 });
