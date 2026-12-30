@@ -62,7 +62,7 @@ interface CampaignDependencies {
   recordDenied: RecordDenial;
   newId: () => string;
   /** M1 creates the asset inside the caller's transaction. */
-  createAsset: (tx: SqlExecutor, input: { campaignId: string; name: string; actorId: string }) => Promise<Asset>;
+  createAsset: (tx: SqlExecutor, input: { id?: string; campaignId: string; name: string; actorId: string }) => Promise<Asset>;
   /** M2 supplies the current effective bands, including overrides. */
   overallBands: (db: SqlExecutor, versionIds: string[]) => Promise<ReadonlyMap<string, Band>>;
   /** The request's clock; tests pass a fixed one. */
@@ -72,6 +72,13 @@ interface CampaignDependencies {
 /** An end date that has passed blocks uploads, submissions and releases (FR-CAMP-01), so it cannot be newly set. */
 function checkFutureEnd(endsAt: string, now: Date) {
   if (Date.parse(endsAt) <= now.getTime()) throw new ModuleError("VALIDATION_FAILED", "The end date cannot be in the past.");
+}
+
+/** The same user repeating one request key gets the same asset id, so a retry cannot create a second asset. */
+async function assetIdFor(userId: string, campaignId: string, requestKey: string): Promise<string> {
+  const input = new TextEncoder().encode(JSON.stringify(["assets/create/v1", userId, campaignId, requestKey]));
+  const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", input))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 export function createCampaignService(db: TransactionalStore, deps: CampaignDependencies) {
@@ -186,17 +193,30 @@ export function createCampaignService(db: TransactionalStore, deps: CampaignDepe
       });
     },
 
-    createAsset(session: RequestActor, campaignId: string, input: { name: string }) {
+    createAsset(session: RequestActor, campaignId: string, input: { name: string; requestKey?: string }) {
       return db.transaction(async (tx) => {
         const campaign = await getCampaign(tx, campaignId, true);
         const actor = await createAuthorizer(tx, deps.recordDenied).action(session, campaignId, "asset.create");
+        const id = input.requestKey ? await assetIdFor(actor.userId, campaignId, input.requestKey) : undefined;
+        if (id) {
+          // The campaign row is locked above, so a concurrent repeat waits here and then finds the asset.
+          const earlier = await tx.query<Asset & { createdAt: Date | string }>(`
+            SELECT id, display_id AS "displayId", campaign_id AS "campaignId", name, created_by AS "createdBy",
+                   version_counter AS "versionCounter", created_at AS "createdAt"
+            FROM asset WHERE id = $1`, [id]);
+          const found = earlier.rows[0];
+          if (found) {
+            if (found.name !== input.name.trim()) throw new ModuleError("VALIDATION_FAILED", "That request was already used for another asset.");
+            return { ...found, createdAt: new Date(found.createdAt).toISOString() };
+          }
+        }
         // Same rule as upload and submit (assets/data.ts): a campaign past its end date takes no new work.
         if (campaign.status !== "active" || Date.parse(campaign.endsAt) <= now().getTime()) {
           throw new ModuleError("CAMPAIGN_INACTIVE", "The campaign is not active.");
         }
         const name = input.name.trim();
         if (!name || name.length > 120) throw new ModuleError("VALIDATION_FAILED", "Enter an asset name of up to 120 characters.");
-        const asset = await deps.createAsset(tx, { campaignId, name, actorId: actor.userId });
+        const asset = await deps.createAsset(tx, { id, campaignId, name, actorId: actor.userId });
         await deps.recordEvent(tx, { actor, campaignId, action: "ASSET_CREATED", assetId: asset.id, detail: { name } });
         return asset;
       });

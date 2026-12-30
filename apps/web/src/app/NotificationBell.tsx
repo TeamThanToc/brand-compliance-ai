@@ -2,6 +2,7 @@
 // UX-UI.md §6.2.5). Opening an item marks it read and goes to its version.
 import type { Notification } from "@bcai/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notificationInterval } from "./session-expiry";
 import { Bell } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useNavigate } from "react-router";
@@ -13,7 +14,7 @@ import { cx } from "../components/ui";
 export const NOTIFICATIONS_KEY = ["notifications", "list"] as const;
 
 export function useNotifications() {
-  return useQuery({ queryKey: NOTIFICATIONS_KEY, queryFn: () => api.listNotifications(), refetchInterval: 15_000 });
+  return useQuery({ queryKey: NOTIFICATIONS_KEY, queryFn: () => api.listNotifications(), refetchInterval: (q) => notificationInterval(q.state.status) });
 }
 
 export function useOpenNotification() {

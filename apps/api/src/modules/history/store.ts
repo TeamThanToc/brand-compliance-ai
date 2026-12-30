@@ -1,7 +1,8 @@
+import { requestDb } from "../../request-db.js";
 // Owner: M4 (Ownership.md). Database reads behind the history routes (FR-HIST-02, FR-HIST-03; Data.md §6).
 // routes.ts only talks to HistoryStore, so tests swap in an in-memory one.
 import { and, asc, count, desc, eq, gte, lte, sql, type SQL } from "drizzle-orm";
-import { createDb, schema, type Db } from "@bcai/db";
+import { schema, type Db } from "@bcai/db";
 import type { AuditOutcome, Role } from "@bcai/contracts";
 import type { Bindings } from "../../env.js";
 import { recordRefusal, type AuditContext, type AuditEventInput } from "./record.js";
@@ -161,6 +162,6 @@ export function drizzleHistoryStore(db: Db, close: () => Promise<void> = async (
 /** Opens a store for one request; the route closes it. */
 export function openHistoryStore(env: Bindings | undefined): HistoryStore {
   if (!env?.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   return drizzleHistoryStore(db, close);
 }

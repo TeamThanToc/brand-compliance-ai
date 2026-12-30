@@ -16,12 +16,19 @@ import { router } from "./app/router";
 import { sessionRecheck } from "./app/session-expiry";
 import { ToastProvider } from "./components/feedback";
 import { isApiError } from "./data/errors";
+import { isUnknownOutcome } from "./data/http";
 
 // A FORBIDDEN answer may mean the session expired: read it again, so an expired session goes to Sign in.
 const onRefused = sessionRecheck(() => queryClient);
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onRefused }),
-  mutationCache: new MutationCache({ onError: onRefused }),
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      onRefused(error);
+      // The write may have been committed: read the records again so the screen shows what the server holds.
+      if (isUnknownOutcome(error)) void queryClient.invalidateQueries();
+    },
+  }),
   defaultOptions: {
     queries: {
       // An API answer (404, 403, 409 …) is final; only network-level failures are retried once.

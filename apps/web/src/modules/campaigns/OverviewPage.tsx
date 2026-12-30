@@ -4,7 +4,7 @@ import type { Band, CampaignOverviewItem, Channel, VersionStatus } from "@bcai/c
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Package, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
@@ -63,8 +63,11 @@ export function CampaignOverviewPage() {
     queryFn: () => api.getCampaignOverview(campaignId, filters),
     placeholderData: (previous) => previous?.campaign.id === campaignId ? previous : undefined,
   });
+  // One key per dialog and name: trying again after a lost answer finds the asset instead of making another.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const requestKey = useMemo(() => crypto.randomUUID(), [creating, name]);
   const create = useMutation({
-    mutationFn: () => createCampaignAsset(campaignId, { name }),
+    mutationFn: () => createCampaignAsset(campaignId, { name, requestKey }),
     onSuccess: async (a) => {
       await invalidate(["campaigns"]);
       toast(`${a.displayId} created. Upload v1 next.`);

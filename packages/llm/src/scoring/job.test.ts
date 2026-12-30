@@ -258,3 +258,45 @@ describe("scoring job", () => {
     expect(brand.findings[1]?.region.label).toBe("Page 1");
   });
 });
+
+it("AC-SCORE-05.3 a detected third-party mark without a matching permission cannot silently pass", async () => {
+  const { store } = setup();
+  const { provider } = scriptedProvider(req => checkOf(req) === "logo" ? cleanOutput({
+    detected_marks: [{ name:"Partner Bank", page:1, region:{x:0,y:0,width:0.2,height:0.2}, matched_allowed_mark:"not supplied",confidence:0.9 }]
+  }) : cleanOutput());
+  await runScoringJob("v-1", { store, provider, now });
+  const logo = store.resultsFor("v-1").find(r=>r.checkType==="logo")!;
+  expect(logo.band).toBe("review");
+  expect(logo.findings.some(f=>f.kind==="manual_check")).toBe(true);
+});
+
+it.each([
+  ["Nera Finance", null, "pass"],
+  ["Nera", null, "pass"],
+  ["Partner", " PARTNER ", "pass"],
+  ["Partner", null, "review"],
+  ["Partner", "Expired", "review"],
+] as const)("AC-SCORE-05.3 verifies the permission for %s matched to %s", async (name, match, expected) => {
+  const { store } = setup();
+  store.state.allowedMarks = [{ id: "allowed", label: "Partner", mimeType: "image/png", fileUri: "files/partner" }];
+  const { provider } = scriptedProvider(req => checkOf(req) === "logo" ? cleanOutput({
+    detected_marks: [{ name, page: 1, region: { x: 0, y: 0, width: 0.1, height: 0.1 }, matched_allowed_mark: match, confidence: 0.9 }],
+  }) : cleanOutput());
+  await runScoringJob("v-1", { store, provider, now });
+  expect(store.resultsFor("v-1").find(r => r.checkType === "logo")?.band).toBe(expected);
+});
+
+it("AC-SCORE-05.3 requires frame-level evidence for multi-page offers", async () => {
+  const { store } = setup({ intent: "product_offer", channel: "social", pageCount: 3 });
+  const { provider } = scriptedProvider();
+  await runScoringJob("v-1", { store, provider, now });
+  for (const r of store.resultsFor("v-1")) {
+    expect(r.band).toBe(r.checkType === "logo" ? "pass" : "review");
+  }
+});
+it("AC-SCORE-05.3 requires review for an offer without registered evidence", async () => {
+  const { store } = setup({ intent: "product_offer", channel: "social", claims: [] });
+  const { provider } = scriptedProvider();
+  await runScoringJob("v-1", { store, provider, now });
+  expect(store.resultsFor("v-1").find(r => r.checkType === "mas")?.band).toBe("review");
+});

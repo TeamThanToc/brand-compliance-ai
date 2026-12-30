@@ -14,11 +14,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (value: string) => new Date(value).toISOString();
 
 export async function readSessionUser(db: AuthQuery, userId: string) {
-  const [user] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+  const rows = await db.select({
+    user: {
+      id: schema.user.id, displayName: schema.user.displayName, email: schema.user.email,
+      orgRole: schema.user.orgRole, createdAt: schema.user.createdAt,
+    },
+    membership: { campaignId: schema.campaignMember.campaignId, role: schema.campaignMember.role },
+  }).from(schema.user)
+    .leftJoin(schema.campaignMember, eq(schema.user.id, schema.campaignMember.userId))
+    .where(eq(schema.user.id, userId));
+  const user = rows[0]?.user;
   if (!user) throw new ApiFailure("NOT_FOUND");
-  const memberships = await db.select().from(schema.campaignMember).where(eq(schema.campaignMember.userId, userId));
   const campaignRoles = new Map<string, Role[]>();
-  for (const membership of memberships) {
+  for (const { membership } of rows) {
+    if (!membership) continue;
     const current = campaignRoles.get(membership.campaignId) ?? [];
     current.push(membership.role);
     campaignRoles.set(membership.campaignId, current);

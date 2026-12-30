@@ -11,6 +11,7 @@ export interface ScoringVersion {
   id: string;
   campaignId?: string;
   status: VersionStatus;
+  pageCount?: number;
   channel: Channel;
   intent: Intent;
   caption: string | null;

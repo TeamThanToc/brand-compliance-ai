@@ -36,3 +36,17 @@ describe("FR-AUTH-01 an expired session leads to Sign in, not to an access error
     expect(s.invalidate).toHaveBeenCalledTimes(2);
   });
 });
+import { sessionState, notificationInterval } from "./session-expiry";
+
+it("FR-AUTH-01 distinguishes a server failure from a confirmed logout", () => {
+  expect(sessionState(undefined, true)).toBe("retry");
+  expect(sessionState(null, false)).toBe("signed-out");
+  expect(sessionState(null, true)).toBe("retry");
+  expect(sessionState({}, false)).toBe("ready");
+  expect(sessionState({}, true)).toBe("ready");
+});
+
+it("FR-NOTIF-01 slows polling during outages and recovers after success", () => {
+  expect(notificationInterval("error")).toBe(120_000);
+  expect(notificationInterval("success")).toBe(15_000);
+});

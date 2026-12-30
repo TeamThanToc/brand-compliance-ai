@@ -135,6 +135,20 @@ export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boo
       confidence: 1,
     });
   }
+  if (version.intent === "product_offer" && checkType !== "logo") {
+    const frames = (version.pageCount ?? 1) > 1;
+    const noSource = checkType === "mas" && version.claims.length === 0;
+    if (frames || noSource) {
+      findings.push({
+        kind: "manual_check", ruleId: null, ruleCode: null, quote: null, quoteVerified: false,
+        evidence: [
+          frames ? "Verify each frame independently. Each benefit must show its cap, fees and key limits on the same frame." : "",
+          noSource ? "No registered source. Verify any quantified benefit against its source before approval." : "",
+        ].filter(Boolean).join(" "),
+        page: 1, region: { ...WHOLE_PAGE, label: "Offer disclosure" }, severity: "major", confidence: 1,
+      });
+    }
+  }
   if (scope) {
     findings.push({ kind: "manual_check", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: UNCLEAR_SCOPE_EVIDENCE, page: 1, region: { ...WHOLE_PAGE, label: "Scope" }, severity: "major", confidence: 1 });
   }
@@ -162,6 +176,8 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   const request = buildCheckRequest({
     checkType: run.checkType,
     asset: { fileUri: file.uri, mimeType: file.mimeType },
+    channel: version.channel,
+    intent: version.intent,
     caption: version.caption,
     claims: version.claims,
     rules: rules.map((r) => ({ code: r.code, ...(r.title ? { title: r.title } : {}), standardText: r.standardText, howToCheck: r.howToCheck ?? null, severity: r.severity, needsManual: r.needsManual })),
@@ -193,6 +209,23 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   if (!out) return retryOrFail("invalid_output", "Model answer does not fit the output schema", null, MAX_INVALID_OUTPUT_ATTEMPTS);
 
   const findings = toFindings(version, out, scope, deps.quoteThreshold, run.checkType);
+  // A detected mark may be absent from the model's findings. Never invent
+  // a quote or a violation; route unmatched evidence to the human checker.
+  if (run.checkType === "logo") {
+    const approved = new Set(allowedMarks.map(m => normLabel(m.label)).filter(Boolean));
+    for (const mark of out.detected_marks) {
+      const name = normLabel(mark.name ?? "");
+      if (!name || name === "nera" || name === "nera finance") continue;
+      if (approved.has(normLabel(mark.matched_allowed_mark ?? ""))) continue;
+      if (findings.some(f => f.page === mark.page && f.region?.x === mark.region.x &&
+          f.region.y === mark.region.y && (f.kind === "manual_check" || (f.kind === "violation" && f.quoteVerified)))) continue;
+      findings.push({
+        kind: "manual_check", ruleId: null, ruleCode: null, quote: null, quoteVerified: false,
+        evidence: "Verify permission for the unmatched mark: " + mark.name,
+        page: mark.page, region: normalizeRegion(mark.region, mark.page), severity: "major", confidence: mark.confidence,
+      });
+    }
+  }
   const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];
   const gates = applyGates({
     checkType: run.checkType,

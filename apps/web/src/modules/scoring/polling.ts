@@ -18,3 +18,6 @@ export function settlementKey(versionStatus: string, statusChangedAt: string, po
   if (versionStatus !== "scoring" || !polledStatus || polledStatus === "scoring") return null;
   return `${statusChangedAt}:${polledStatus}`;
 }
+
+/** Intervals pause in a hidden tab: read again as soon as the person comes back, so it never stays "Running". */
+export const progressRefetch = { refetchOnWindowFocus: "always" } as const;

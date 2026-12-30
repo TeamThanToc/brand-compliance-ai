@@ -1,6 +1,6 @@
 // Owner: M2 (Ownership.md). Builds one check's model request (FR-SCORE-03). The input types carry only what may
 // be sent: no names, emails, user ids, campaign names or claim source files (Cybersecurity T5, T15).
-import type { CheckType } from "@bcai/contracts";
+import type { Channel, CheckType, Intent } from "@bcai/contracts";
 import type { DataPart, GenerateRequest } from "../provider.js";
 import { CHECK_OUTPUT_JSON_SCHEMA } from "./output.js";
 import { CHECK_PROMPTS } from "./prompts.js";
@@ -33,6 +33,8 @@ export interface PromptAllowedMark {
 
 export interface CheckRequestInput {
   checkType: CheckType;
+  channel?: Channel;
+  intent?: Intent;
   asset: { fileUri: string; mimeType: string };
   caption: string | null;
   claims: readonly PromptClaim[];
@@ -61,6 +63,9 @@ export function buildCheckRequest(input: CheckRequestInput): GenerateRequest {
     { kind: "file", uri: input.asset.fileUri, mimeType: input.asset.mimeType },
     { kind: "text", text: `CAPTION (data):\n${JSON.stringify(input.caption ?? "")}` },
   ];
+  if (input.channel && input.intent) {
+    parts.push({ kind: "text", text: "PLACEMENT (data):\n" + JSON.stringify({ channel: input.channel, intent: input.intent }) });
+  }
   if (input.checkType !== "logo") {
     const claims = input.claims.map((c) => ({
       text: c.text,
