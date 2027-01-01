@@ -52,11 +52,11 @@ export function applyMeasurements(input: {
       return { page: i + 1, read: read.find((m) => m.result === "fail") ?? read.find((m) => m.result === "unknown") ?? read[0] };
     });
     const base = { ruleId: rule.id, ruleCode: rule.code, severity: rule.severity, confidence: 1, measured: true as const };
-    const whole = (page: number) => ({ x: 0, y: 0, width: 1, height: 1, label: `Page ${page}` });
+    const whole = { x: 0, y: 0, width: 1, height: 1, label: "Whole page" };
 
     for (const { page, read } of pages) {
       if (read?.result !== "fail") continue;
-      findings.push({ ...base, kind: "violation", quote: rule.standardText, quoteVerified: true, evidence: `Measured: ${read.evidence}`, page, region: whole(page) });
+      findings.push({ ...base, kind: "violation", quote: rule.standardText, quoteVerified: true, evidence: `Measured: ${read.evidence}`, page, region: whole });
     }
     const open = pages.filter((p) => !p.read || p.read.result === "unknown");
     const [first] = open;
@@ -64,7 +64,7 @@ export function applyMeasurements(input: {
       const list = open.map((p) => p.page).join(", ");
       const why = first.read ? first.read.evidence : "The browser sent no measurement.";
       findings.push({
-        ...base, kind: "manual_check", quote: null, quoteVerified: false, page: first.page, region: whole(first.page),
+        ...base, kind: "manual_check", quote: null, quoteVerified: false, page: first.page, region: whole,
         evidence: `Not measured on page${open.length === 1 ? "" : "s"} ${list}: ${why} Measure ${rule.code} on the original at its display size.`,
       });
     } else decided.push(rule.code);

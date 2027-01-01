@@ -19,6 +19,8 @@ export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 3;
 export const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
 
+const isWholePage = (r: NormalizedRegion) => r.width >= 1 && r.height >= 1;
+
 const BOX: Record<FindingHighlight["tone"], string> = {
   fail: "border-fail-border bg-fail-border/10",
   review: "border-review-border bg-review-border/10",
@@ -322,12 +324,14 @@ export function ArtworkViewer({
                   aria-label={`Evidence: ${h.label}`}
                   aria-pressed={selected}
                   onClick={() => onSelectFinding?.(h.findingId)}
-                  className={cx("absolute rounded-sm border-2", BOX[h.tone], selected && "animate-highlight border-[3px] border-info-border ring-4 ring-info-border/25")}
+                  className={cx("absolute rounded-sm border-2", BOX[h.tone], isWholePage(h.region) && "pointer-events-none", selected && "animate-highlight border-[3px] border-info-border ring-4 ring-info-border/25")}
                   style={{
                     left: `${h.region.x * 100}%`,
                     top: `${h.region.y * 100}%`,
                     width: `${h.region.width * 100}%`,
                     height: `${h.region.height * 100}%`,
+                    // A tint over the whole page would change the colours the Checker has to judge.
+                    ...(isWholePage(h.region) ? { background: "none" } : {}),
                   }}
                 />
               );
@@ -354,7 +358,9 @@ export function ArtworkViewer({
                   <span>
                     {h.label} · page {h.page} ·{" "}
                     <span className="tabular text-muted">
-                      x {Math.round(h.region.x * 100)}%, y {Math.round(h.region.y * 100)}%, {Math.round(h.region.width * 100)}×{Math.round(h.region.height * 100)}%
+                      {isWholePage(h.region)
+                        ? "whole page"
+                        : `x ${Math.round(h.region.x * 100)}%, y ${Math.round(h.region.y * 100)}%, ${Math.round(h.region.width * 100)}×${Math.round(h.region.height * 100)}%`}
                     </span>
                   </span>
                 </button>

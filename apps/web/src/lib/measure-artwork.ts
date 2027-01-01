@@ -12,6 +12,16 @@ const TIME_LIMIT_MS = 60_000;
 const DRAWN_SCALE: Partial<Record<Channel, number>> = { social: 3, web: 2 };
 const MAX_PIXELS = 6_000_000;
 
+/** Rounded corners are fine; a transparent ground is not. */
+const MAX_SEE_THROUGH = 0.01;
+
+/** Share of pixels that are not opaque. */
+function seeThrough({ data }: Pixels): number {
+  let count = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i]! < 250) count++;
+  return count / (data.length / 4);
+}
+
 type Draw = (canvas: HTMLCanvasElement) => Promise<{ image: Pixels; drawn: boolean }>;
 
 async function pagesOf(blob: Blob, displayWidth: number, scale: number): Promise<{ draws: Draw[]; close: () => void }> {
@@ -41,7 +51,10 @@ async function pagesOf(blob: Blob, displayWidth: number, scale: number): Promise
     const fit = Math.min(1, Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)));
     const ctx = read(canvas, bitmap.width * fit, bitmap.height * fit);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return { image: ctx.getImageData(0, 0, canvas.width, canvas.height), drawn: fit < 1 };
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // What shows through a transparent artwork depends on where it is placed, so its colours are not known here.
+    if (seeThrough(image) > MAX_SEE_THROUGH) throw new Error("The artwork is partly transparent");
+    return { image, drawn: fit < 1 };
   };
   return { draws: [draw], close: () => bitmap.close() };
 }
