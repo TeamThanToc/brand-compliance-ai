@@ -8,7 +8,7 @@
 
 /** The calls of a Workers KV namespace binding this store uses. */
 export interface KvNamespaceLike {
-  get(key: string, options: { type: "stream" }): Promise<ReadableStream | null>;
+  get(key: string, options: { type: "stream"; cacheTtl?: number }): Promise<ReadableStream | null>;
   get(key: string, options: { type: "text" }): Promise<string | null>;
   put(key: string, value: string | ReadableStream | ArrayBuffer | Uint8Array): Promise<void>;
   delete(key: string): Promise<void>;
@@ -71,9 +71,51 @@ function counted(stream: ReadableStream): { stream: ReadableStream; size: () => 
   return { stream: stream.pipeThrough(counter), size: () => total };
 }
 
-export function kvBucket(kv: KvNamespaceLike, now: () => Date = () => new Date()) {
+/** A file read normally takes about a second; on 1 January 2027 three downloads waited up to 132 s for theirs. */
+const READ_DEADLINE_MS = 8_000;
+/** The bytes under a key never change (every upload gets its own key), so the edge may keep them for an hour. */
+const BODY_CACHE_SECONDS = 3_600;
+
+/** The store did not answer in time. The API answers INTERNAL and the screen offers to load the file again. */
+export class FileStoreTimeout extends Error {
+  constructor(step: string) {
+    super(`The file store did not answer in time (${step})`);
+    this.name = "FileStoreTimeout";
+  }
+}
+
+export interface KvBucketOptions {
+  readDeadlineMs?: number;
+  log?: (event: string, fields: Record<string, unknown>) => void;
+}
+
+export function kvBucket(kv: KvNamespaceLike, now: () => Date = () => new Date(), options: KvBucketOptions = {}) {
+  const deadlineMs = options.readDeadlineMs ?? READ_DEADLINE_MS;
+
+  /** Waits for one read, at most until the deadline. `late` closes an answer that arrives after it. */
+  async function inTime<T>(step: "meta" | "body", read: Promise<T>, late?: (value: T) => void): Promise<T> {
+    const started = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let expired = false;
+    void read.then((value) => { if (expired) late?.(value); }, () => undefined);
+    try {
+      return await Promise.race([
+        read,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            expired = true;
+            options.log?.("file_store_timeout", { step, ms: Date.now() - started });
+            reject(new FileStoreTimeout(step));
+          }, deadlineMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function readMeta(key: string): Promise<MetaRecord | null> {
-    const text = await kv.get(metaKey(key), { type: "text" });
+    const text = await inTime("meta", kv.get(metaKey(key), { type: "text" }));
     if (text === null) return null;
     try {
       return JSON.parse(text) as MetaRecord;
@@ -116,7 +158,7 @@ export function kvBucket(kv: KvNamespaceLike, now: () => Date = () => new Date()
     async get(key: string): Promise<StoredObjectBody | null> {
       const meta = await readMeta(key);
       if (!meta) return null;
-      const body = await kv.get(key, { type: "stream" });
+      const body = await inTime("body", kv.get(key, { type: "stream", cacheTtl: BODY_CACHE_SECONDS }), (late) => void late?.cancel().catch(() => undefined));
       if (!body) return null;
       const response = () => new Response(body);
       return {

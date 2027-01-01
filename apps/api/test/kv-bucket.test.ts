@@ -81,4 +81,38 @@ describe("KV file store (ADR-064)", () => {
     expect(data.size).toBe(0);
     expect(await bucket.get("drafts/d1.png")).toBeNull();
   });
+
+  it("NFR-PERF-05 a read that stalls stops at the deadline instead of hanging, and says which step stalled", async () => {
+    const { kv } = fakeKv();
+    const lines: Record<string, unknown>[] = [];
+    const log = (event: string, fields: Record<string, unknown>) => lines.push({ event, ...fields });
+    await kvBucket(kv, now).put("versions/v9.png", "png");
+    let cancelled = false;
+    let release: () => void = () => {};
+    const stalled: KvNamespaceLike = {
+      ...kv,
+      get: ((key: string, options: { type: "stream" | "text" }) =>
+        options.type === "text"
+          ? kv.get(key, { type: "text" })
+          : new Promise((resolve) => {
+              release = () => resolve(new ReadableStream({ cancel: () => void (cancelled = true) }));
+            })) as unknown as KvNamespaceLike["get"],
+    };
+    await expect(kvBucket(stalled, now, { readDeadlineMs: 20, log }).get("versions/v9.png")).rejects.toMatchObject({ name: "FileStoreTimeout" });
+    expect(lines).toEqual([{ event: "file_store_timeout", step: "body", ms: expect.any(Number) as number }]);
+    // The answer that comes too late is closed, so it does not keep a connection open.
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(cancelled).toBe(true);
+  });
+
+  it("NFR-PERF-05 file bytes never change under a key, so they are read with a longer edge cache", async () => {
+    const { kv } = fakeKv();
+    const asked: unknown[] = [];
+    const spy = { ...kv, get: ((key: string, options: never) => (asked.push(options), kv.get(key, options))) as KvNamespaceLike["get"] };
+    const bucket = kvBucket(spy, now);
+    await bucket.put("versions/v1.png", "png");
+    await bucket.get("versions/v1.png");
+    expect(asked).toEqual([{ type: "text" }, { type: "stream", cacheTtl: 3600 }]);
+  });
 });

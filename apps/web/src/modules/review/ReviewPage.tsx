@@ -295,6 +295,8 @@ function ReviewWorkspace({ d, onReload }: { d: VersionDetailResponse; onReload: 
           <div className={cx(wide && "sticky top-32")}>
             <ArtworkViewer
               fileUrl={file.data?.url ?? null}
+              linkFailed={file.isError}
+              onReload={file.refetch}
               mime={v.mime}
               pageCount={v.pageCount}
               currentPage={page}

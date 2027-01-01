@@ -74,7 +74,8 @@ interface WorkMessage {
 /** Files live in Workers KV (ADR-064): `env.BUCKET` is the KV store unless an R2 bucket is bound. */
 function withFiles(env: Bindings): Bindings {
   if (env.BUCKET || !env.FILES) return env;
-  return { ...env, BUCKET: kvBucket(env.FILES) };
+  const log = (event: string, fields: Record<string, unknown>) => deps.logSink({ level: "error", event, ...fields });
+  return { ...env, BUCKET: kvBucket(env.FILES, undefined, { log }) };
 }
 
 export default {

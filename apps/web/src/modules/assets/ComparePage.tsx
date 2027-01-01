@@ -189,14 +189,16 @@ export function ComparePage() {
         <div className={cx("grid gap-4", wide ? "grid-cols-2" : "grid-cols-1")}>
           {(
             [
-              ["Previous", p, prevFile.data?.url ?? null, left, setLeft],
-              ["Current", c, curFile.data?.url ?? null, r, setR],
+              ["Previous", p, prevFile, left, setLeft],
+              ["Current", c, curFile, r, setR],
             ] as const
-          ).map(([label, d, url, st, setSt]) => (
+          ).map(([label, d, file, st, setSt]) => (
             <section key={label} aria-label={`${label} version v${d.version.versionNo}`} className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3">
               <PaneTitle label={label} d={d} />
               <ArtworkViewer
-                fileUrl={url}
+                fileUrl={file.data?.url ?? null}
+                linkFailed={file.isError}
+                onReload={file.refetch}
                 mime={d.version.mime}
                 pageCount={d.version.pageCount}
                 currentPage={Math.min(st.page, d.version.pageCount)}
@@ -222,6 +224,8 @@ export function ComparePage() {
           </h2>
           <ArtworkViewer
             fileUrl={prevFile.data?.url ?? null}
+            linkFailed={prevFile.isError}
+            onReload={prevFile.refetch}
             mime={p.version.mime}
             pageCount={Math.max(p.version.pageCount, c.version.pageCount)}
             currentPage={left.page}

@@ -3,9 +3,9 @@
 // (UX-UI.md §6.2.5, NFR-A11Y-02, FR-REVIEW-10). Zoom 50 %–300 %.
 import type { NormalizedRegion } from "@bcai/contracts";
 import { ChevronLeft, ChevronRight, MapPin, Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type UIEvent } from "react";
 import { openPdf } from "../lib/pdf";
-import { cx } from "./ui";
+import { Button, cx } from "./ui";
 
 export interface FindingHighlight {
   findingId: string;
@@ -44,11 +44,18 @@ export interface ArtworkViewerProps {
   /** Synchronised pan (comparison view, ADR-049): fractions of the scrollable range. */
   scroll?: { x: number; y: number } | null;
   onScroll?: (pos: { x: number; y: number }) => void;
+  /** The link to the file could not be read, so `fileUrl` will stay empty until `onReload`. */
+  linkFailed?: boolean;
+  /** Asks for a fresh link to the file. Without it, "Load again" reads the same address again. */
+  onReload?: () => unknown;
   /** Extra layer drawn over the page (comparison overlay). */
   overlay?: { url: string; mime: ArtworkViewerProps["mime"]; opacity: number } | null;
 }
 
-/** Draws one page. `onDrawn` fires once the page is on screen (PDF rendered or image loaded), or when it failed. */
+/** After this long without a picture, the frame says so and offers to load it again. Loading goes on meanwhile. */
+const SLOW_AFTER_MS = 12_000;
+
+/** Draws one page. `onDrawn` fires once the page is on screen (PDF rendered or image loaded), `onFail` when it cannot be. */
 function PageImage({
   url,
   mime,
@@ -56,6 +63,7 @@ function PageImage({
   width,
   onSize,
   onDrawn,
+  onFail,
   visible = true,
 }: {
   url: string;
@@ -64,6 +72,7 @@ function PageImage({
   width: number;
   onSize?: (h: number) => void;
   onDrawn?: () => void;
+  onFail?: () => void;
   visible?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -71,6 +80,8 @@ function PageImage({
   // A ref, so a new callback does not restart the rendering effect.
   const drawn = useRef(onDrawn);
   drawn.current = onDrawn;
+  const failed = useRef(onFail);
+  failed.current = onFail;
 
   useEffect(() => {
     if (mime !== "application/pdf" || width <= 0) return;
@@ -97,7 +108,7 @@ function PageImage({
       .catch((e: unknown) => {
         if (!cancelled && (e as { name?: string })?.name !== "RenderingCancelledException") {
           setError("The file could not be displayed.");
-          drawn.current?.();
+          failed.current?.();
         }
       });
     return () => {
@@ -122,9 +133,18 @@ function PageImage({
       }}
       onError={() => {
         setError("The file could not be displayed.");
-        drawn.current?.();
+        failed.current?.();
       }}
     />
+  );
+}
+
+function SlowNote({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex flex-col items-center gap-2 text-ink-2">
+      <p>This is taking longer than usual.</p>
+      {children}
+    </div>
   );
 }
 
@@ -144,6 +164,8 @@ export function ArtworkViewer({
   label = "Artwork",
   scroll,
   onScroll,
+  linkFailed = false,
+  onReload,
   overlay,
 }: ArtworkViewerProps) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -161,10 +183,43 @@ export function ArtworkViewer({
 
   const width = Math.max(0, (frameWidth - 32) * zoom);
   // The page is "drawn" once per file and page; a zoom change re-renders in place without the placeholder.
-  const drawKey = fileUrl ? `${fileUrl}#${currentPage}` : null;
+  const [attempt, setAttempt] = useState(0);
+  const drawKey = `${fileUrl ?? "no link"}#${currentPage}#${attempt}`;
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
-  const drawn = drawKey !== null && drawnKey === drawKey;
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [slowKey, setSlowKey] = useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
+  const drawn = fileUrl !== null && drawnKey === drawKey;
+  const failed = !reloading && (fileUrl ? failedKey === drawKey : linkFailed);
+  const slow = !reloading && slowKey === drawKey;
   const markDrawn = useCallback(() => setDrawnKey(drawKey), [drawKey]);
+  const markFailed = useCallback(() => setFailedKey(drawKey), [drawKey]);
+
+  useEffect(() => {
+    if (drawn || failed || reloading) return;
+    const timer = setTimeout(() => setSlowKey(drawKey), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [drawn, failed, reloading, drawKey]);
+
+  // Links live for 5 minutes (FR-ASSET-06), so a reload asks for a new one; the same address is read again only
+  // when there is no newer one.
+  const latestUrl = useRef(fileUrl);
+  latestUrl.current = fileUrl;
+  const reload = async () => {
+    const before = fileUrl;
+    setReloading(true);
+    try {
+      await onReload?.();
+    } finally {
+      setReloading(false);
+      if (latestUrl.current === before) setAttempt((n) => n + 1);
+    }
+  };
+  const reloadButton = (
+    <Button size="sm" onClick={() => void reload()}>
+      Load again
+    </Button>
+  );
   // Evidence boxes are placed in % of the page, so they wait for the page (bug report item 3).
   const pageHighlights = drawn ? highlights.filter((h) => h.page === currentPage) : [];
 
@@ -232,18 +287,26 @@ export function ArtworkViewer({
         aria-label={`${label}, page ${currentPage} of ${pageCount}`}
         tabIndex={0}
       >
-        {!fileUrl ? (
-          <div className="h-full animate-shimmer rounded-md bg-subtle" aria-busy="true" />
+        {failed ? (
+          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-md bg-surface text-sm text-fail-text" role="alert">
+            <p>The artwork could not be loaded.</p>
+            {reloadButton}
+          </div>
+        ) : !fileUrl ? (
+          <div className={cx("flex h-full flex-col items-center justify-center gap-3 rounded-md bg-subtle text-sm text-muted", !slow && "animate-shimmer")} aria-busy="true">
+            {slow && <SlowNote>{reloadButton}</SlowNote>}
+          </div>
         ) : (
           <div className={cx("relative mx-auto", drawn && "shadow-md")} style={{ width }}>
             {!drawn && (
-              <div className="relative flex h-64 items-center justify-center overflow-hidden rounded-md bg-subtle text-sm text-muted" role="status" aria-live="polite">
+              <div className="relative flex h-64 flex-col items-center justify-center gap-3 overflow-hidden rounded-md bg-subtle text-sm text-muted" role="status" aria-live="polite">
                 {/* Only the background shimmers; fading the text itself would drop it below WCAG AA contrast. */}
                 <span className="absolute inset-0 animate-shimmer bg-matte" aria-hidden />
                 <span className="relative">Loading artwork…</span>
+                {slow && <SlowNote>{reloadButton}</SlowNote>}
               </div>
             )}
-            <PageImage url={fileUrl} mime={mime} page={currentPage} width={width} onDrawn={markDrawn} visible={drawn} />
+            <PageImage key={attempt} url={fileUrl} mime={mime} page={currentPage} width={width} onDrawn={markDrawn} onFail={markFailed} visible={drawn} />
             {overlay && (
               <div className="pointer-events-none absolute inset-0" style={{ opacity: overlay.opacity }}>
                 <PageImage url={overlay.url} mime={overlay.mime} page={currentPage} width={width} />

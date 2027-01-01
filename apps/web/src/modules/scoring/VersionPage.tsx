@@ -205,6 +205,8 @@ function VersionView({ d }: { d: VersionDetailResponse }) {
           <div className="lg:sticky lg:top-20">
             <ArtworkViewer
               fileUrl={file.data?.url ?? null}
+              linkFailed={file.isError}
+              onReload={file.refetch}
               mime={v.mime}
               pageCount={v.pageCount}
               currentPage={page}

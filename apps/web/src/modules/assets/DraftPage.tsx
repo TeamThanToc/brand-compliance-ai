@@ -251,6 +251,8 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const viewer = (
     <ArtworkViewer
       fileUrl={file.data?.url ?? null}
+      linkFailed={file.isError}
+      onReload={file.refetch}
       mime={v.mime}
       pageCount={v.pageCount}
       currentPage={page}
