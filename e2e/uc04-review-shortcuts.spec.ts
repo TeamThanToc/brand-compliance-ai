@@ -7,9 +7,11 @@ async function openMultiPageReview(page: Page) {
   await page.goto(origin);
   await page.getByRole("button", { name: /^Chi\b/ }).click();
   await expect(page.getByRole("heading", { name: "Welcome back, Chi" })).toBeVisible();
-  await page.evaluate(() => {
+  // Before the next page load: a late save of the running prototype would overwrite a change made now.
+  await page.addInitScript(() => {
     const key = "bcai.prototype.state.v1";
     const state = JSON.parse(localStorage.getItem(key)!);
+    if (state.findings.some((item: { id: string }) => item.id === "shortcut-first-page")) return;
     const finding = state.findings.find((item: { resultId: string }) => item.resultId === "res_103_1_1");
     state.findings.push({ ...finding, id: "shortcut-first-page", resultId: "res_104_1_1" });
     localStorage.setItem(key, JSON.stringify(state));
