@@ -1,7 +1,8 @@
-import { IdempotencyKeySchema } from "@bcai/contracts";
+import { IdempotencyKeySchema, type Measurement } from "@bcai/contracts";
 import { schema, type Db } from "@bcai/db";
 import { and, eq, or, isNull, lte, gt, sql } from "drizzle-orm";
 import { initialCheckRuns } from "../../../../../packages/domain/src/assets/submit-plan.js";
+import { DISPLAY_WIDTH, isMeasuredRule } from "../../../../../packages/domain/src/scoring/measured.js";
 import type { Bindings, Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 import { latestVersion, publicVersion, readVersion } from "./data.js";
@@ -33,7 +34,9 @@ async function submitKey(header: string | undefined, actor: Session, versionId: 
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function submitVersion(db: Db, actor: Session, versionId: string, header: string | undefined, now: Date, requestId: string) {
+export async function submitVersion(
+  db: Db, actor: Session, versionId: string, header: string | undefined, now: Date, requestId: string, measurements: readonly Measurement[] = [],
+) {
   const keyHash = await submitKey(header, actor, versionId);
   return db.transaction(async (tx) => {
     const { version, asset, campaign, roles } = await readVersion(tx, actor, versionId, true);
@@ -84,8 +87,10 @@ export async function submitVersion(db: Db, actor: Session, versionId: string, h
     await tx.insert(schema.checkRun).values(runs.map((run) => ({
       ...run, versionId, packId: mapping.packId, createdAt: timestamp, settledAt: run.status === "na" ? timestamp : null,
     })));
+    // The history row keeps what the browser measured: insert-only, and read by the scoring job (ADR-071).
+    const measured = DISPLAY_WIDTH[version.channel] ? measurements.filter((m) => isMeasuredRule(m.rule) && m.page <= version.pageCount) : [];
     await recordAssetEvent(tx, { user: actor, roles, campaignId: campaign.id, assetId: asset.id, versionId, requestId },
-      "VERSION_SUBMITTED", { detail: { packId: mapping.packId, submitKeyHash: keyHash, escalated: updated.escalated } });
+      "VERSION_SUBMITTED", { detail: { packId: mapping.packId, submitKeyHash: keyHash, escalated: updated.escalated, ...(measured.length ? { measurements: measured } : {}) } });
     return { result: publicVersion(updated, asset), enqueue: true };
   });
 }

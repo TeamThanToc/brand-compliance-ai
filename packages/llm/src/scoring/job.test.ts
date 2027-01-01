@@ -184,7 +184,7 @@ describe("scoring job", () => {
   });
 
   it("each check gets its own static prompt and only its applicable rules", async () => {
-    const { store } = setup();
+    const { store } = setup({ measurements: [] }); // nothing measured, so every rule is the model's
     const { provider, log } = scriptedProvider();
     await runScoringJob("v-1", { store, provider, now });
     for (const req of log.calls) {
@@ -282,5 +282,47 @@ describe("scoring job", () => {
     }
     expect(brand.findings[0]?.region.label).toBe("Page 2");
     expect(brand.findings[1]?.region.label).toBe("Page 1");
+  });
+});
+
+describe("FR-SCORE-05 measurements bind the score (ADR-071)", () => {
+  const measured = (result: "pass" | "fail" | "unknown") => [{ rule: "NF-LG-04", result, evidence: "The logo is 159.0 CSS px wide.", page: 1 }];
+  const logoOf = (store: ReturnType<typeof createMemoryStore>) => store.resultsFor("v-1").find((r) => r.checkType === "logo")!;
+
+  it("AC-SCORE-05.5 a model PASS with a measured breach is stored as FAIL, with the measurement in the reason", async () => {
+    const { store } = setup({ measurements: measured("fail") });
+    const { provider } = scriptedProvider();
+    await runScoringJob("v-1", { store, provider, now });
+    expect(logoOf(store)).toMatchObject({ modelScore: 90, finalScore: 30, band: "fail", gatesApplied: ["G1"] });
+    expect(logoOf(store).reason).toContain("NF-LG-04, page 1: Measured: The logo is 159.0 CSS px wide.");
+    expect(store.resultsFor("v-1").filter((r) => r.checkType !== "logo").map((r) => r.band)).toEqual(["pass", "pass"]);
+  });
+
+  it("AC-SCORE-05.6 a submission without measurements ends in REVIEW, not PASS", async () => {
+    const { store } = setup({ measurements: [] });
+    const { provider } = scriptedProvider();
+    await runScoringJob("v-1", { store, provider, now });
+    expect(logoOf(store)).toMatchObject({ finalScore: 70, band: "review", gatesApplied: ["G5"] });
+  });
+
+  it("AC-SCORE-05.5 the model is asked only about rules that were not measured", async () => {
+    for (const [measurements, asked] of [[measured("pass"), false], [measured("unknown"), true]] as const) {
+      const { store } = setup({ measurements: [...measurements] });
+      const { provider, log } = scriptedProvider();
+      await runScoringJob("v-1", { store, provider, now });
+      const parts = JSON.stringify(log.calls.find((c) => checkOf(c) === "logo")!.parts);
+      expect(parts).toContain("NF-LG-09");
+      expect(parts.includes("NF-LG-04")).toBe(asked);
+    }
+  });
+
+  it("AC-SCORE-12.1 an earlier result is reused only when the measurements are the same", async () => {
+    const same = { sha256: "a".repeat(64) };
+    const versions = [sampleVersion("v-1", { ...same, measurements: [] }), sampleVersion("v-2", { ...same, measurements: measured("pass") }), sampleVersion("v-3", { ...same, measurements: measured("pass") })];
+    const store = createMemoryStore({ versions, runs: versions.flatMap((v) => pendingRuns(v.id, ["logo"])) });
+    const { provider, log } = scriptedProvider();
+    for (const v of versions) await runScoringJob(v.id, { store, provider, now });
+    expect(versions.map((v) => store.resultsFor(v.id)[0]).map((r) => [r!.band, r!.reused])).toEqual([["review", false], ["pass", false], ["pass", true]]);
+    expect(log.calls).toHaveLength(2);
   });
 });

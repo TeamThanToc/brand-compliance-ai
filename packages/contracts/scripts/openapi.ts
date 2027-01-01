@@ -35,7 +35,7 @@ function parameters(r: RouteDef) {
 function requestBody(r: RouteDef) {
   const b = r.body;
   if (!b) return undefined;
-  if (b.kind === "json") return { required: true, content: { "application/json": { schema: json(b.schema, "input") } } };
+  if (b.kind === "json") return { required: !b.optional, content: { "application/json": { schema: json(b.schema, "input") } } };
   if (b.kind === "binary")
     return {
       required: true,

@@ -194,7 +194,7 @@ Measurable NFRs are written in `SRS.md`. At product level:
 | **Failure and cost** | Timeouts, rate limits and quotas on free tiers | Bounded retries, back-off, daily cap, clear failed state |
 | **Non-determinism** | The same asset scores differently twice | The stored result is the record; model, prompt and rule pack versions are stored with it |
 | **Over-trust by the Checker** | People stop reading when the AI usually passes | Uncertainty shown; approve blocked while a FAIL stands; override rate tracked |
-| **Pixel-precise rules** | Rules such as minimum logo size (NF-LG-04: 144 px vs 143 px) are beyond reliable visual judgement by a language model | Such rules end in REVIEW and the Checker measures (ADR-040) |
+| **Pixel-precise rules** | Rules such as minimum logo size (NF-LG-04: 144 px vs 143 px) are beyond reliable visual judgement by a language model | On social and web the browser measures them at Submit: a breach is FAIL, a rule that was not measured is REVIEW (ADR-071). Elsewhere they end in REVIEW and the Checker measures (ADR-040) |
 | **Answer leakage in samples** | The supplied FAIL samples print "logo clearance denied" in the artwork, so the model can read the answer instead of detecting the logo | Golden set includes variants without the label |
 | **Scope** | Six modules in depth for a seven-person team | Prototype on mock data first, vertical slices, core flow before extras |
 | **Free-tier limits** | Database, hosting or model quotas run out during the demo | Separate dev and prod; no background job that keeps the database awake; rehearse within quotas |
@@ -234,7 +234,7 @@ All closed on 2026-12-07. Q1–Q9 → ADR-005 to ADR-013. Q14 → ADR-027 to 035
 
 | # | Question | Answer |
 |---|---|---|
-| Q10 | Pixel-precise rules | AI returns REVIEW; the Checker measures (ADR-040) |
+| Q10 | Pixel-precise rules | The browser measures on social and web (ADR-071); elsewhere the AI returns REVIEW and the Checker measures (ADR-040) |
 | Q11 | Admin send-back of an approved version | The Admin may reject it with a reason; the Maker makes a new version (ADR-038) |
 | Q12 | Retention | Keep everything for the life of the project; clean-up script at the end (ADR-041) |
 | Q13 | Sign-in | Invitation and password, no open sign-up (ADR-037) |

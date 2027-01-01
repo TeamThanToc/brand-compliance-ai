@@ -16,6 +16,7 @@ import { Blocked, Button, Card, EmptyState, Field, Input, LoadingBlock, Mono, No
 import { MOCK_MODE, api } from "../../data/client";
 import { uploadClaim } from "./api";
 import { useVersionFile } from "../../data/files";
+import { measureVersion } from "../../lib/measure-artwork";
 import { idempotencyKey, useInvalidate } from "../../data/invalidate";
 import { API_ERROR_MESSAGES, CHANNEL_LABEL, CONFIRM, EMPTY, INTENT_LABEL } from "../../lib/copy";
 import { bytes, endOfSgtDay, sgtDate, shortHash, toDateInput } from "../../lib/format";
@@ -212,7 +213,8 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const submit = useMutation({
     mutationFn: async () => {
       if (dirty) await saveRecord();
-      return api.submitVersion(v.id, submitKey.current);
+      // The pixel rules are measured here, because the server never opens a file (ADR-014, ADR-071).
+      return api.submitVersion(v.id, submitKey.current, await measureVersion(v.id, form.channel as Channel));
     },
     onSuccess: async (sv) => {
       // Allowed before the refetch: the frozen version redirects away from this page by itself.
@@ -481,6 +483,7 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
         <p className="text-sm text-muted">
           Channel <strong>{form.channel}</strong> · intent <strong>{form.intent ? INTENT_LABEL[form.intent] : "—"}</strong> · {claims.length} {claims.length === 1 ? "claim" : "claims"}
         </p>
+        {submit.isPending && <p className="text-sm text-muted" role="status">Measuring the artwork, then submitting. This can take a few seconds per page.</p>}
       </ConfirmDialog>
       <ConfirmDialog
         open={confirm === "discard"}

@@ -124,10 +124,11 @@ function scenario(options: { missingIntent?: boolean; missingPack?: boolean; fai
     newRequestId: () => "submit-fixture-001",
   });
   const env = { DATABASE_URL: "fixture", WORK: { send } };
-  function submit(user = preparer) {
+  function submit(user = preparer, body?: string) {
     return app.request("/api/versions/" + versionId + "/submit", {
       method: "POST",
-      headers: { "idempotency-key": "fixture-submit-001", "x-test-user": user },
+      headers: { "idempotency-key": "fixture-submit-001", "x-test-user": user, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      ...(body === undefined ? {} : { body }),
     }, env);
   }
   return { submit, send, observed, get state() { return state; } };
@@ -221,5 +222,25 @@ describe("FR-ASSET-04 Submit", () => {
     expect(flow.state.version).toMatchObject({ status: "draft", submittedAt: null });
     expect(flow.send).not.toHaveBeenCalled();
   });
-});
 
+  it("AC-ASSET-04.5 keeps the browser's measurements of the pack's pixel rules on the Submit row", async () => {
+    const flow = scenario();
+    const measurement = (rule: string, page = 1) => ({ rule, page, result: "fail", evidence: "The logo is 159.0 CSS px wide." });
+    const body = JSON.stringify({ measurements: [measurement("NF-LG-04"), measurement("NF-LG-04", 9), measurement("NF-AD-03")] });
+    expect((await flow.submit(preparer, body)).status).toBe(200);
+    // Page 9 does not exist and NF-AD-03 is not a pixel rule.
+    expect((flow.state.history[0]!.detail as { measurements: unknown }).measurements).toEqual([measurement("NF-LG-04")]);
+  });
+
+  it("AC-ASSET-04.5 accepts a submission without a body, and refuses one it cannot read", async () => {
+    const without = scenario();
+    expect((await without.submit()).status).toBe(200);
+    expect(without.state.history[0]!.detail).not.toHaveProperty("measurements");
+    for (const body of ["{", JSON.stringify({ measurements: [{ rule: "NF-LG-04", page: 1, result: "ok", evidence: "x" }] })]) {
+      const flow = scenario();
+      expect((await flow.submit(preparer, body)).status).toBe(400);
+      expect(flow.state.version.status).toBe("draft");
+      expect(flow.send).not.toHaveBeenCalled();
+    }
+  });
+});

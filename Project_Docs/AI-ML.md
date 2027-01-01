@@ -76,11 +76,11 @@ The model's score is kept as `model_score`. The `final_score` is that score clam
 
 | Gate | Condition | Effect on the final score |
 |---|---|---|
-| G1 Verified blocking finding | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7` | At most 30 → **FAIL** |
+| G1 Verified breach | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7`; or a breach that the browser measured, whatever the severity (ADR-071) | At most 30 → **FAIL** |
 | G2 Verified major finding | A `violation` with `severity = major` and a verified quote | At most 70 → **REVIEW** at best |
 | G3 No fail without proof | No finding passes G1 | At least 31 → never **FAIL** |
 | G4 Missing evidence | A claim without a source, or any `missing_evidence` finding | At most 70 |
-| G5 Manual rule | A `manual_check` finding exists: the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example landing-page terms NF-AD-05/07, a logo near the NF-LG-04 minimum). The rule merely being in the pack does not trigger G5 (`SRS.md` P-01) | At most 70 |
+| G5 Manual rule | A `manual_check` finding exists: the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example landing-page terms NF-AD-05/07, a logo near the NF-LG-04 minimum). Also a measured rule that was not measured on every page of a social or web asset (ADR-071). Otherwise the rule merely being in the pack does not trigger G5 (`SRS.md` P-01) | At most 70 |
 | G6 Low confidence | `uncertainty = high`, unreadable areas, or Check 01 found a mark it could not name | At most 70 |
 | G7 Suspected injection | `suspected_injection = true` | At most 70, flagged to the Checker |
 
@@ -109,7 +109,7 @@ Temperature 0 and a fixed seed where supported. The first attempt always uses th
 - One file upload and **three calls** per version. Tokens grow with pages (PDF pages are billed at the image rate) and with the number of applicable rules; only applicable rules are sent.
 - **Pacing:** a global limiter in the database spaces calls; consumer concurrency starts at 2.
 - **Daily cap** (configuration): when reached, new runs fail with "daily AI quota reached" and the version goes to `scoring_failed`; nothing keeps calling.
-- **Cache:** identical file hash + pack version + prompt version reuses the earlier result (marked as reused), so a Retry after a partial failure does not re-bill finished checks.
+- **Cache:** identical file hash + pack version + prompt version + measurements (ADR-071) reuses the earlier result (marked as reused), so a Retry after a partial failure does not re-bill finished checks.
 - **Demo budget:** a full golden-set run is about 20 assets × 3 calls; rule extraction is a handful of calls per guideline. Live evaluations are manual; CI replays recorded responses.
 
 ## 7. Failure handling
@@ -131,8 +131,8 @@ A failed run has **no score** (NF-OP-05). Retry by a person creates a new round 
 
 | Rule type | Example | Expected AI behaviour |
 |---|---|---|
-| Pixel-precise sizes and spacing | NF-LG-04 minimum logo size (BR-01 144 px PASS vs BR-02 143 px FAIL), NF-LG-03 clear space | Cannot be measured reliably. These rules are `needs_manual`: when the element is near the limit or cannot be confirmed, the model reports a `manual_check` finding (G5 → REVIEW) and the Checker measures (ADR-040). BR-01 and BR-02 sit at the limit, so both expect REVIEW |
-| Colour contrast ratios | NF-VI-03, WCAG 1.4.3 | Approximate only. NF-VI-03 is `needs_manual`: near the threshold → `manual_check` (G5 → REVIEW), the Checker measures (ADR-040) |
+| Pixel-precise sizes and spacing | NF-LG-04 minimum logo size (BR-01 144 px PASS vs BR-02 143 px FAIL), NF-LG-03 clear space | Cannot be measured reliably. On social and web the browser measures them at Submit: breach → FAIL, not measured → REVIEW, and the model is not asked (ADR-071). So BR-01 expects PASS and BR-02 expects FAIL. On print, event and email these rules stay `needs_manual`: the model reports a `manual_check` finding (G5 → REVIEW) and the Checker measures (ADR-040) |
+| Colour contrast ratios | NF-VI-03, WCAG 1.4.3 | Approximate only. On social and web the browser measures the text on solid panels (ADR-071): below 3:1 → FAIL; between 3:1 and 4.5:1 for small text → REVIEW. Text over a photo is not measured. Elsewhere `manual_check` (G5 → REVIEW), the Checker measures (ADR-040) |
 | Landing page consistency | NF-AD-05, NF-AD-07 | Not fetched; `manual_check` (G5) |
 | Claim against its source document | NF-AD-02 | Checks that each claim has a source entry; comparing against the source document is the Checker's job |
 
@@ -143,6 +143,6 @@ Defined in `QA-Testing.md` §5. Summary: golden set seeded from the eight files 
 ## 10. Open items
 
 - S3 model choice and limits; S4 extraction accuracy and quote-similarity threshold; S7 Files API retention and limits.
-- Q10 closed: no measuring step; REVIEW and manual measurement (ADR-040).
+- Q10 closed: the browser measures on social and web (ADR-071); REVIEW and manual measurement elsewhere (ADR-040).
 - Optional pre-filter for Check 01 by perceptual hash of allowed marks (decide after S3 shows token cost).
 - Reverse image search (TinEye, cited in the brief) stays out of scope.

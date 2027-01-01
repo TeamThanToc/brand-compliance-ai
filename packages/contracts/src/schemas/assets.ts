@@ -7,6 +7,17 @@ import { AuditEventSchema } from "./history.js";
 import { DecisionSchema } from "./review.js";
 import { CheckResultSchema, CheckRunSchema, FindingSchema } from "./scoring.js";
 
+/** What the Maker's browser read on one page for one pixel rule, sent with Submit (ADR-071). */
+export const MeasurementSchema = z.object({
+  rule: z.string().regex(/^[A-Z0-9-]{1,40}$/),
+  result: z.enum(["pass", "fail", "unknown"]),
+  evidence: z.string().min(1).max(300),
+  page: z.number().int().positive().max(1000),
+});
+export type Measurement = z.infer<typeof MeasurementSchema>;
+/** A rule or page left out of `measurements` counts as not measured, which ends in REVIEW. */
+export const SubmitBodySchema = z.object({ measurements: z.array(MeasurementSchema).max(200).default([]) });
+
 export const AssetSchema = z.object({
   id: z.string(),
   displayId: z.string().regex(/^AS-\d+$/),

@@ -179,7 +179,7 @@ Related: `SRS.md` §2 (role matrix), `Cybersecurity.md` T1, T2, T7, T11, T12, `D
 **Details**
 - Review screen: the PDF page beside each draft rule. The PDF is read from the file store (`GET /api/admin/guidelines/:guidelineId/file`, org admin only), so it opens on any device, not only in the uploader's browser (ADR-067).
 - The org admin may correct a draft rule's text (the correction is recorded) and sets check type (`logo`, `brand`, `mas`), applies to (`asset`, `process`), channels, intents, severity (`blocking`, `major`, `minor`), `overridable`, `needs_manual`.
-- Pixel-precise rules (for example NF-LG-03, NF-LG-04, NF-VI-03) are set `needs_manual` (ADR-040). Process rules (NF-OP, most of FSG-03) are `process` and never scored.
+- Pixel-precise rules (NF-LG-03, NF-LG-04, NF-LG-11, NF-VI-01, NF-VI-03) are set `needs_manual` (ADR-040); on social and web the browser measures them (ADR-071). Process rules (NF-OP, most of FSG-03) are `process` and never scored.
 - Approval freezes the standard text. Retiring a rule removes it from future packs only.
 
 **Acceptance criteria**

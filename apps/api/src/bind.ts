@@ -58,7 +58,8 @@ export function bindRoute<const R extends RouteDef>(app: ModuleApp, def: R, hand
     if (def.body?.kind === "json") {
       let raw: unknown;
       try {
-        raw = await c.req.json();
+        const text = await c.req.text();
+        raw = text === "" && def.body.optional ? {} : JSON.parse(text);
       } catch {
         throw new ApiFailure("VALIDATION_FAILED");
       }

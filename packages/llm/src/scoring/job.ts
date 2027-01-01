@@ -2,7 +2,7 @@
 // prepare the file once, run each pending check under a lease, validate, verify quotes, apply gates, store the
 // result, and settle the version when every run is settled. The queue consumer in apps/api calls it.
 import type { CheckType, RunErrorCode } from "@bcai/contracts";
-import { UNCLEAR_SCOPE_EVIDENCE, applyGates, resolveRuns, verifyQuote, type ScoringRule } from "./domain.js";
+import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, measurementsKeyOf, resolveRuns, verifyQuote, type ScoringRule } from "./domain.js";
 import { ensureProviderFile, releaseProviderFile } from "../provider-file.js";
 import { LlmError, type LlmProvider, type ProviderFile } from "../provider.js";
 import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput } from "./output.js";
@@ -164,13 +164,15 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   };
 
   const { rules, scopeNote, scope } = rulesFor(version, run.checkType);
+  const measured = applyMeasurements({ checkType: run.checkType, channel: version.channel, pageCount: version.pageCount, rules, measurements: version.measurements });
   const allowedMarks = run.checkType === "logo" ? await store.allowedMarks(version.id) : [];
   const request = buildCheckRequest({
     checkType: run.checkType,
     asset: { fileUri: file.uri, mimeType: file.mimeType },
     caption: version.caption,
     claims: version.claims,
-    rules: rules.map((r) => ({ code: r.code, ...(r.title ? { title: r.title } : {}), standardText: r.standardText, howToCheck: r.howToCheck ?? null, severity: r.severity, needsManual: r.needsManual })),
+    // What code measured is not asked again: the model cannot measure, and its guess would only add noise.
+    rules: rules.filter((r) => !measured.decided.includes(r.code)).map((r) => ({ code: r.code, ...(r.title ? { title: r.title } : {}), standardText: r.standardText, howToCheck: r.howToCheck ?? null, severity: r.severity, needsManual: r.needsManual })),
     allowedMarks,
     timeoutMs: CHECK_TIMEOUT_MS,
     seed: scoringSeed(run.round, lease.attempts),
@@ -199,7 +201,8 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   const out = parseCheckOutput(answer.json);
   if (!out) return invalidOutput("Model answer does not fit the output schema", checkOutputIssues(answer.json));
 
-  const findings = toFindings(version, out, scope, deps.quoteThreshold, run.checkType);
+  const findings = [...measured.findings, ...toFindings(version, out, scope, deps.quoteThreshold, run.checkType)];
+  const breaches = measured.findings.filter((f) => f.kind === "violation");
   const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];
   const gates = applyGates({
     checkType: run.checkType,
@@ -219,7 +222,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     finalScore: gates.finalScore,
     band: gates.band,
     gatesApplied: gates.gatesApplied,
-    reason: out.reason,
+    reason: breaches.length ? `${breaches.map((f) => `${f.ruleCode}, page ${f.page}: ${f.evidence}`).join(" ")} The model on the other rules: ${out.reason}` : out.reason,
     scopeNote,
     uncertainty: out.uncertainty,
     modelId: answer.modelId,
@@ -279,6 +282,7 @@ async function reuseResult(run: RunRow, version: ScoringVersion, deps: JobDeps):
     intent: version.intent,
     caption: version.caption,
     claimsKey: claimsKeyOf(version.claims),
+    measurementsKey: measurementsKeyOf(version.measurements),
   });
   if (!original) return null;
   const now = deps.now ?? (() => new Date());

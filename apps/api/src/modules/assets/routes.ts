@@ -154,10 +154,10 @@ bindRoute(app, remove, (c, { params, session }) => withAssetDb(c.env, async (db)
   return c.body(null, 204);
 }), flag);
 
-bindRoute(app, submit, async (c, { params, session }) => {
+bindRoute(app, submit, async (c, { params, body, session }) => {
   const user = currentUser(session);
   const { result, enqueue } = await withAssetDb(c.env, (db) =>
-    submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId")));
+    submitVersion(db, user, params.versionId, c.req.header("Idempotency-Key"), now(c), c.get("requestId"), body.measurements));
   if (enqueue) await enqueueScoring(c.env, params.versionId);
   return c.json(result);
 }, flag);

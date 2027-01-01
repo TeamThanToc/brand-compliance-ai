@@ -20,8 +20,8 @@ export type Access =
   | { kind: "org_admin" };
 
 export type RequestBody =
-  /** JSON body validated by the schema. */
-  | { kind: "json"; schema: z.ZodType }
+  /** JSON body validated by the schema. With `optional`, no body at all counts as `{}`. */
+  | { kind: "json"; schema: z.ZodType; optional?: true }
   /** Raw file bytes streamed to R2 with Content-Length; metadata in headers (spike S1, ADR-034). */
   | { kind: "binary"; maxBytes: number; contentTypes: readonly string[]; headers: z.ZodObject }
   /** multipart/form-data: one `file` part plus a `meta` part holding JSON. */

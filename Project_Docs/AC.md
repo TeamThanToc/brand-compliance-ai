@@ -11,20 +11,20 @@ Criteria are written **once**, in `Modules/*.md`; this file lists them with thei
 
 | Module file | FRs | Acceptance criteria |
 |---|---|---|
-| `Modules/Asset_Versioning.md` | 8 | 29 |
-| `Modules/AI_Scoring.md` | 14 | 37 |
+| `Modules/Asset_Versioning.md` | 8 | 30 |
+| `Modules/AI_Scoring.md` | 14 | 39 |
 | `Modules/Review.md` | 10 | 26 |
 | `Modules/Release.md` | 7 | 14 |
 | `Modules/Campaigns.md` | 6 | 10 |
 | `Modules/Access_and_Rules.md` | 14 | 24 |
 | `Modules/History_and_Notifications.md` | 8 | 16 |
-| **Total** | **67** | **156** |
+| **Total** | **67** | **159** |
 
 | Test type | Count |
 |---|---|
-| unit | 18 |
+| unit | 20 |
 | property | 2 |
-| integration | 103 |
+| integration | 104 |
 | db | 10 |
 | e2e | 20 |
 | a11y | 2 |
@@ -57,6 +57,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ASSET-04.2 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-04.3 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-04.4 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
+| AC-ASSET-04.5 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-05.1 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
 | AC-ASSET-05.2 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
 | AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
@@ -89,6 +90,8 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.2 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
 | AC-SCORE-05.3 | FR-SCORE-05 | property | UC-02 | `packages/domain/src/scoring/scoring.property.test.ts` | Passing |
 | AC-SCORE-05.4 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/scoring.test.ts` | Passing |
+| AC-SCORE-05.5 | FR-SCORE-05 | unit | UC-02 | `apps/api/src/modules/scoring/measured.db.test.ts` | Passing |
+| AC-SCORE-05.6 | FR-SCORE-05 | unit | UC-02 | `apps/web/src/lib/measure-page.test.ts` | Passing |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Passing |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
 | AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
@@ -104,7 +107,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-10.3 | FR-SCORE-10 | e2e | UC-03 | `e2e/uc03-scoring-retry.spec.ts` | Not written |
 | AC-SCORE-11.1 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
 | AC-SCORE-11.2 | FR-SCORE-11 | integration | UC-03, UC-14 | `apps/api/src/modules/scoring/pacing-store.test.ts` | Passing |
-| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `packages/llm/src/scoring/reuse-injection.test.ts` | Passing |
+| AC-SCORE-12.1 | FR-SCORE-12 | integration | UC-02 | `apps/api/src/modules/scoring/measured.db.test.ts` | Passing |
 | AC-SCORE-13.1 | FR-SCORE-13 | e2e | UC-02 | `apps/web/src/modules/scoring/polling.test.ts` | Passing |
 | AC-SCORE-13.2 | FR-SCORE-13 | unit | UC-02 | `packages/domain/src/scoring/progress.test.ts` | Passing |
 | AC-SCORE-14.1 | FR-SCORE-14 | eval | UC-02 | `evals/src/injection.test.ts` | Written |

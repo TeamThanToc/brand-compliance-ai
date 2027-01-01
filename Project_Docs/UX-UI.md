@@ -1038,7 +1038,7 @@ Pages call ONLY these typed methods on `DataAccessClient` (`fixtures/data-access
 | `addClaim` | `versionId, CreateClaimInput` | `Claim` | `claims.json` | `POST /api/versions/:versionId/claims` |
 | `updateClaim` | `versionId, claimId, UpdateClaimInput` | `Claim` | `claims.json` | `PATCH /api/versions/:versionId/claims/:claimId` |
 | `deleteClaim` | `versionId, claimId` | `void` | `claims.json` | `DELETE /api/versions/:versionId/claims/:claimId` |
-| `submitVersion` | `versionId, idempotencyKey` | `AssetVersion` | `versions.json`, `runs.json` | `POST /api/versions/:versionId/submit` |
+| `submitVersion` | `versionId, idempotencyKey, measurements?` | `AssetVersion` | `versions.json`, `runs.json` | `POST /api/versions/:versionId/submit` |
 | `discardDraft` | `versionId, reason?` | `AssetVersion` | `versions.json` | `POST /api/versions/:versionId/discard` |
 | `getScoringProgress` | `versionId` | `ScoringProgressResponse` | `versions.json`, `runs.json` | `GET /api/versions/:versionId/progress` |
 | `retryScoring` | `versionId` | `AssetVersion` | `versions.json`, `runs.json` | `POST /api/versions/:versionId/retry` |

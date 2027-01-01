@@ -69,12 +69,13 @@ describe("score gates", () => {
     { kind: "missing_evidence", severity: "major", quoteVerified: false, confidence: 0.9 },
     { kind: "manual_check", severity: "major", quoteVerified: false, confidence: 0.5 },
     { kind: "unreadable", severity: "minor", quoteVerified: false, confidence: 0.5 },
+    { kind: "violation", severity: "major", quoteVerified: true, confidence: 1, measured: true },
   ];
   const SCORES = [0, 1, 10, 29, 30, 31, 50, 69, 70, 71, 85, 99, 100];
-  const isG1 = (f: GateFinding) => f.kind === "violation" && f.severity === "blocking" && f.quoteVerified && f.confidence >= 0.7;
+  const isG1 = (f: GateFinding) => f.kind === "violation" && f.quoteVerified && (f.measured === true || (f.severity === "blocking" && f.confidence >= 0.7));
 
-  // Runs 18,432 combinations; under full-workspace parallel test load this can exceed Vitest's 5s default.
-  it("AC-SCORE-05.3 for any combination of findings and raw scores the band matches the final score and a FAIL always has a verified blocking finding", { timeout: 20_000 }, () => {
+  // Runs 79,872 combinations; under full-workspace parallel test load this can exceed Vitest's 5s default.
+  it("AC-SCORE-05.3 for any combination of findings and raw scores the band matches the final score and a FAIL always has a verified blocking finding or a measured breach", { timeout: 20_000 }, () => {
     let cases = 0;
     for (let mask = 0; mask < 1 << VARIANTS.length; mask++) {
       const findings = VARIANTS.filter((_, i) => mask & (1 << i));
@@ -96,7 +97,7 @@ describe("score gates", () => {
               cases++;
             }
     }
-    expect(cases).toBe(256 * SCORES.length * 12);
+    expect(cases).toBe(512 * SCORES.length * 12);
   });
 });
 

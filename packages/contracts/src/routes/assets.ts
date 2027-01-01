@@ -13,6 +13,7 @@ import {
   AssetVersionSchema,
   AssetWithVersionsResponseSchema,
   ClaimSchema,
+  SubmitBodySchema,
   VersionComparisonResponseSchema,
   VersionDetailResponseSchema,
 } from "../schemas/assets.js";
@@ -169,6 +170,7 @@ export const assetRoutes = defineRoutes([
     screens: ["SCR-09"],
     access: allow.roles("maker"),
     params: VersionParams,
+    body: { kind: "json", schema: SubmitBodySchema, optional: true },
     idempotent: true,
     success: { status: 200, schema: AssetVersionSchema },
     errors: ["INVALID_TRANSITION", "CAMPAIGN_INACTIVE", "NO_PACK_FOR_CHANNEL"],

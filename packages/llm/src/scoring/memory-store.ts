@@ -3,6 +3,7 @@
 import type { RunErrorCode, VersionStatus } from "@bcai/contracts";
 import type { ProviderFileRow, ProviderFileStore } from "../provider-file.js";
 import type { PromptAllowedMark } from "./request.js";
+import { measurementsKeyOf } from "./domain.js";
 import { claimsKeyOf } from "./job.js";
 import type { NewFinding, NewResult, RunRow, ScoringStore, ScoringVersion, StoredResult } from "./store.js";
 
@@ -161,6 +162,7 @@ export function createMemoryStore(
         if (key.intent && v.intent !== key.intent) return false;
         if (key.caption !== undefined && (v.caption ?? "") !== (key.caption ?? "")) return false;
         if (key.claimsKey !== undefined && claimsKeyOf(v.claims) !== key.claimsKey) return false;
+        if (key.measurementsKey !== undefined && measurementsKeyOf(v.measurements) !== key.measurementsKey) return false;
         return v.sha256 === key.sha256 && v.packKey === key.packKey && r.checkType === key.checkType && r.promptVersion === key.promptVersion && r.modelId === key.modelId;
       });
       return hit ? structuredClone(hit) : null;

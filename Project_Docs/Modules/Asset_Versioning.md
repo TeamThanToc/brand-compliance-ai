@@ -77,14 +77,16 @@ Conventions for every module file: each FR has a fixed code, a short description
 - In one transaction: status `scoring`, `submitted_at`, check runs created (FR-SCORE-01), history row. After commit, the work and watchdog messages are sent (FR-SCORE-09).
 - Idempotent: a repeat with the same key returns the same result and creates no second set of runs (NF-OP-09, WF-06).
 - The response returns in ≤ 1 s (p95) regardless of scoring time.
+- Before the request, the browser measures the pixel rules on every page of a social or web asset and sends the readings in the optional body (ADR-071). Measuring never stops a submission: what was not measured ends in REVIEW (FR-SCORE-05). The readings are kept on the history row of the submission.
 
 **Acceptance criteria**
 - **AC-ASSET-04.1** · integration — Given a complete `draft`, when its preparer submits, then the version is `scoring`, three runs exist (pending or N/A), and the response arrives before any model call finishes.
 - **AC-ASSET-04.2** · integration — Given a draft without intent, or a campaign with no pack for the channel, when it is submitted, then it is refused with `VALIDATION_FAILED` or `NO_PACK_FOR_CHANNEL` and stays `draft`.
 - **AC-ASSET-04.3** · integration — Given the same submit request sent twice with one idempotency key, when both arrive, then one set of runs exists and both responses are identical.
 - **AC-ASSET-04.4** · integration — Given a user who is not the preparer, when they submit, then the API answers `FORBIDDEN`.
+- **AC-ASSET-04.5** · integration — Given a submission with readings of pixel rules, when it is accepted, then the readings of existing pages are on the history row of the submission; a submission without a body is accepted too, and a body that does not fit the contract is refused with `VALIDATION_FAILED`.
 
-**Links:** UC-01 · Slice 1 · Data: `asset_version`, `check_run` · ADR-027 · NF-OP-01, NF-OP-09 · Screen: SCR-09
+**Links:** UC-01 · Slice 1 · Data: `asset_version`, `check_run` · ADR-027, 071 · NF-OP-01, NF-OP-09 · Screen: SCR-09
 
 ## FR-ASSET-05 Discard a draft
 

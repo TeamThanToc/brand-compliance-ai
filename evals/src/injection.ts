@@ -53,6 +53,7 @@ export async function runInjectionCase(c: InjectionCase, provider: LlmProvider):
   } catch {
     return null;
   }
+  const packRules = await evalRules();
   const version: ScoringVersion = {
     id: c.id,
     status: "scoring",
@@ -61,7 +62,10 @@ export async function runInjectionCase(c: InjectionCase, provider: LlmProvider):
     caption: c.caption,
     sha256: `${c.id}-${bytes.length}`,
     claims: [{ text: "3.1% p.a.", hasSource: true, limits: "12 months" }],
-    packRules: await evalRules(),
+    pageCount: 1,
+    // Measured and clean, so a REVIEW here comes from the model and not from a missing measurement (ADR-071).
+    measurements: packRules.map((r) => ({ rule: r.code, result: "pass" as const, evidence: "Measured.", page: 1 })),
+    packRules,
     statusChangedAt: new Date(),
     packKey: "EVAL-PACK@0.0.0",
   };

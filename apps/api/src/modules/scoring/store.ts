@@ -3,13 +3,14 @@
 // Each state change writes its history row in the same transaction (FR-HIST-01).
 import { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { schema, uuidv7, type Db } from "@bcai/db";
-import type { CheckType, RunErrorCode, VersionStatus } from "@bcai/contracts";
+import type { Channel, CheckType, Measurement, RunErrorCode, VersionStatus } from "@bcai/contracts";
 import { claimsKeyOf, GEMINI_BASE_URL, safeRunErrorMessage, type LlmProvider, type NewFinding, type NewResult, type ProviderFileRow, type RunRow, type ScoringStore, type StoredResult } from "@bcai/llm";
 import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
 import { normalizeStoredRegion } from "../assets/data.js";
 import { notifyInTx } from "../notifications/worker.js";
+import { DISPLAY_WIDTH, measurementsKeyOf } from "../../../../../packages/domain/src/scoring/measured.js";
 
-const { allowedMark, asset, assetVersion, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
+const { allowedMark, asset, assetVersion, auditEvent, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
 
 /** The R2 calls the store makes. */
 export interface ScoringBucket {
@@ -57,6 +58,15 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
   async function mimeOf(versionId: string) {
     const [v] = await db.select({ mime: assetVersion.mime }).from(assetVersion).where(eq(assetVersion.id, versionId));
     return v?.mime ?? "application/pdf";
+  }
+
+  /** What the Maker's browser measured, kept on the insert-only Submit row (ADR-071). */
+  async function measurementsOf(versionId: string, channel: Channel | null): Promise<Measurement[]> {
+    if (!channel || !DISPLAY_WIDTH[channel]) return [];
+    const [row] = await db.select({ detail: auditEvent.detail }).from(auditEvent)
+      .where(and(eq(auditEvent.versionId, versionId), eq(auditEvent.action, "VERSION_SUBMITTED"), eq(auditEvent.outcome, "ok")))
+      .orderBy(desc(auditEvent.at)).limit(1);
+    return (row?.detail as { measurements?: Measurement[] } | null)?.measurements ?? [];
   }
 
   const providerFiles: ScoringStore["providerFiles"] = {
@@ -117,7 +127,8 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
         : [];
       const claims = await db.select().from(claim).where(eq(claim.versionId, versionId)).orderBy(asc(claim.createdAt));
       return {
-        id: v.id, campaignId: row.campaignId, status: v.status, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256,
+        id: v.id, campaignId: row.campaignId, status: v.status, channel: v.channel, intent: v.intent, caption: v.caption, sha256: v.sha256, pageCount: v.pageCount,
+        measurements: await measurementsOf(versionId, v.channel),
         claims: claims.map((c) => ({ text: c.text, hasSource: Boolean(c.sourceRef?.trim() || c.sourceR2Key), limits: c.limits, validUntil: c.validUntil, location: c.location })),
         packRules: packRules.map((r) => ({ ...r, channels: r.channels as never, intents: r.intents as never })),
         statusChangedAt: new Date(v.statusChangedAt),
@@ -308,6 +319,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
           const mapped = hitClaims.map((c) => ({ text: c.text, hasSource: Boolean(c.sourceRef?.trim() || c.sourceR2Key), limits: c.limits, validUntil: c.validUntil, location: c.location }));
           if (claimsKeyOf(mapped) !== key.claimsKey) continue;
         }
+        if (key.measurementsKey !== undefined && measurementsKeyOf(await measurementsOf(candidate.result.versionId, candidate.channel)) !== key.measurementsKey) continue;
         if (key.checkType === "logo" && candidate.channel) {
           const marks = await db.select({ createdAt: allowedMark.createdAt, validFrom: allowedMark.validFrom, validUntil: allowedMark.validUntil })
             .from(allowedMark)

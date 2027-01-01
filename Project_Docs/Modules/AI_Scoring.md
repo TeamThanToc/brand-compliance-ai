@@ -80,18 +80,21 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 **Description:** Code turns the model's raw score into the final score with gates G1–G7, then into a band (ADR-029).
 
 **Details**
-- Gates as in `AI-ML.md` §4.3: G1 verified blocking finding with confidence ≥ 0.7 → ≤ 30; G2 verified major → ≤ 70; G3 no finding passes G1 → ≥ 31; G4 missing evidence → ≤ 70; G5 `manual_check` finding → ≤ 70; G6 high uncertainty, unreadable areas or an unnamed mark → ≤ 70; G7 suspected injection → ≤ 70.
+- Gates as in `AI-ML.md` §4.3: G1 verified blocking finding with confidence ≥ 0.7, or a measured breach → ≤ 30; G2 verified major → ≤ 70; G3 no finding passes G1 → ≥ 31; G4 missing evidence → ≤ 70; G5 `manual_check` finding → ≤ 70; G6 high uncertainty, unreadable areas or an unnamed mark → ≤ 70; G7 suspected injection → ≤ 70.
 - **G5 is triggered by a `manual_check` finding,** that is, when the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example a logo near the minimum size, contrast near the threshold, an offer whose terms depend on the landing page). Pixel-precise rules are `needs_manual` (ADR-040).
+- **Measured rules (ADR-071).** For social and web, the measurements sent with Submit (FR-ASSET-04) decide NF-LG-03, NF-LG-04, NF-LG-11, NF-VI-01 and NF-VI-03 when the pack holds them. A breach is a `violation` finding that cites the rule's standard text and triggers G1 whatever its severity. A rule without a reading for every page gets one `manual_check` finding that names the pages (G5). A rule read on every page is not sent to the model.
 - Bands: 71–100 PASS, 31–70 REVIEW, 0–30 FAIL. The model's own band is ignored.
 - `model_score`, `final_score`, `band` and `gates_applied` are stored.
 
 **Acceptance criteria**
 - **AC-SCORE-05.1** · unit — Given model score 95 and a verified blocking NF-LG-09 finding with confidence 0.8, when gates apply, then the final score is ≤ 30, the band is FAIL and `gates_applied` contains G1 (NF-OP-05 test case).
-- **AC-SCORE-05.2** · unit — Given model score 10 and no verified blocking finding, when gates apply, then the final score is ≥ 31 (REVIEW) and `gates_applied` contains G3.
-- **AC-SCORE-05.3** · property — Given any combination of findings and raw scores, when gates apply, then the band always matches the final score's range and a FAIL always has at least one verified blocking finding.
-- **AC-SCORE-05.4** · unit — Given a logo the model reports as "possibly below NF-LG-04 minimum size", when gates apply, then a `manual_check` finding exists and the band is at most REVIEW (BR-01, BR-02).
+- **AC-SCORE-05.2** · unit — Given model score 10, no verified blocking finding and no measured breach, when gates apply, then the final score is ≥ 31 (REVIEW) and `gates_applied` contains G3.
+- **AC-SCORE-05.3** · property — Given any combination of findings and raw scores, when gates apply, then the band always matches the final score's range and a FAIL always has at least one verified blocking finding or one measured breach.
+- **AC-SCORE-05.4** · unit — Given a logo the model reports as "possibly below NF-LG-04 minimum size", when gates apply, then a `manual_check` finding exists and the band is at most REVIEW (print, event and email; social and web are measured, AC-SCORE-05.5).
+- **AC-SCORE-05.5** · unit — Given a logo measured at 159 CSS px on a web banner whose minimum is 160, when the check is scored and the model gives 95, then the result is FAIL with G1 and a finding that cites NF-LG-04 and the measured width; at 160 CSS px the rule adds no finding (BR-01, BR-02).
+- **AC-SCORE-05.6** · unit — Given a social or web asset submitted without a measurement for a page, or with a page that could not be read, when the check is scored, then a `manual_check` finding names the rule and the page and the band is at most REVIEW.
 
-**Links:** UC-02 · Slice 2 · ADR-029, 040 · AI-ML §4.3 · Screen: SCR-10, SCR-13
+**Links:** UC-02 · Slice 2 · ADR-029, 040, 071 · AI-ML §4.3 · Screen: SCR-10, SCR-13
 
 ## FR-SCORE-06 Store and show the result
 
@@ -189,7 +192,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 **Description:** A check already scored for the same file, pack version and prompt version is not billed again.
 
 **Details**
-- Key: file SHA-256 + check + pack version + prompt version + model id. A reused result is a new result row marked `reused` and pointing to the original.
+- Key: file SHA-256 + check + pack version + prompt version + model id + measurements (ADR-071). A reused result is a new result row marked `reused` and pointing to the original.
 - Used mainly so that a Retry after a partial failure does not re-run finished checks across versions with identical files.
 
 **Acceptance criteria**

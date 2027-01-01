@@ -407,7 +407,7 @@ Proposed by the agent while writing the SRS and **accepted by KEM on 2026-12-07,
 
 | ID | Topic | Default | Where |
 |---|---|---|---|
-| P-01 | G5 trigger | G5 caps a check at REVIEW only when a `manual_check` finding exists (the model cannot confirm an element governed by a `needs_manual` rule), not merely because such a rule is in the pack; otherwise no asset with a logo could ever PASS | FR-SCORE-05, `AI-ML.md` §4.3 |
+| P-01 | G5 trigger | G5 caps a check at REVIEW only when a `manual_check` finding exists (the model cannot confirm an element governed by a `needs_manual` rule), not merely because such a rule is in the pack; otherwise no asset with a logo could ever PASS. Amended by ADR-071: on social and web a pixel rule that the browser did not measure also gives a `manual_check` finding | FR-SCORE-05, `AI-ML.md` §4.3 |
 | P-02 | Manual checks before Approve | Every `manual_check` finding must be ticked by the Checker; the ticked list is stored with the approval | FR-REVIEW-02, 03 |
 | P-03 | Escalation | Approve refused while escalated, Reject allowed; resolved by a campaign Admin who is not the preparer | FR-REVIEW-06 |
 | P-04 | Password reset | An org admin issues a single-use link valid 24 h (shown to copy and emailed); no self-service reset | FR-AUTH-04 |

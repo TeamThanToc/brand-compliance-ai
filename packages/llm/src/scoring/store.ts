@@ -1,6 +1,6 @@
 // Owner: M2 (Ownership.md). What the scoring job needs from storage (Architecture.md §7: the rows are the job
 // state; the queue only delivers work). apps/api implements it over Postgres and R2; tests use memory-store.ts.
-import type { Channel, CheckType, FindingKind, Intent, ResultBand, RuleSeverity, RunErrorCode, RunStatus, ScoreGate, Uncertainty, VersionStatus } from "@bcai/contracts";
+import type { Channel, CheckType, FindingKind, Intent, Measurement, ResultBand, RuleSeverity, RunErrorCode, RunStatus, ScoreGate, Uncertainty, VersionStatus } from "@bcai/contracts";
 import type { ScoringRule } from "./domain.js";
 import type { ProviderFileStore } from "../provider-file.js";
 import type { UploadInput } from "../provider.js";
@@ -15,7 +15,10 @@ export interface ScoringVersion {
   intent: Intent;
   caption: string | null;
   sha256: string;
+  pageCount: number;
   claims: PromptClaim[];
+  /** What the Maker's browser measured at Submit (ADR-071). */
+  measurements: Measurement[];
   /** Rules of the pack each check uses: the pack recorded on the runs. */
   packRules: ScoringRule[];
   /** When the version entered its current status (Submit or Retry for `scoring`). */
@@ -36,6 +39,7 @@ export interface ReuseKey {
   intent?: Intent;
   caption?: string | null;
   claimsKey?: string;
+  measurementsKey?: string;
 }
 
 export interface RunRow {
@@ -62,6 +66,8 @@ export interface NewFinding {
   region: { x: number; y: number; width: number; height: number; label?: string };
   severity: RuleSeverity | null;
   confidence: number;
+  /** Found by code from a measurement (ADR-071); used by the gates, not stored. */
+  measured?: boolean;
 }
 
 /** One `check_result` row (insert-only, FR-SCORE-06). */
