@@ -67,6 +67,7 @@ export function AiUsagePage() {
       <Card className="mb-4" title="Daily AI calls">
         <div
           role="progressbar"
+          aria-label="Daily AI calls"
           aria-valuemin={0}
           aria-valuemax={t.dailyCap}
           aria-valuenow={Math.min(t.calls, t.dailyCap)}

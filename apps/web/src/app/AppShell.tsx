@@ -110,9 +110,10 @@ function UserMenu() {
     .slice(0, 2);
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-subtle" aria-label={`Account menu for ${me.user.displayName}`}>
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-medium text-surface">{initials}</span>
-        <span className="hidden text-sm font-medium text-ink lg:inline">{me.user.displayName}</span>
+      <DropdownMenu.Trigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-subtle">
+        <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-medium text-surface">{initials}</span>
+        <span className="sr-only text-sm font-medium text-ink lg:not-sr-only">{me.user.displayName}</span>
+        <span className="sr-only">, account menu</span>
         <ChevronDown className="hidden size-4 text-muted lg:inline" aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

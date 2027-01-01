@@ -49,7 +49,10 @@ export const GATE_MESSAGES = {
   1: () => "Version is not in Approved status.",
   2: (latestNo: number) => `v${latestNo} exists; only the latest version can be released.`,
   3: (unread: boolean) => (unread ? "Stored file checksum could not be read." : "Stored file checksum does not match the upload hash."),
-  4: (endDateSgt: string) => `Campaign is not active or ended on ${endDateSgt} (Singapore time).`,
+  4: (status: CampaignStatus, endedOnSgt: string | null) =>
+    status === "active"
+      ? `Campaign ended on ${endedOnSgt} (Singapore time).`
+      : `Campaign is ${status}; only an active campaign can release.${endedOnSgt ? ` It ended on ${endedOnSgt} (Singapore time).` : ""}`,
   5: (packRef: string) => `Rule pack ${packRef} was revoked after scoring.`,
   6: (markLabel: string, validUntilSgt: string) => `Allowed mark '${markLabel}' expired on ${validUntilSgt}.`,
   7: () => "Separation of duties: you prepared or approved this version.",
@@ -69,6 +72,7 @@ export function latestVersionNo(versions: readonly { versionNo: number; status: 
  */
 export function evaluateReleaseGates(f: ReleaseFacts, now: Date): ReleaseGateStatus[] {
   const t = now.getTime();
+  const ended = ms(f.campaign.endsAt) < t;
   const revoked = f.packs.find((p) => p.status === "revoked");
   const expired = f.marks.find((m) => ms(m.validFrom) > t || ms(m.validUntil) < t);
   const separated = f.releaser.isCampaignAdmin && f.releaser.userId !== f.version.preparedBy && f.releaser.userId !== f.approverId;
@@ -77,7 +81,7 @@ export function evaluateReleaseGates(f: ReleaseFacts, now: Date): ReleaseGateSta
     [f.version.status === "approved", () => GATE_MESSAGES[1]()],
     [f.version.versionNo === f.latestVersionNo, () => GATE_MESSAGES[2](f.latestVersionNo)],
     [f.storedSha256 !== null && f.storedSha256 === f.version.sha256, () => GATE_MESSAGES[3](f.storedSha256 === null)],
-    [f.campaign.status === "active" && ms(f.campaign.endsAt) >= t, () => GATE_MESSAGES[4](sgtDay(f.campaign.endsAt))],
+    [f.campaign.status === "active" && !ended, () => GATE_MESSAGES[4](f.campaign.status, ended ? sgtDay(f.campaign.endsAt) : null)],
     [!revoked, () => GATE_MESSAGES[5](revoked?.ref ?? "")],
     [!expired, () => GATE_MESSAGES[6](expired?.label ?? "", expired ? sgtDay(expired.validUntil) : "")],
     [separated, () => GATE_MESSAGES[7]()],

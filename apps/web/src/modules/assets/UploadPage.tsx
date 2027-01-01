@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleCheck, FileUp, FlaskConical, LoaderCircle, Upload } from "lucide-react";
 import { useId, useRef, useState, type DragEvent } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
+import { nameMatchesType } from "../../../../../packages/domain/src/assets/file-type";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { DataNoticeBanner, ErrorBanner, useToast } from "../../components/feedback";
@@ -35,7 +36,7 @@ type Phase = { kind: "idle" } | { kind: "checking"; step: string } | { kind: "er
 async function checkFile(file: File, onStep: (s: string) => void): Promise<Checked | ApiErrorCode> {
   onStep("Reading the file type");
   const mime = await sniffMime(file);
-  if (!mime) return "FILE_TYPE";
+  if (!mime || !nameMatchesType(file.name, mime)) return "FILE_TYPE";
   if (file.size > UPLOAD_LIMITS.assetBytes) return "FILE_TOO_LARGE";
   let pageCount = 1;
   if (mime === "application/pdf") {
@@ -168,7 +169,7 @@ export function UploadPage() {
                     e.target.value = "";
                   }}
                 />
-                <p className="text-xs text-muted">The type is read from the file's first bytes, not from its name.</p>
+                <p className="text-xs text-muted">The type is read from the file's first bytes, and the name must match it.</p>
               </div>
             </div>
 

@@ -2,6 +2,18 @@ import { expect, test } from "@playwright/test";
 
 const origin = process.env.REVIEW_TEST_ORIGIN ?? "http://localhost:5173";
 
+test("AC-ASSET-01.2 refuses a PDF renamed to .png before it is sent, and says why", async ({ page }) => {
+  await page.goto(origin);
+  await page.getByRole("button", { name: /^Mai\b/ }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, Mai" })).toBeVisible();
+  await page.goto(`${origin}/campaigns/cmp_q1/assets/ast_101/upload`);
+  await expect(page.getByRole("heading", { name: /Upload v4 for AS-101/ })).toBeVisible();
+  await page.locator("input[type=file]").setInputFiles({ name: "poster.png", mimeType: "image/png", buffer: Buffer.from("%PDF-1.7 not an image") });
+  await expect(page.getByText(/its name does not match its contents/)).toBeVisible();
+  await expect(page.getByText("File passed the browser checks")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Upload & create draft" })).toBeDisabled();
+});
+
 test("AC-ASSET-02.1 prepares a draft with submission record and submits for scoring", async ({ page }) => {
   await page.goto(origin);
   await page.getByRole("button", { name: /^Mai\b/ }).click();

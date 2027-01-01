@@ -105,7 +105,7 @@ Final: `discarded`, `rejected`, `released`. Run statuses: `pending`, `running`, 
 | Code | HTTP | When |
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | Missing or invalid field; message names the field |
-| `FILE_TYPE` | 415 | Leading bytes are not PNG, JPG or PDF |
+| `FILE_TYPE` | 415 | Leading bytes are not PNG, JPG or PDF, or the file name says another type |
 | `FILE_TOO_LARGE` | 413 | Above the size limit of that upload |
 | `TOO_MANY_PAGES` | 400 | PDF above the page limit |
 | `HASH_MISMATCH` | 400 | The file store refused the object: bytes ≠ browser SHA-256 (R2 only; Workers KV does not check, ADR-064) |

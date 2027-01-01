@@ -3,7 +3,8 @@ import type { ApiErrorCode, AuditOutcome, Band, CampaignStatus, Channel, CheckTy
 
 export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   VALIDATION_FAILED: "Check the highlighted fields and correct any missing or invalid values, then try again.",
-  FILE_TYPE: "Unsupported file format. Upload a PNG, JPG, or PDF file (detected from file contents, not extension).",
+  FILE_TYPE: 
+    "This file is not a PNG, JPG or PDF, or its name does not match its contents. Upload a PNG, JPG or PDF file with the matching extension.",
   FILE_TOO_LARGE:
     "File exceeds the size limit for this upload (20 MB for assets, 10 MB for evidence, 5 MB for marks, 50 MB for guidelines).",
   TOO_MANY_PAGES:
@@ -62,7 +63,10 @@ export const GATE_MESSAGES = {
   1: () => "Version is not in Approved status.",
   2: (latestNo: number) => `v${latestNo} exists; only the latest version can be released.`,
   3: () => "Stored file checksum does not match the upload hash.",
-  4: (endDateSgt: string) => `Campaign is not active or ended on ${endDateSgt} (Singapore time).`,
+  4: (status: CampaignStatus, endedOnSgt: string | null) =>
+    status === "active"
+      ? `Campaign ended on ${endedOnSgt} (Singapore time).`
+      : `Campaign is ${status}; only an active campaign can release.${endedOnSgt ? ` It ended on ${endedOnSgt} (Singapore time).` : ""}`,
   5: (packRef: string) => `Rule pack ${packRef} was revoked after scoring.`,
   6: (markLabel: string, validUntilSgt: string) => `Allowed mark '${markLabel}' expired on ${validUntilSgt}.`,
   7: () => "Separation of duties: you prepared or approved this version.",

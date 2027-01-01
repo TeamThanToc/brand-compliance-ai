@@ -35,19 +35,20 @@ export function NotificationBell() {
   const open = useOpenNotification();
   const navigate = useNavigate();
   const unread = data?.unreadCount ?? 0;
+  const badge = unread > 99 ? "99+" : String(unread);
   const recent = data?.items.slice(0, 6) ?? [];
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          aria-label={unread ? `Notifications, ${badge} unread` : "Notifications"}
           className="relative rounded-md p-2 text-ink-2 hover:bg-subtle"
         >
           <Bell className="size-5" aria-hidden />
           {unread > 0 && (
             <span key={unread} className="absolute -top-0.5 -right-0.5 min-w-5 animate-[rise-in_120ms_var(--ease-standard)] rounded-full bg-fail-border px-1 text-center text-xs leading-5 font-semibold text-white tabular">
-              {unread > 99 ? "99+" : unread}
+              {badge}
             </span>
           )}
         </button>

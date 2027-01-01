@@ -55,7 +55,7 @@ export function evaluateGates(s: MockState, u: User, v: MockVersion): ReleaseGat
     [v.status === "approved", GATE_MESSAGES[1]()],
     [latest?.id === v.id, GATE_MESSAGES[2](latest?.versionNo ?? v.versionNo)],
     [v.storedSha256 === v.sha256, GATE_MESSAGES[3]()],
-    [c.status === "active" && new Date(c.endsAt).getTime() >= now, GATE_MESSAGES[4](sgtDay(c.endsAt))],
+    [c.status === "active" && new Date(c.endsAt).getTime() >= now, GATE_MESSAGES[4](c.status, new Date(c.endsAt).getTime() < now ? sgtDay(c.endsAt) : null)],
     [!revoked, GATE_MESSAGES[5](revoked ? `${revoked.code}@${revoked.version}` : "")],
     [!expiredMark, GATE_MESSAGES[6](expiredMark?.label ?? "", expiredMark ? sgtDay(expiredMark.validUntil) : "")],
     [separated, GATE_MESSAGES[7]()],

@@ -69,7 +69,7 @@ describe("FR-REL-02 release gates", () => {
     for (const g of [2, 4, 5, 6]) breakGate[g]!(f);
     expect(failing(f).map((g) => g.failureMessage)).toEqual([
       "v4 exists; only the latest version can be released.",
-      "Campaign is not active or ended on 30 Nov 2026 (Singapore time).",
+      "Campaign ended on 30 Nov 2026 (Singapore time).",
       "Rule pack NF-PACK-SG-DIGITAL@1.0.0 was revoked after scoring.",
       "Allowed mark 'Partner bank logo' expired on 1 Dec 2026.",
     ]);
@@ -81,6 +81,14 @@ describe("FR-REL-02 release gates", () => {
     expect(failing(f).map((g) => [g.gate, g.failureMessage])).toEqual([[3, "Stored file checksum does not match the upload hash."]]);
     f.storedSha256 = null;
     expect(failing(f).map((g) => [g.gate, g.failureMessage])).toEqual([[3, "Stored file checksum could not be read."]]);
+  });
+
+  it("AC-REL-03.2 gate 4 names the real cause: a locked campaign is not said to have ended", () => {
+    const f = passing();
+    f.campaign.status = "locked";
+    expect(failing(f).map((g) => g.failureMessage)).toEqual(["Campaign is locked; only an active campaign can release."]);
+    f.campaign.endsAt = "2026-11-30T15:59:59.000Z";
+    expect(failing(f).map((g) => g.failureMessage)).toEqual(["Campaign is locked; only an active campaign can release. It ended on 30 Nov 2026 (Singapore time)."]);
   });
 
   it("fails gate 4 for a campaign that is locked or archived even before its end date", () => {

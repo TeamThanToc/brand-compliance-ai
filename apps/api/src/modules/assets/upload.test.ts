@@ -37,6 +37,28 @@ describe("FR-ASSET-01 binary validation at the upload boundary", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it("AC-ASSET-01.2 reads a refused file to its end, so the connection stays open for the answer", async () => {
+    const chunks = [pdf, new Uint8Array(1024), new Uint8Array(1024)];
+    const size = chunks.reduce((n, c) => n + c.byteLength, 0);
+    let sent = 0;
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const chunk = chunks[sent];
+        if (!chunk) return controller.close();
+        sent++;
+        controller.enqueue(chunk);
+      },
+      cancel,
+    }, { highWaterMark: 0 });
+    const upload = new Request("https://assets.example.com/api/assets/asset/versions", {
+      method: "POST", headers: request(pdf, { "content-length": String(size) }).headers, body, duplex: "half",
+    } as RequestInit);
+    await expect(writeUpload({ put: vi.fn() }, "fake-object", upload, parseUploadHeaders(upload))).rejects.toMatchObject({ code: "FILE_TYPE" });
+    expect(sent).toBe(chunks.length);
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it("AC-ASSET-01.3 forwards the browser checksum to R2 and maps its rejection", async () => {
     const upload = request(png);
     const put = vi.fn(async (_key: string, body: ReadableStream<Uint8Array>) => {

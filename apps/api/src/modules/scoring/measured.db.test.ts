@@ -1,5 +1,6 @@
 import { createDb, schema, uuidv7, type Db } from "@bcai/db";
 import { PROMPT_VERSION, type NewResult } from "@bcai/llm";
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { measurementsKeyOf } from "../../../../../packages/domain/src/scoring/measured.js";
 import { SYSTEM_ACTOR } from "../history/record.js";
@@ -59,6 +60,18 @@ describe.skipIf(!databaseUrl)("FR-SCORE-05 measurements in the database (ADR-071
     const store = createPgScoringStore({ db: tx, bucket: {} as never, actor: SYSTEM_ACTOR, requestId: "measured-test" });
     expect(await store.getVersion(s.first)).toMatchObject({ pageCount: 3, measurements: [SMALL] });
     expect(await store.getVersion(s.second)).toMatchObject({ pageCount: 3, measurements: [] });
+  }));
+
+  it("AC-REVIEW-04.1 a result carries the database's time, as decisions do, so an override made right after it counts", () => withRollback(async (tx) => {
+    const s = await setup(tx);
+    const store = createPgScoringStore({ db: tx, bucket: {} as never, actor: SYSTEM_ACTOR, requestId: "measured-test" });
+    const anHourAhead = new Date(Date.now() + 3_600_000);
+    await store.completeRun({
+      runId: s.runId, versionId: s.first, checkType: "logo", modelScore: 100, finalScore: 30, band: "fail", gatesApplied: ["G1"], reason: "Measured.",
+      scopeNote: null, uncertainty: "low", modelId: "fixture", promptVersion: PROMPT_VERSION, schemaVersion: "1", rawRef: "fixture", reused: false, reusedFromResultId: null, marksReliedOn: [],
+    }, [], anHourAhead);
+    const { rows } = await tx.execute(sql`select created_at <= clock_timestamp() as "past" from check_result where run_id = ${s.runId}`);
+    expect(rows).toEqual([{ past: true }]);
   }));
 
   it("AC-SCORE-12.1 an earlier result of the same file is reused only for the same measurements", () => withRollback(async (tx) => {

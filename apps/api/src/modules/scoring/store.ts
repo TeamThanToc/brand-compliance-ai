@@ -161,7 +161,9 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
           id: resultId, runId: result.runId, versionId: result.versionId, checkType: result.checkType, modelScore: result.modelScore,
           finalScore: result.finalScore, band: result.band, gatesApplied: result.gatesApplied, reason: result.reason, uncertainty: result.uncertainty,
           modelId: result.modelId, promptVersion: result.promptVersion, schemaVersion: result.schemaVersion, rawRef: result.rawRef,
-          reused: result.reused, reusedFromResultId: result.reusedFromResultId, marksReliedOn: result.marksReliedOn, createdAt: iso(now),
+          reused: result.reused, reusedFromResultId: result.reusedFromResultId, marksReliedOn: result.marksReliedOn,
+          // The database's clock, as for decisions: an override counts only when it is later than the result it changes.
+          createdAt: sql`clock_timestamp()`,
         }).onConflictDoNothing().returning({ id: checkResult.id });
         if (!inserted.length) return; // UNIQUE(run_id): a duplicate delivery is harmless
         if (findings.length) {

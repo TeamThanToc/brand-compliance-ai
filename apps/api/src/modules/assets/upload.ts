@@ -1,7 +1,7 @@
 import { UPLOAD_LIMITS, UploadVersionHeadersSchema } from "@bcai/contracts";
+import { nameMatchesType, type AssetMime as FileMime } from "../../../../../packages/domain/src/assets/file-type.js";
 import { ApiFailure } from "../../errors.js";
 
-type FileMime = "image/png" | "image/jpeg" | "application/pdf";
 type Bytes = Uint8Array<ArrayBuffer>;
 
 declare const FixedLengthStream: new (length: number) => TransformStream<Bytes, Bytes>;
@@ -60,12 +60,22 @@ function sniff(bytes: Bytes): FileMime | undefined {
   if ([37, 80, 68, 70, 45].every((value, index) => bytes[index] === value)) return "application/pdf";
 }
 
-const MIME_BY_EXTENSION: Partial<Record<string, FileMime>> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  pdf: "application/pdf",
-};
+/**
+ * Reads the rest of a refused file and drops it. Cancelling the body closes the connection while the browser still
+ * sends, and the browser then shows a network error instead of the refusal.
+ */
+async function discardRest(reader: ReadableStreamDefaultReader<Bytes>, total: number): Promise<void> {
+  try {
+    while (total <= UPLOAD_LIMITS.assetBytes) {
+      const chunk = await reader.read();
+      if (chunk.done) return;
+      total += chunk.value.byteLength;
+    }
+    await reader.cancel();
+  } catch {
+    // The sender is gone: nobody waits for the answer.
+  }
+}
 
 async function validatedBody(request: Request, upload: UploadMetadata): Promise<ReadableStream<Bytes>> {
   if (!request.body) throw new ApiFailure("VALIDATION_FAILED");
@@ -92,11 +102,9 @@ async function validatedBody(request: Request, upload: UploadMetadata): Promise<
       prefixLength += header.byteLength;
     }
 
-    const extension = upload.fileName.match(/\.([^.]+)$/)?.[1]?.toLowerCase() ?? "";
-    const namedType = MIME_BY_EXTENSION[extension];
-    if (sniff(prefix) !== upload.mime || (namedType && namedType !== upload.mime)) throw new ApiFailure("FILE_TYPE");
+    if (sniff(prefix) !== upload.mime || !nameMatchesType(upload.fileName, upload.mime)) throw new ApiFailure("FILE_TYPE");
   } catch (error) {
-    void reader.cancel().catch(() => undefined);
+    await discardRest(reader, total);
     throw error;
   }
 

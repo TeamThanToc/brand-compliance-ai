@@ -922,7 +922,7 @@ All UI text that is not dynamic domain data lives here. Components import keys f
 | Error code | HTTP | Plain-language message & next step (shown in `ErrorBanner`) |
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | Check the highlighted fields and correct any missing or invalid values, then try again. |
-| `FILE_TYPE` | 415 | Unsupported file format. Upload a PNG, JPG, or PDF file (detected from file contents, not extension). |
+| `FILE_TYPE` | 415 | This file is not a PNG, JPG or PDF, or its name does not match its contents. Upload a PNG, JPG or PDF file with the matching extension. |
 | `FILE_TOO_LARGE` | 413 | File exceeds the size limit for this upload (20 MB for assets, 10 MB for evidence, 5 MB for marks, 50 MB for guidelines). |
 | `TOO_MANY_PAGES` | 400 | This PDF exceeds the page limit (20 pages for assets, 200 pages for guidelines). Split or trim the document and re-upload. |
 | `HASH_MISMATCH` | 400 | File integrity verification failed during upload. Select the file again and retry the upload. |
@@ -962,7 +962,8 @@ All UI text that is not dynamic domain data lives here. Components import keys f
   - Gate 1: `"Version is not in Approved status."`
   - Gate 2: `"v{latestNo} exists; only the latest version can be released."`
   - Gate 3: `"Stored file checksum does not match the upload hash."`
-  - Gate 4: `"Campaign is not active or ended on {endDateSGT} (Singapore time)."`
+  - Gate 4, campaign ended: `"Campaign ended on {endDateSGT} (Singapore time)."`
+  - Gate 4, campaign locked or archived: `"Campaign is {status}; only an active campaign can release."`, followed by `"It ended on {endDateSGT} (Singapore time)."` when it has also ended
   - Gate 5: `"Rule pack {packCode}@{packVersion} was revoked after scoring."`
   - Gate 6: `"Allowed mark '{markLabel}' expired on {validUntilSGT}."`
   - Gate 7: `"Separation of duties: you prepared or approved this version."`
