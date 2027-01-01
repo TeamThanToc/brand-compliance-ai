@@ -65,8 +65,8 @@ All three reuse the file uploaded once to the Files API (ADR-033) and run in par
 | Check | Inputs | Model returns |
 |---|---|---|
 | **01 Foreign logos** | The asset; allowed marks valid for this channel (reference images); applicable logo rules (for example NF-LG-09) | Detected marks: `name`, `page`, `region`, `matched_allowed_mark` or null, `confidence`; findings; raw score; reason |
-| **02 Brand and compliance** | The asset; caption and claim register; applicable `brand` rules (LG, VI, CH, AD) | Findings per rule: `rule_code`, `quote`, `evidence`, `page`, `region`, `confidence`; missing-evidence findings for claims without a source; raw score; reason |
-| **03 MAS** | The asset; caption; applicable FSG-03 passages | Same shape as Check 02 |
+| **02 Brand and compliance** | The asset; caption and claim register; applicable `brand` rules (LG, VI, CH, AD) | Findings per rule: `rule_code`, `rule_quote` (from the rule), `artwork_quote` (from the asset), `evidence`, `page`, `region`, `confidence`; the lists of §4.5; raw score; reason |
+| **03 MAS** | The asset; caption and claim register; applicable FSG-03 passages | Same shape as Check 02 |
 
 Common fields: `model_score` (0–100), `reason` (one sentence), `findings[]`, `uncertainty` (`low`/`medium`/`high`), `unreadable_areas[]`, `suspected_injection` (bool).
 
@@ -76,15 +76,15 @@ The model's score is kept as `model_score`. The `final_score` is that score clam
 
 | Gate | Condition | Effect on the final score |
 |---|---|---|
-| G1 Verified breach | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7`; or a breach that the browser measured, whatever the severity (ADR-071) | At most 30 → **FAIL** |
+| G1 Verified breach | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7`; or a breach concluded by code, measured (ADR-071) or compared (§4.5, ADR-072), whatever the severity | At most 30 → **FAIL** |
 | G2 Verified major finding | A `violation` with `severity = major` and a verified quote | At most 70 → **REVIEW** at best |
 | G3 No fail without proof | No finding passes G1 | At least 31 → never **FAIL** |
-| G4 Missing evidence | A claim without a source, or any `missing_evidence` finding | At most 70 |
-| G5 Manual rule | A `manual_check` finding exists: the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example landing-page terms NF-AD-05/07, a logo near the NF-LG-04 minimum). Also a measured rule that was not measured on every page of a social or web asset (ADR-071). Otherwise the rule merely being in the pack does not trigger G5 (`SRS.md` P-01) | At most 70 |
+| G4 Missing evidence | A claim or a promise on the asset without a source (§4.5), or any `missing_evidence` finding | At most 70 |
+| G5 Manual rule | A `manual_check` finding exists: the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example landing-page terms NF-AD-05/07, a logo near the NF-LG-04 minimum). Also a measured rule that was not measured on every page of a social or web asset (ADR-071), or a condition that the comparison cannot settle (§4.5). Otherwise the rule merely being in the pack does not trigger G5 (`SRS.md` P-01) | At most 70 |
 | G6 Low confidence | `uncertainty = high`, unreadable areas, or Check 01 found a mark it could not name | At most 70 |
 | G7 Suspected injection | `suspected_injection = true` | At most 70, flagged to the Checker |
 
-**Quote verification:** a finding's `quote` must match the cited rule's `standard_text` after normalisation, be at least 15 characters, and the rule must be in the pack used by the run. Small differences in diacritics are tolerated with a similarity threshold set in S4.
+**Quote verification:** a finding's `rule_quote` must match the cited rule's `standard_text` after normalisation, be at least 15 characters, and the rule must be in the pack used by the run. Small differences in diacritics are tolerated with a similarity threshold set in S4.
 
 **Bands from the final score:** 71–100 PASS, 31–70 REVIEW, 0–30 FAIL. The model's own band is ignored. `gates_applied` lists every gate that changed the score, so the UI can say, for example, "model scored 95; lowered to 30 by G1: NF-LG-09 foreign mark, page 1, top right" (the NF-OP-05 test case).
 
@@ -93,6 +93,31 @@ The model's score is kept as `model_score`. The `final_score` is that score clam
 ### 4.4 Determinism
 
 Temperature 0 and a fixed seed where supported. The first attempt always uses the same seed; each later attempt and each scoring round has its own fixed seed, because the same input with the same seed tends to return the same invalid answer. Regions are fractions of the page; an answer whose box is wholly on Gemini's own 0–1000 scale is divided by 1000, and a box that mixes the scales is refused. The stored result is the record because the same input can still score differently. Results store `model_id`, `prompt_version` (hash of the prompt files), `schema_version`, pack version and a reference to the raw response.
+
+### 4.5 Comparison with the claim register (ADR-072)
+
+In Checks 02 and 03 the model copies first and code concludes. The lists come before `model_score` in the schema, so they are written before the score.
+
+| List | Content |
+|---|---|
+| `printed_numbers` | Every printed line that holds a number, price, rate, date or length of time, with its page |
+| `conditions` | One fact per entry: from the register, or printed on the asset only (`source`); its words (`source_quote`, `fact`), `kind`, the words on the asset and their page, and `relation` (`stated`, `missing`, `contradicted`) |
+| `promises` | Every benefit or result promised, its page, and the register words that support it, or null |
+
+Code reads amounts in one form ("six months", "6-month" and "half a year" are equal; dates are left out) and applies these rules in order:
+
+| Situation | Finding | Rule cited |
+|---|---|---|
+| A fee, cap, minimum, holding period or early-exit cost of the register is missing or contradicted, **and** its amount is printed on no page. Also a benefit that is contradicted | `violation`, G1 (Check 03) | FSG-03 §5.4; Ex 2.1(a) for a holding period |
+| The model and the numbers disagree; the condition has no amount (eligibility, period); the amount stands in the caption only; or the register holds an amount that the model did not list and the asset does not show | One `manual_check` per rule that lists them, G5 (Check 03) | FSG-03 §5.4 |
+| Carousel: a condition with an amount first stands on a page after the first page that makes the offer | `violation`, G1 (Checks 02 and 03) | NF-CH-03; FSG-03 Ex 2.1(d) |
+| Carousel: the same for a condition in words | `manual_check`, G5 | The same |
+| A promise without words in the register that support it | `missing_evidence`, G4 (Checks 02 and 03) | NF-AD-02; FSG-03 §5.4 |
+
+- An amount that the model names but the register does not hold proves nothing. Zero ("S$0", "free") and plain numbers below 10 prove nothing either, because words say the same.
+- A rule is cited only when the run's pack holds it; without it there is no finding.
+- Where the comparison has answered a question, its answer counts over a `violation` that the model reports itself. A promise that only lacks a source is `missing_evidence`, unless the asset prints conditions of the offer that the register lacks. A missing condition, or the place of the conditions on a carousel, is a `manual_check` when the comparison found no breach.
+- The model's other findings count as before.
 
 ## 5. Prompt-injection posture
 
@@ -134,7 +159,7 @@ A failed run has **no score** (NF-OP-05). Retry by a person creates a new round 
 | Pixel-precise sizes and spacing | NF-LG-04 minimum logo size (BR-01 144 px PASS vs BR-02 143 px FAIL), NF-LG-03 clear space | Cannot be measured reliably. On social and web the browser measures them at Submit: breach → FAIL, not measured → REVIEW, and the model is not asked (ADR-071). So BR-01 expects PASS and BR-02 expects FAIL. On print, event and email these rules stay `needs_manual`: the model reports a `manual_check` finding (G5 → REVIEW) and the Checker measures (ADR-040) |
 | Colour contrast ratios | NF-VI-03, WCAG 1.4.3 | Approximate only. On social and web the browser measures the text on solid panels (ADR-071): below 3:1 → FAIL; between 3:1 and 4.5:1 for small text → REVIEW. Text over a photo is not measured. Elsewhere `manual_check` (G5 → REVIEW), the Checker measures (ADR-040) |
 | Landing page consistency | NF-AD-05, NF-AD-07 | Not fetched; `manual_check` (G5) |
-| Claim against its source document | NF-AD-02 | Checks that each claim has a source entry; comparing against the source document is the Checker's job |
+| Claim against its source document | NF-AD-02 | Checks that each promise on the asset has a source entry (§4.5); comparing the entry with the source document is the Checker's job |
 
 ## 9. Evaluation
 

@@ -3,7 +3,7 @@
 import type { CheckType, Intent } from "@bcai/contracts";
 import type { ScoringRule } from "./domain.js";
 import { LlmError, type GenerateRequest, type GenerateResult, type LlmProvider } from "../provider.js";
-import type { CheckOutput } from "./output.js";
+import type { ComparedOutput } from "./output.js";
 import type { RunRow, ScoringVersion } from "./store.js";
 
 export const NF_LG_09 =
@@ -50,11 +50,12 @@ export function pendingRuns(versionId: string, checks: CheckType[] = ["logo", "b
   }));
 }
 
-export function cleanOutput(extra: Partial<CheckOutput> = {}): CheckOutput {
-  return { model_score: 90, reason: "No problem found against the rules given.", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [], ...extra };
+/** An answer that finds nothing. It fits every check: Check 01 drops the lists of the comparison. */
+export function cleanOutput(extra: Partial<ComparedOutput> = {}): ComparedOutput {
+  return { printed_numbers: [], conditions: [], promises: [], model_score: 90, reason: "No problem found against the rules given.", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [], ...extra };
 }
 
-export type Script = (req: GenerateRequest, call: number) => CheckOutput | string | LlmError | Promise<CheckOutput | string | LlmError>;
+export type Script = (req: GenerateRequest, call: number) => ComparedOutput | string | LlmError | Promise<ComparedOutput | string | LlmError>;
 
 /** A provider whose answers come from `script`; it records uploads, deletes and calls. */
 export function scriptedProvider(script: Script = () => cleanOutput(), modelId = "gemini-2.5-flash") {

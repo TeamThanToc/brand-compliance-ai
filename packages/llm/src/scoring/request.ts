@@ -2,7 +2,7 @@
 // be sent: no names, emails, user ids, campaign names or claim source files (Cybersecurity T5, T15).
 import type { CheckType } from "@bcai/contracts";
 import type { DataPart, GenerateRequest } from "../provider.js";
-import { CHECK_OUTPUT_JSON_SCHEMA } from "./output.js";
+import { CHECK_OUTPUT_JSON_SCHEMAS } from "./output.js";
 import { CHECK_PROMPTS } from "./prompts.js";
 
 export interface PromptRule {
@@ -92,7 +92,7 @@ export function buildCheckRequest(input: CheckRequestInput): GenerateRequest {
   return {
     system: CHECK_PROMPTS[input.checkType],
     parts,
-    responseSchema: CHECK_OUTPUT_JSON_SCHEMA,
+    responseSchema: CHECK_OUTPUT_JSON_SCHEMAS[input.checkType],
     seed: input.seed ?? SCORING_SEED,
     timeoutMs: input.timeoutMs ?? CHECK_TIMEOUT_MS,
   };

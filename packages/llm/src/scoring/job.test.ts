@@ -9,7 +9,7 @@ import { runScoringJob } from "./job.js";
 import { CHECK_PROMPTS, PROMPT_VERSION } from "./prompts.js";
 import { OUTPUT_SCHEMA_VERSION } from "./output.js";
 import { SCORING_SEED } from "./request.js";
-import { NF_LG_09, checkOf, cleanOutput, pendingRuns, sampleVersion, scriptedProvider } from "./testing.js";
+import { NF_LG_09, SAMPLE_RULES, checkOf, cleanOutput, pendingRuns, sampleVersion, scriptedProvider } from "./testing.js";
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
 const now = () => NOW;
@@ -123,7 +123,7 @@ describe("scoring job", () => {
       checkOf(req) === "logo"
         ? cleanOutput({
             model_score: 5,
-            findings: [{ kind: "violation", rule_code: "NF-LG-99", quote: NF_LG_09, evidence: "Partner logo top right", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, severity: "blocking", confidence: 0.95 }],
+            findings: [{ kind: "violation", rule_code: "NF-LG-99", rule_quote: NF_LG_09, artwork_quote: null, evidence: "Partner logo top right", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, severity: "blocking", confidence: 0.95 }],
           })
         : cleanOutput(),
     );
@@ -134,6 +134,35 @@ describe("scoring job", () => {
     expect(logo.gatesApplied).toEqual(["G3"]);
   });
 
+  it("AC-SCORE-04.4 the rule's text is stored as the quote, never the artwork's words", async () => {
+    const { store } = setup();
+    const { provider } = scriptedProvider((req) =>
+      checkOf(req) === "logo"
+        ? cleanOutput({ findings: [{ kind: "violation", rule_code: "NF-LG-09", rule_quote: NF_LG_09, artwork_quote: "In partnership with PartnerBank", evidence: "Partner name beside the logo", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, severity: "blocking", confidence: 0.9 }] })
+        : cleanOutput(),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    const logo = store.resultsFor("v-1").find((r) => r.checkType === "logo")!;
+    expect(logo.band).toBe("fail");
+    expect(logo.findings[0]).toMatchObject({ quote: NF_LG_09, quoteVerified: true });
+  });
+
+  it("AC-SCORE-05.7 a fee of the register that the artwork leaves out fails Check 03 although the model gives 100", async () => {
+    const fsg = { ...SAMPLE_RULES.find((r) => r.checkType === "mas")!, code: "FSG-03 §5.4" };
+    const store = createMemoryStore({
+      versions: [sampleVersion("v-1", { claims: [{ text: "3.1% p.a.", hasSource: true, limits: "S$25 opening fee." }], packRules: [fsg] })],
+      runs: pendingRuns("v-1", ["mas"]),
+    });
+    const { provider } = scriptedProvider(() =>
+      cleanOutput({ model_score: 100, conditions: [{ source: "register", source_quote: "S$25 opening fee.", fact: "S$25 opening fee", kind: "fee", artwork_quote: null, page: null, relation: "missing" }], printed_numbers: [{ page: 1, text: "3.1% p.a." }] }),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    const [mas] = store.resultsFor("v-1");
+    expect(mas).toMatchObject({ modelScore: 100, finalScore: 30, band: "fail", gatesApplied: ["G1"] });
+    expect(mas!.findings).toEqual([expect.objectContaining({ kind: "violation", ruleCode: "FSG-03 §5.4", quote: fsg.standardText, quoteVerified: true })]);
+    expect(mas!.reason).toContain("S$25");
+  });
+
   it("AC-SCORE-05.1 a verified blocking NF-LG-09 finding lowers a model score of 95 to FAIL with G1 in the stored result", async () => {
     const { store } = setup();
     const { provider } = scriptedProvider((req) =>
@@ -141,7 +170,7 @@ describe("scoring job", () => {
         ? cleanOutput({
             model_score: 95,
             reason: "A third-party mark sits next to the Nera logo.",
-            findings: [{ kind: "violation", rule_code: "NF-LG-09", quote: NF_LG_09, evidence: "Foreign mark, page 1, top right", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, severity: "minor", confidence: 0.8 }],
+            findings: [{ kind: "violation", rule_code: "NF-LG-09", rule_quote: NF_LG_09, artwork_quote: null, evidence: "Foreign mark, page 1, top right", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, severity: "minor", confidence: 0.8 }],
             detected_marks: [{ name: "PartnerBank", page: 1, region: { x: 0.7, y: 0, width: 0.3, height: 0.1 }, matched_allowed_mark: null, confidence: 0.9 }],
           })
         : cleanOutput(),
@@ -257,7 +286,8 @@ describe("scoring job", () => {
             findings: [{
               kind: "violation",
               rule_code: "NF-BG-01",
-              quote: "Quote of rule NF-BG-01.",
+              rule_quote: "Quote of rule NF-BG-01.",
+              artwork_quote: null,
               evidence: "Missing headline contrast",
               page: 2,
               region: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 },

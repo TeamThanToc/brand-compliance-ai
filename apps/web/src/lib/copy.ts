@@ -208,7 +208,7 @@ export const DECISION_LABEL: Record<DecisionKind, string> = {
 };
 /** What each score gate means (AI-ML.md §4.3), shown beside an adjusted score (FR-SCORE-06). */
 export const GATE_EXPLANATION: Record<ScoreGate, string> = {
-  G1: "verified blocking finding or measured breach (at most 30)",
+  G1: "verified blocking finding, or a breach found by measuring or comparing (at most 30)",
   G2: "verified major finding (at most 70)",
   G3: "no fail without proof (at least 31)",
   G4: "missing evidence (at most 70)",

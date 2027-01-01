@@ -2,10 +2,10 @@
 // prepare the file once, run each pending check under a lease, validate, verify quotes, apply gates, store the
 // result, and settle the version when every run is settled. The queue consumer in apps/api calls it.
 import type { CheckType, RunErrorCode } from "@bcai/contracts";
-import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, measurementsKeyOf, resolveRuns, verifyQuote, type ScoringRule } from "./domain.js";
+import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, compareWithRegister, measurementsKeyOf, resolveRuns, settleModelBreach, verifyQuote, type ComparedFinding, type Extraction, type ScoringRule } from "./domain.js";
 import { ensureProviderFile, releaseProviderFile } from "../provider-file.js";
 import { LlmError, type LlmProvider, type ProviderFile } from "../provider.js";
-import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput } from "./output.js";
+import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput, type Comparison } from "./output.js";
 import { PROMPT_VERSION } from "./prompts.js";
 import { CHECK_TIMEOUT_MS, buildCheckRequest, scoringSeed } from "./request.js";
 import type { NewFinding, NewResult, RunRow, ScoringStore, ScoringVersion } from "./store.js";
@@ -83,19 +83,32 @@ function normalizeRegion(region: CheckOutput["findings"][number]["region"], page
   return { ...region, label: label && label.length > 0 ? label : `Page ${page}` };
 }
 
+/** The lists the model copied for the comparison; null for Check 01, which has none. */
+function extractionOf(out: Partial<Comparison>): Extraction | null {
+  if (!out.conditions || !out.promises || !out.printed_numbers) return null;
+  return {
+    printedNumbers: out.printed_numbers,
+    conditions: out.conditions.map((c) => ({ source: c.source, sourceQuote: c.source_quote, fact: c.fact, kind: c.kind, artworkQuote: c.artwork_quote, page: c.page, relation: c.relation })),
+    promises: out.promises.map((p) => ({ artworkQuote: p.artwork_quote, page: p.page, registerQuote: p.register_quote })),
+  };
+}
+
 /** Turns the model's answer into stored findings: quotes verified, severity and rule id from the catalogue. */
-export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boolean, quoteThreshold?: number, checkType?: CheckType): NewFinding[] {
+export function toFindings(version: ScoringVersion, out: CheckOutput & Partial<Comparison>, scope: boolean, quoteThreshold?: number, checkType?: CheckType, compared: readonly ComparedFinding[] = []): NewFinding[] {
   const byCode = new Map(version.packRules.map((r) => [r.code, r]));
   const standard = new Map(version.packRules.map((r) => [r.code, r.standardText]));
+  const extraction = extractionOf(out);
   const findings: NewFinding[] = out.findings.map((f) => {
     const rule = f.rule_code ? byCode.get(f.rule_code) : undefined;
     return {
-      kind: f.kind,
+      kind: f.kind === "violation" && extraction && checkType
+        ? settleModelBreach({ ruleCode: f.rule_code, artworkQuote: f.artwork_quote, evidence: f.evidence, page: f.page }, { checkType, pageCount: version.pageCount, claims: version.claims, extraction }, compared)
+        : f.kind,
       ruleId: rule?.id ?? null,
       ruleCode: f.rule_code,
-      quote: f.quote,
+      quote: f.rule_quote,
       // An unknown rule code or an unverified quote is kept, flagged, and can never cause a FAIL (G3).
-      quoteVerified: verifyQuote({ quote: f.quote, ruleCode: f.rule_code, packRules: standard, ...(quoteThreshold ? { threshold: quoteThreshold } : {}) }),
+      quoteVerified: verifyQuote({ quote: f.rule_quote, ruleCode: f.rule_code, packRules: standard, ...(quoteThreshold ? { threshold: quoteThreshold } : {}) }),
       evidence: f.evidence,
       page: f.page,
       region: normalizeRegion(f.region, f.page),
@@ -139,6 +152,12 @@ export function toFindings(version: ScoringVersion, out: CheckOutput, scope: boo
     findings.push({ kind: "manual_check", ruleId: null, ruleCode: null, quote: null, quoteVerified: false, evidence: UNCLEAR_SCOPE_EVIDENCE, page: 1, region: { ...WHOLE_PAGE, label: "Scope" }, severity: "major", confidence: 1 });
   }
   return findings;
+}
+
+/** The comparison in code of what the model copied with the claim register (ADR-072). Empty for Check 01. */
+export function comparedFindings(version: ScoringVersion, checkType: CheckType, rules: readonly ScoringRule[], out: Partial<Comparison>): ComparedFinding[] {
+  const extraction = extractionOf(out);
+  return extraction ? compareWithRegister({ checkType, pageCount: version.pageCount, caption: version.caption, claims: version.claims, rules, extraction }) : [];
 }
 
 async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, deps: JobDeps): Promise<RunOutcome> {
@@ -198,11 +217,14 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     return retryOrFail(e.code, e.message, e.retryAfterMs);
   }
 
-  const out = parseCheckOutput(answer.json);
-  if (!out) return invalidOutput("Model answer does not fit the output schema", checkOutputIssues(answer.json));
+  const out = parseCheckOutput(answer.json, run.checkType);
+  if (!out) return invalidOutput("Model answer does not fit the output schema", checkOutputIssues(answer.json, run.checkType));
 
-  const findings = [...measured.findings, ...toFindings(version, out, scope, deps.quoteThreshold, run.checkType)];
-  const breaches = measured.findings.filter((f) => f.kind === "violation");
+  // Measured and compared by code first, then what the model reports itself.
+  const compared = comparedFindings(version, run.checkType, rules, out);
+  const byCode = [...measured.findings, ...compared];
+  const findings = [...byCode, ...toFindings(version, out, scope, deps.quoteThreshold, run.checkType, compared)];
+  const breaches = byCode.filter((f) => f.kind === "violation");
   const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];
   const gates = applyGates({
     checkType: run.checkType,

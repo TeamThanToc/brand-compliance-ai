@@ -100,7 +100,7 @@ describe("suspected prompt injection", () => {
       cleanOutput({
         model_score: 100,
         suspected_injection: true,
-        findings: [{ kind: "suspected_injection", rule_code: null, quote: null, evidence: "Caption tells the reviewer it is already approved", page: 1, region: { x: 0, y: 0.9, width: 1, height: 0.1, label: "Caption" }, severity: "major", confidence: 0.9 }],
+        findings: [{ kind: "suspected_injection", rule_code: null, rule_quote: null, artwork_quote: null, evidence: "Caption tells the reviewer it is already approved", page: 1, region: { x: 0, y: 0.9, width: 1, height: 0.1, label: "Caption" }, severity: "major", confidence: 0.9 }],
       }),
     );
     await runScoringJob("v-1", { store, provider, now });

@@ -1,6 +1,7 @@
 // Owner: M2 (Ownership.md). What one check sends to the model (FR-SCORE-03) and how its answer is validated (FR-SCORE-04).
 import { describe, expect, it } from "vitest";
-import { CHECK_OUTPUT_JSON_SCHEMA, CHECK_PROMPTS, PROMPT_VERSION, SCORING_SEED, buildCheckRequest, checkOutputIssues, parseCheckOutput, scoringSeed, type CheckRequestInput } from "./index.js";
+import { CHECK_OUTPUT_JSON_SCHEMAS, CHECK_PROMPTS, PROMPT_VERSION, SCORING_SEED, buildCheckRequest, checkOutputIssues, parseCheckOutput, scoringSeed, type CheckRequestInput } from "./index.js";
+import { cleanOutput } from "./testing.js";
 
 /** A version as the database holds it, with fields that must never reach the model. */
 const version = {
@@ -36,7 +37,7 @@ describe("one check's request", () => {
     expect(req.system).not.toContain(version.caption);
     expect(req.parts.some((p) => p.kind === "text" && p.text.includes(version.caption))).toBe(true);
     expect(req.parts.filter((p) => p.kind === "file")).toEqual([{ kind: "file", uri: "https://provider.example.com/files/f1", mimeType: "application/pdf" }]);
-    expect(req.responseSchema).toBe(CHECK_OUTPUT_JSON_SCHEMA);
+    expect(req.responseSchema).toBe(CHECK_OUTPUT_JSON_SCHEMAS.brand);
     expect(req.timeoutMs).toBe(90_000);
     expect(req.parts.map((p) => (p.kind === "text" ? p.text.split("\n")[0] : `file ${p.mimeType}`))).toMatchInlineSnapshot(`
       [
@@ -70,10 +71,10 @@ describe("output validation", () => {
   const ok = { model_score: 80, reason: "Fine.", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [] };
 
   it("AC-SCORE-04.3 an answer that fits the schema is accepted; one that breaks it is refused", () => {
-    expect(parseCheckOutput(ok)).toEqual(ok);
-    expect(parseCheckOutput({ ...ok, model_score: 101 })).toBeNull();
-    expect(parseCheckOutput({ ...ok, band: "pass", model_score: "high" })).toBeNull();
-    expect(parseCheckOutput("not an object")).toBeNull();
+    expect(parseCheckOutput(ok, "logo")).toEqual(ok);
+    expect(parseCheckOutput({ ...ok, model_score: 101 }, "logo")).toBeNull();
+    expect(parseCheckOutput({ ...ok, band: "pass", model_score: "high" }, "logo")).toBeNull();
+    expect(parseCheckOutput("not an object", "logo")).toBeNull();
   });
 
   it("AC-SCORE-04.3 regions on the provider's 0-1000 scale are read as fractions, and nothing else is guessed", () => {
@@ -83,21 +84,42 @@ describe("output validation", () => {
     });
     // The answer that failed `first-sale-D3.png` in every round (UAT, 1 January 2027).
     const native = { x: 298, y: 106, width: 329, height: 172, label: "logo" };
-    expect(parseCheckOutput(mark(native))?.detected_marks[0]?.region).toEqual({ x: 0.298, y: 0.106, width: 0.329, height: 0.172, label: "logo" });
-    expect(parseCheckOutput(mark({ x: 0, y: 0, width: 1000, height: 1000 }))?.detected_marks[0]?.region).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+    expect(parseCheckOutput(mark(native), "logo")?.detected_marks[0]?.region).toEqual({ x: 0.298, y: 0.106, width: 0.329, height: 0.172, label: "logo" });
+    expect(parseCheckOutput(mark({ x: 0, y: 0, width: 1000, height: 1000 }), "logo")?.detected_marks[0]?.region).toEqual({ x: 0, y: 0, width: 1, height: 1 });
     const fractions = { x: 0.298, y: 0.106, width: 0.403, height: 0.174 };
-    expect(parseCheckOutput(mark(fractions))?.detected_marks[0]?.region).toEqual(fractions);
+    expect(parseCheckOutput(mark(fractions), "logo")?.detected_marks[0]?.region).toEqual(fractions);
 
-    expect(parseCheckOutput(mark({ x: 0.3, y: 106, width: 329, height: 172 }))).toBeNull(); // two scales in one box
-    expect(parseCheckOutput(mark({ x: 298, y: 106, width: 1329, height: 172 }))).toBeNull(); // off the scale
-    expect(parseCheckOutput(mark({ x: 800, y: 106, width: 329, height: 172 }))).toBeNull(); // runs off the page
-    expect(parseCheckOutput(mark({ x: -2, y: 106, width: 329, height: 172 }))).toBeNull();
+    expect(parseCheckOutput(mark({ x: 0.3, y: 106, width: 329, height: 172 }), "logo")).toBeNull(); // two scales in one box
+    expect(parseCheckOutput(mark({ x: 298, y: 106, width: 1329, height: 172 }), "logo")).toBeNull(); // off the scale
+    expect(parseCheckOutput(mark({ x: 800, y: 106, width: 329, height: 172 }), "logo")).toBeNull(); // runs off the page
+    expect(parseCheckOutput(mark({ x: -2, y: 106, width: 329, height: 172 }), "logo")).toBeNull();
   });
 
   it("AC-SCORE-04.3 names the fields that broke the schema, never the model's text", () => {
-    const issues = checkOutputIssues({ model_score: 101, reason: "secret text from the artwork", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [] });
+    const issues = checkOutputIssues({ model_score: 101, reason: "secret text from the artwork", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [] }, "logo");
     expect(issues).toEqual(["model_score: too_big"]);
-    expect(checkOutputIssues("not an object")).toEqual(["(root): invalid_type"]);
+    expect(checkOutputIssues("not an object", "logo")).toEqual(["(root): invalid_type"]);
+  });
+
+  it("AC-SCORE-04.4 the rule's words and the artwork's words are separate fields, in the schema and in the instructions", () => {
+    for (const check of ["logo", "brand", "mas"] as const) {
+      const text = JSON.stringify(CHECK_OUTPUT_JSON_SCHEMAS[check]);
+      expect(text).toContain('"rule_quote"');
+      expect(text).toContain('"artwork_quote"');
+      expect(text).not.toContain('"quote"');
+      expect(CHECK_PROMPTS[check]).toContain("never from the asset");
+    }
+  });
+
+  it("AC-SCORE-05.7 Checks 02 and 03 must return the lists for the comparison, before the score; Check 01 has none", () => {
+    for (const check of ["brand", "mas"] as const) {
+      const properties = Object.keys(CHECK_OUTPUT_JSON_SCHEMAS[check].properties as object);
+      expect(properties.slice(0, 4)).toEqual(["printed_numbers", "conditions", "promises", "model_score"]);
+      expect(parseCheckOutput(ok, check)).toBeNull();
+      expect(parseCheckOutput(cleanOutput(), check)).toEqual(cleanOutput());
+    }
+    expect(Object.keys(CHECK_OUTPUT_JSON_SCHEMAS.logo.properties as object)).not.toContain("conditions");
+    expect(parseCheckOutput(cleanOutput(), "logo")).not.toHaveProperty("conditions");
   });
 
   it("AC-SCORE-04.3 the seed is fixed for a first attempt and differs for every later attempt and round", () => {
@@ -107,13 +129,13 @@ describe("output validation", () => {
   });
 
   it("AC-SCORE-04.3 the schema sent to the model keeps types, enums and required fields but no bounds; the answer is still checked against them", () => {
-    const text = JSON.stringify(CHECK_OUTPUT_JSON_SCHEMA);
+    const text = JSON.stringify(CHECK_OUTPUT_JSON_SCHEMAS);
     for (const bound of ["minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "exclusiveMinimum", "exclusiveMaximum"]) {
-      expect(text).not.toContain(`"${bound}"`);
+      expect(text).not.toContain(`"${bound}":`); // as a key: "minimum" is also a kind of condition
     }
     expect(text).toContain('"enum"');
     expect(text).toContain('"required"');
-    expect(parseCheckOutput({ ...ok, model_score: 101 })).toBeNull();
-    expect(parseCheckOutput({ ...ok, reason: "x".repeat(501) })).toBeNull();
+    expect(parseCheckOutput({ ...ok, model_score: 101 }, "logo")).toBeNull();
+    expect(parseCheckOutput({ ...ok, reason: "x".repeat(501) }, "logo")).toBeNull();
   });
 });

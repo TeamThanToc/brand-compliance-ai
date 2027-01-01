@@ -66,7 +66,7 @@ export interface NewFinding {
   region: { x: number; y: number; width: number; height: number; label?: string };
   severity: RuleSeverity | null;
   confidence: number;
-  /** Found by code from a measurement (ADR-071); used by the gates, not stored. */
+  /** Concluded by code from a measurement or the comparison (ADR-071, ADR-072); used by the gates, not stored. */
   measured?: boolean;
 }
 

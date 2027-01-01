@@ -47,6 +47,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 
 **Details**
 - Inputs per check (`AI-ML.md` §4.2): Check 01 — asset, allowed marks valid for the channel (reference images), applicable logo rules; Check 02 — asset, caption, claims, applicable brand rules; Check 03 — asset, caption, claims, applicable FSG-03 passages.
+- Checks 02 and 03 also return the printed numbers, the conditions and the promises that code compares (`AI-ML.md` §4.5, ADR-072); no extra call.
 - Instructions are static, versioned prompt files; asset, caption, claims and rules go in as **data parts**. No tools, no browsing (Cybersecurity T5).
 - **Never sent:** names, emails, user ids, campaign names, claim source files.
 - Lease: the run is taken with a conditional update (`running`, lease 150 s, attempts + 1); call timeout 90 s; the three checks run in parallel within the global pacing limit (FR-SCORE-11).
@@ -65,6 +66,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 
 **Details**
 - Output that breaks the schema is a transient error once, then the run fails (`AI-ML.md` §7).
+- The model returns the rule's words (`rule_quote`) and the asset's words (`artwork_quote`) in separate fields; only the first is verified and stored as the quote (ADR-072).
 - A finding's quote is **verified** when, after normalisation (Unicode NFC, whitespace, case), it is ≥ 15 characters and matches the cited rule's `standard_text` with similarity ≥ 0.90 (configurable), and the rule is in the run's pack.
 - An unknown rule code or an unverified quote is kept with `quote_verified = false`; it can never cause a FAIL (gate G3).
 
@@ -72,6 +74,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 - **AC-SCORE-04.1** · unit — Given a quote equal to NF-LG-09's standard text except for spacing and one diacritic, when it is verified, then `quote_verified = true`.
 - **AC-SCORE-04.2** · unit — Given a quote citing a code that is not in the run's pack, when it is verified, then `quote_verified = false`.
 - **AC-SCORE-04.3** · integration — Given a response that is not valid JSON twice in a row, when the run processes it, then the run ends `failed` with `error_code = invalid_output` and no result is stored.
+- **AC-SCORE-04.4** · integration — Given a blocking finding whose `rule_quote` is the rule's text and whose `artwork_quote` is the headline of the asset, when the check is scored, then the finding is stored with the rule's text as its quote, `quote_verified = true`, and the band is FAIL.
 
 **Links:** UC-02 · Slice 2 · AI-ML §4.3 · Cybersecurity T6 · Screen: SCR-10, SCR-13
 
@@ -80,21 +83,26 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 **Description:** Code turns the model's raw score into the final score with gates G1–G7, then into a band (ADR-029).
 
 **Details**
-- Gates as in `AI-ML.md` §4.3: G1 verified blocking finding with confidence ≥ 0.7, or a measured breach → ≤ 30; G2 verified major → ≤ 70; G3 no finding passes G1 → ≥ 31; G4 missing evidence → ≤ 70; G5 `manual_check` finding → ≤ 70; G6 high uncertainty, unreadable areas or an unnamed mark → ≤ 70; G7 suspected injection → ≤ 70.
+- Gates as in `AI-ML.md` §4.3: G1 verified blocking finding with confidence ≥ 0.7, or a breach concluded by code (measured or compared) → ≤ 30; G2 verified major → ≤ 70; G3 no finding passes G1 → ≥ 31; G4 missing evidence → ≤ 70; G5 `manual_check` finding → ≤ 70; G6 high uncertainty, unreadable areas or an unnamed mark → ≤ 70; G7 suspected injection → ≤ 70.
 - **G5 is triggered by a `manual_check` finding,** that is, when the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example a logo near the minimum size, contrast near the threshold, an offer whose terms depend on the landing page). Pixel-precise rules are `needs_manual` (ADR-040).
 - **Measured rules (ADR-071).** For social and web, the measurements sent with Submit (FR-ASSET-04) decide NF-LG-03, NF-LG-04, NF-LG-11, NF-VI-01 and NF-VI-03 when the pack holds them. A breach is a `violation` finding that cites the rule's standard text and triggers G1 whatever its severity. A rule without a reading for every page gets one `manual_check` finding that names the pages (G5). A rule read on every page is not sent to the model.
+- **Compared conditions (ADR-072).** In Checks 02 and 03 code compares what the model copied with the claim register (`AI-ML.md` §4.5). A breach needs both the model and the numbers: the model does not find the condition and its amount is printed on no page. When they disagree, or the condition has no amount, a `manual_check` finding asks the Checker.
 - Bands: 71–100 PASS, 31–70 REVIEW, 0–30 FAIL. The model's own band is ignored.
 - `model_score`, `final_score`, `band` and `gates_applied` are stored.
 
 **Acceptance criteria**
 - **AC-SCORE-05.1** · unit — Given model score 95 and a verified blocking NF-LG-09 finding with confidence 0.8, when gates apply, then the final score is ≤ 30, the band is FAIL and `gates_applied` contains G1 (NF-OP-05 test case).
-- **AC-SCORE-05.2** · unit — Given model score 10, no verified blocking finding and no measured breach, when gates apply, then the final score is ≥ 31 (REVIEW) and `gates_applied` contains G3.
-- **AC-SCORE-05.3** · property — Given any combination of findings and raw scores, when gates apply, then the band always matches the final score's range and a FAIL always has at least one verified blocking finding or one measured breach.
+- **AC-SCORE-05.2** · unit — Given model score 10, no verified blocking finding and no breach concluded by code, when gates apply, then the final score is ≥ 31 (REVIEW) and `gates_applied` contains G3.
+- **AC-SCORE-05.3** · property — Given any combination of findings and raw scores, when gates apply, then the band always matches the final score's range and a FAIL always has at least one verified blocking finding or one breach concluded by code.
 - **AC-SCORE-05.4** · unit — Given a logo the model reports as "possibly below NF-LG-04 minimum size", when gates apply, then a `manual_check` finding exists and the band is at most REVIEW (print, event and email; social and web are measured, AC-SCORE-05.5).
 - **AC-SCORE-05.5** · unit — Given a logo measured at 159 CSS px on a web banner whose minimum is 160, when the check is scored and the model gives 95, then the result is FAIL with G1 and a finding that cites NF-LG-04 and the measured width; at 160 CSS px the rule adds no finding (BR-01, BR-02).
 - **AC-SCORE-05.6** · unit — Given a social or web asset submitted without a measurement for a page, or with a page that could not be read, when the check is scored, then a `manual_check` finding names the rule and the page and the band is at most REVIEW.
+- **AC-SCORE-05.7** · unit — Given a claim register with a S$25 opening fee and an asset that prints every other condition, when Check 03 is scored and the model gives 100, then the result is FAIL with G1 and a finding that cites FSG-03 §5.4 and names S$25; with the fee printed, in any usual way of writing it, there is no finding.
+- **AC-SCORE-05.8** · unit — Given the model and the numbers disagree about a condition, or a condition without an amount is missing, when Check 03 is scored, then one `manual_check` finding names it and the band is REVIEW, never FAIL.
+- **AC-SCORE-05.9** · unit — Given a carousel whose first page shows the benefit and whose cap first stands on page 5, when it is scored, then Check 03 cites FSG-03 Ex 2.1(d), Check 02 cites NF-CH-03 and both are FAIL; with the cap on the first page there is no finding.
+- **AC-SCORE-05.10** · unit — Given a promise on the asset that no register entry supports, when it is scored, then a `missing_evidence` finding names it and the band is REVIEW, never FAIL.
 
-**Links:** UC-02 · Slice 2 · ADR-029, 040, 071 · AI-ML §4.3 · Screen: SCR-10, SCR-13
+**Links:** UC-02 · Slice 2 · ADR-029, 040, 071, 072 · AI-ML §4.3, §4.5 · Screen: SCR-10, SCR-13
 
 ## FR-SCORE-06 Store and show the result
 

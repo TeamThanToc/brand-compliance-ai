@@ -8,7 +8,7 @@ export interface GateFinding {
   severity: RuleSeverity | null;
   quoteVerified: boolean;
   confidence: number;
-  /** Found by code that measured the artwork, not by the model (ADR-071). */
+  /** Concluded by code: a measurement (ADR-071) or the comparison with the claim register (ADR-072). */
   measured?: boolean;
 }
 
@@ -38,7 +38,7 @@ const FAIL_CAP = 30;
 const REVIEW_CAP = 70;
 const REVIEW_FLOOR = 31;
 
-/** Proof of a breach: a verified blocking finding of the model, or a measurement, whatever the rule's severity. */
+/** Proof of a breach: a verified blocking finding of the model, or a conclusion of code, whatever the rule's severity. */
 export function isG1Finding(f: GateFinding): boolean {
   if (f.kind !== "violation" || !f.quoteVerified) return false;
   return f.measured === true || (f.severity === "blocking" && f.confidence >= G1_MIN_CONFIDENCE);
