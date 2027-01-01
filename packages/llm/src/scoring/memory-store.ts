@@ -109,12 +109,14 @@ export function createMemoryStore(
       state.results.push({ ...structuredClone(result), id: `result-${++resultSeq}`, createdAt: now, findings: structuredClone(findings) });
       const r = state.runs.get(result.runId)!;
       r.status = "succeeded";
+      r.errorCode = null;
       r.leaseUntil = null;
       r.settledAt = now;
     },
-    async releaseRun(runId) {
+    async releaseRun(runId, code) {
       const r = state.runs.get(runId)!;
       r.status = "pending";
+      r.errorCode = code;
       r.leaseUntil = null;
     },
     async failRun(runId: string, code: RunErrorCode, _message: string, now: Date) {

@@ -106,8 +106,8 @@ export interface ScoringStore {
   takeLease(runId: string, now: Date, leaseMs: number): Promise<RunRow | null>;
   /** In one transaction: insert the result and its findings, mark the run `succeeded`. A second call for the same run is ignored. */
   completeRun(result: NewResult, findings: NewFinding[], now: Date): Promise<void>;
-  /** Transient failure: back to `pending`, lease cleared, attempts kept. */
-  releaseRun(runId: string): Promise<void>;
+  /** Transient failure: back to `pending`, lease cleared, attempts kept. `code` stays on the run until the next attempt settles. */
+  releaseRun(runId: string, code: RunErrorCode): Promise<void>;
   failRun(runId: string, code: RunErrorCode, message: string, now: Date): Promise<void>;
   /** `scoring` → `in_review` or `scoring_failed`; false when the version is no longer `scoring`. */
   settleVersion(versionId: string, to: "in_review" | "scoring_failed", now: Date): Promise<boolean>;

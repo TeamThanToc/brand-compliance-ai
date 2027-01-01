@@ -51,6 +51,7 @@ export function consumeScoringMessage(env: Bindings, message: ScoringMessage): P
       store,
       provider,
       quoteThreshold: quoteThresholdOf(env),
+      log: (event, fields) => console.log(JSON.stringify({ level: "info", event, ...fields })),
       ...limiter,
     });
   });

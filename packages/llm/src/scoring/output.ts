@@ -62,8 +62,41 @@ export const CHECK_OUTPUT_JSON_SCHEMA: Record<string, unknown> = (() => {
   return withoutBounds(schema) as Record<string, unknown>;
 })();
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const BOX = ["x", "y", "width", "height"] as const;
+
+/**
+ * Gemini's own boxes run 0-1000, and it sometimes answers on that scale although the prompt asks for fractions.
+ * A box that can only be on that scale is divided by 1000. A box mixing both scales, or running off the page, is
+ * left as it is, so the schema refuses it.
+ */
+function toFractions(region: unknown): unknown {
+  if (!isRecord(region)) return region;
+  const values = BOX.map((key) => region[key]);
+  if (!values.every((v): v is number => typeof v === "number" && v >= 0 && v <= 1000)) return region;
+  const [x, y, width, height] = values as [number, number, number, number];
+  const native = values.some((v) => v > 1) && !values.some((v) => v > 0 && v < 1) && x + width <= 1000 && y + height <= 1000;
+  return native ? { ...region, x: x / 1000, y: y / 1000, width: width / 1000, height: height / 1000 } : region;
+}
+
+function withFractions(json: unknown): unknown {
+  if (!isRecord(json)) return json;
+  const out = { ...json };
+  for (const key of ["findings", "unreadable_areas", "detected_marks"]) {
+    const list = out[key];
+    if (Array.isArray(list)) out[key] = list.map((item) => (isRecord(item) && "region" in item ? { ...item, region: toFractions(item.region) } : item));
+  }
+  return out;
+}
+
 /** Validates a parsed answer. Returns the output or null when it breaks the schema. */
 export function parseCheckOutput(json: unknown): CheckOutput | null {
-  const r = CheckOutputSchema.safeParse(json);
+  const r = CheckOutputSchema.safeParse(withFractions(json));
   return r.success ? r.data : null;
+}
+
+/** Why an answer was refused, for the log: field paths and rule names only, never the model's text (FR-SCORE-04). */
+export function checkOutputIssues(json: unknown): string[] {
+  const r = CheckOutputSchema.safeParse(withFractions(json));
+  return r.success ? [] : r.error.issues.slice(0, 5).map((i) => `${i.path.join(".") || "(root)"}: ${i.code}`);
 }

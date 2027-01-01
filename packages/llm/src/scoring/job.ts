@@ -5,15 +5,13 @@ import type { CheckType, RunErrorCode } from "@bcai/contracts";
 import { UNCLEAR_SCOPE_EVIDENCE, applyGates, resolveRuns, verifyQuote, type ScoringRule } from "./domain.js";
 import { ensureProviderFile, releaseProviderFile } from "../provider-file.js";
 import { LlmError, type LlmProvider, type ProviderFile } from "../provider.js";
-import { OUTPUT_SCHEMA_VERSION, parseCheckOutput, type CheckOutput } from "./output.js";
+import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput } from "./output.js";
 import { PROMPT_VERSION } from "./prompts.js";
-import { CHECK_TIMEOUT_MS, buildCheckRequest } from "./request.js";
+import { CHECK_TIMEOUT_MS, buildCheckRequest, scoringSeed } from "./request.js";
 import type { NewFinding, NewResult, RunRow, ScoringStore, ScoringVersion } from "./store.js";
 
 export const LEASE_MS = 150_000;
 export const MAX_ATTEMPTS = 3;
-/** Invalid output is retried once (AI-ML.md §7). */
-export const MAX_INVALID_OUTPUT_ATTEMPTS = 2;
 
 const SETTLED = new Set(["succeeded", "failed", "na"]);
 const WHOLE_PAGE = { x: 0, y: 0, width: 1, height: 1 };
@@ -50,6 +48,8 @@ export interface JobDeps {
   quotaReached?: () => Promise<boolean>;
   /** Called after each model call with the provider's token counts. */
   afterCall?: (run: RunRow, outcome: { ok: boolean; inputTokens: number; outputTokens: number; error?: LlmError }) => Promise<void>;
+  /** Operational log line. Never the model's text, the caption or a claim. */
+  log?: (event: string, fields: Record<string, unknown>) => void;
 }
 
 export type RunOutcome =
@@ -151,10 +151,16 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     await store.failRun(run.id, code, safeRunErrorMessage(code), now());
     return { runId: run.id, checkType: run.checkType, outcome: "failed", code };
   };
-  const retryOrFail = async (code: RunErrorCode, message: string, retryAfterMs: number | null, limit = MAX_ATTEMPTS): Promise<RunOutcome> => {
-    if (lease.attempts >= limit) return fail(code, message);
-    await store.releaseRun(run.id);
+  const retryOrFail = async (code: RunErrorCode, message: string, retryAfterMs: number | null): Promise<RunOutcome> => {
+    if (lease.attempts >= MAX_ATTEMPTS) return fail(code, message);
+    await store.releaseRun(run.id, code);
     return { runId: run.id, checkType: run.checkType, outcome: "retry", code, attempts: lease.attempts, retryAfterMs };
+  };
+  // Invalid output is retried once: two in a row fail the run (AC-SCORE-04.3). A provider fault in between, which
+  // says nothing about the answer, does not count towards that.
+  const invalidOutput = async (message: string, issues: string[]): Promise<RunOutcome> => {
+    deps.log?.("scoring_output_invalid", { runId: run.id, checkType: run.checkType, attempt: lease.attempts, issues });
+    return lease.errorCode === "invalid_output" ? fail("invalid_output", message) : retryOrFail("invalid_output", message, null);
   };
 
   const { rules, scopeNote, scope } = rulesFor(version, run.checkType);
@@ -167,6 +173,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     rules: rules.map((r) => ({ code: r.code, ...(r.title ? { title: r.title } : {}), standardText: r.standardText, howToCheck: r.howToCheck ?? null, severity: r.severity, needsManual: r.needsManual })),
     allowedMarks,
     timeoutMs: CHECK_TIMEOUT_MS,
+    seed: scoringSeed(run.round, lease.attempts),
   });
 
   let answer;
@@ -185,12 +192,12 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     if (!(e instanceof LlmError)) throw e;
     await deps.afterCall?.(lease, { ok: false, inputTokens: 0, outputTokens: 0, error: e });
     if (!e.transient) return fail(e.code, e.message);
-    if (e.code === "invalid_output") return retryOrFail("invalid_output", e.message, null, MAX_INVALID_OUTPUT_ATTEMPTS);
+    if (e.code === "invalid_output") return invalidOutput(e.message, ["(root): not_json"]);
     return retryOrFail(e.code, e.message, e.retryAfterMs);
   }
 
   const out = parseCheckOutput(answer.json);
-  if (!out) return retryOrFail("invalid_output", "Model answer does not fit the output schema", null, MAX_INVALID_OUTPUT_ATTEMPTS);
+  if (!out) return invalidOutput("Model answer does not fit the output schema", checkOutputIssues(answer.json));
 
   const findings = toFindings(version, out, scope, deps.quoteThreshold, run.checkType);
   const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];

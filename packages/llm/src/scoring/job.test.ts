@@ -8,6 +8,7 @@ import { createMemoryStore } from "./memory-store.js";
 import { runScoringJob } from "./job.js";
 import { CHECK_PROMPTS, PROMPT_VERSION } from "./prompts.js";
 import { OUTPUT_SCHEMA_VERSION } from "./output.js";
+import { SCORING_SEED } from "./request.js";
 import { NF_LG_09, checkOf, cleanOutput, pendingRuns, sampleVersion, scriptedProvider } from "./testing.js";
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
@@ -89,6 +90,31 @@ describe("scoring job", () => {
     await runScoringJob("v-1", { store, provider, now });
     await runScoringJob("v-1", { store, provider, now });
     expect(store.state.runs.get(runs[2]!.id)!.errorCode).toBe("invalid_output");
+  });
+
+  it("AC-SCORE-04.3 a provider fault before an invalid answer does not use up the one retry of invalid output", async () => {
+    const { store, runs } = setup();
+    let logoCalls = 0;
+    const { provider, log } = scriptedProvider((req) => {
+      if (checkOf(req) !== "logo") return cleanOutput();
+      logoCalls += 1;
+      if (logoCalls === 1) throw new LlmError("provider_error", "503", { transient: true });
+      return logoCalls === 2 ? JSON.stringify({ model_score: "high" }) : cleanOutput();
+    });
+    for (let i = 0; i < 3; i++) await runScoringJob("v-1", { store, provider, now });
+    expect(store.state.runs.get(runs[0]!.id)).toMatchObject({ status: "succeeded", attempts: 3, errorCode: null });
+    // Each attempt asks with another seed: the same seed would return the same broken answer.
+    const seeds = log.calls.filter((c) => checkOf(c) === "logo").map((c) => c.seed);
+    expect(seeds[0]).toBe(SCORING_SEED);
+    expect(new Set(seeds).size).toBe(3);
+  });
+
+  it("AC-SCORE-04.3 an invalid answer is logged with the run and the broken fields only", async () => {
+    const { store, runs } = setup();
+    const lines: Record<string, unknown>[] = [];
+    const { provider } = scriptedProvider((req) => (checkOf(req) === "mas" ? cleanOutput({ model_score: 101, reason: "text read from the artwork" }) : cleanOutput()));
+    await runScoringJob("v-1", { store, provider, now, log: (event, fields) => lines.push({ event, ...fields }) });
+    expect(lines).toEqual([{ event: "scoring_output_invalid", runId: runs[2]!.id, checkType: "mas", attempt: 1, issues: ["model_score: too_big"] }]);
   });
 
   it("AC-SCORE-04.2 a finding citing a code outside the pack is kept unverified and cannot cause a FAIL", async () => {

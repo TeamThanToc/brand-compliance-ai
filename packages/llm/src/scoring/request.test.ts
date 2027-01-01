@@ -1,6 +1,6 @@
 // Owner: M2 (Ownership.md). What one check sends to the model (FR-SCORE-03) and how its answer is validated (FR-SCORE-04).
 import { describe, expect, it } from "vitest";
-import { CHECK_OUTPUT_JSON_SCHEMA, CHECK_PROMPTS, PROMPT_VERSION, buildCheckRequest, parseCheckOutput, type CheckRequestInput } from "./index.js";
+import { CHECK_OUTPUT_JSON_SCHEMA, CHECK_PROMPTS, PROMPT_VERSION, SCORING_SEED, buildCheckRequest, checkOutputIssues, parseCheckOutput, scoringSeed, type CheckRequestInput } from "./index.js";
 
 /** A version as the database holds it, with fields that must never reach the model. */
 const version = {
@@ -74,6 +74,36 @@ describe("output validation", () => {
     expect(parseCheckOutput({ ...ok, model_score: 101 })).toBeNull();
     expect(parseCheckOutput({ ...ok, band: "pass", model_score: "high" })).toBeNull();
     expect(parseCheckOutput("not an object")).toBeNull();
+  });
+
+  it("AC-SCORE-04.3 regions on the provider's 0-1000 scale are read as fractions, and nothing else is guessed", () => {
+    const mark = (region: Record<string, unknown>) => ({
+      model_score: 100, reason: "Clean.", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false,
+      detected_marks: [{ name: "Nera Finance", page: 1, region, matched_allowed_mark: null, confidence: 1 }],
+    });
+    // The answer that failed `first-sale-D3.png` in every round (UAT, 1 January 2027).
+    const native = { x: 298, y: 106, width: 329, height: 172, label: "logo" };
+    expect(parseCheckOutput(mark(native))?.detected_marks[0]?.region).toEqual({ x: 0.298, y: 0.106, width: 0.329, height: 0.172, label: "logo" });
+    expect(parseCheckOutput(mark({ x: 0, y: 0, width: 1000, height: 1000 }))?.detected_marks[0]?.region).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+    const fractions = { x: 0.298, y: 0.106, width: 0.403, height: 0.174 };
+    expect(parseCheckOutput(mark(fractions))?.detected_marks[0]?.region).toEqual(fractions);
+
+    expect(parseCheckOutput(mark({ x: 0.3, y: 106, width: 329, height: 172 }))).toBeNull(); // two scales in one box
+    expect(parseCheckOutput(mark({ x: 298, y: 106, width: 1329, height: 172 }))).toBeNull(); // off the scale
+    expect(parseCheckOutput(mark({ x: 800, y: 106, width: 329, height: 172 }))).toBeNull(); // runs off the page
+    expect(parseCheckOutput(mark({ x: -2, y: 106, width: 329, height: 172 }))).toBeNull();
+  });
+
+  it("AC-SCORE-04.3 names the fields that broke the schema, never the model's text", () => {
+    const issues = checkOutputIssues({ model_score: 101, reason: "secret text from the artwork", uncertainty: "low", findings: [], unreadable_areas: [], suspected_injection: false, detected_marks: [] });
+    expect(issues).toEqual(["model_score: too_big"]);
+    expect(checkOutputIssues("not an object")).toEqual(["(root): invalid_type"]);
+  });
+
+  it("AC-SCORE-04.3 the seed is fixed for a first attempt and differs for every later attempt and round", () => {
+    expect(scoringSeed(1, 1)).toBe(SCORING_SEED);
+    const seeds = [1, 2].flatMap((round) => [1, 2, 3].map((attempt) => scoringSeed(round, attempt)));
+    expect(new Set(seeds).size).toBe(6);
   });
 
   it("AC-SCORE-04.3 the schema sent to the model keeps types, enums and required fields but no bounds; the answer is still checked against them", () => {

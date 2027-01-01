@@ -40,10 +40,21 @@ export interface CheckRequestInput {
   /** Check 01 only: allowed marks valid for the channel, as reference images. */
   allowedMarks?: readonly PromptAllowedMark[];
   timeoutMs?: number;
+  /** Default SCORING_SEED. */
+  seed?: number;
 }
 
 /** Fixed seed for repeatability where the provider supports it (AI-ML.md §4.4). */
 export const SCORING_SEED = 20261207;
+/** More than the attempts one round can have, so no two attempts of a check share a seed. */
+const SEEDS_PER_ROUND = 10;
+
+/**
+ * The seed of one attempt: always SCORING_SEED the first time, then a different but fixed one for each later attempt
+ * and round. With temperature 0 and the same seed, a retry would return the same broken answer again.
+ */
+export const scoringSeed = (round: number, attempt: number): number => SCORING_SEED + (round - 1) * SEEDS_PER_ROUND + (attempt - 1);
+
 export const CHECK_TIMEOUT_MS = 90_000;
 
 /** Picks the allowed fields one by one, so an extra field on the caller's object never reaches the model. */
@@ -82,7 +93,7 @@ export function buildCheckRequest(input: CheckRequestInput): GenerateRequest {
     system: CHECK_PROMPTS[input.checkType],
     parts,
     responseSchema: CHECK_OUTPUT_JSON_SCHEMA,
-    seed: SCORING_SEED,
+    seed: input.seed ?? SCORING_SEED,
     timeoutMs: input.timeoutMs ?? CHECK_TIMEOUT_MS,
   };
 }

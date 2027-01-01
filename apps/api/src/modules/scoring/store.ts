@@ -159,7 +159,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
             page: f.page, region: f.region, severity: f.severity, confidence: f.confidence,
           })));
         }
-        await tx.update(checkRun).set({ status: "succeeded", leaseUntil: null, settledAt: iso(now) }).where(eq(checkRun.id, result.runId));
+        await tx.update(checkRun).set({ status: "succeeded", errorCode: null, leaseUntil: null, settledAt: iso(now) }).where(eq(checkRun.id, result.runId));
         const [pack] = run.packId ? await tx.select({ code: rulePack.code, version: rulePack.version }).from(rulePack).where(eq(rulePack.id, run.packId)) : [];
         await record(tx, result.versionId, result.reused ? "RUN_REUSED" : "RUN_SUCCEEDED", {
           runId: result.runId,
@@ -169,8 +169,8 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
       });
     },
 
-    async releaseRun(runId) {
-      await db.update(checkRun).set({ status: "pending", leaseUntil: null }).where(and(eq(checkRun.id, runId), eq(checkRun.status, "running")));
+    async releaseRun(runId, code) {
+      await db.update(checkRun).set({ status: "pending", errorCode: code, leaseUntil: null }).where(and(eq(checkRun.id, runId), eq(checkRun.status, "running")));
     },
 
     async failRun(runId: string, code: RunErrorCode, _message: string, now: Date) {
