@@ -2,7 +2,7 @@
 // prepare the file once, run each pending check under a lease, validate, verify quotes, apply gates, store the
 // result, and settle the version when every run is settled. The queue consumer in apps/api calls it.
 import type { CheckType, RunErrorCode } from "@bcai/contracts";
-import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, compareWithRegister, measurementsKeyOf, resolveRuns, settleModelBreach, verifyQuote, type ComparedFinding, type Extraction, type ScoringRule } from "./domain.js";
+import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, compareWithRegister, measurementsKeyOf, resolveRuns, repeatsCompared, settleModelBreach, verifyQuote, type ComparedFinding, type Extraction, type ScoringRule } from "./domain.js";
 import { ensureProviderFile, releaseProviderFile } from "../provider-file.js";
 import { LlmError, type LlmProvider, type ProviderFile } from "../provider.js";
 import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput, type Comparison } from "./output.js";
@@ -98,7 +98,8 @@ export function toFindings(version: ScoringVersion, out: CheckOutput & Partial<C
   const byCode = new Map(version.packRules.map((r) => [r.code, r]));
   const standard = new Map(version.packRules.map((r) => [r.code, r.standardText]));
   const extraction = extractionOf(out);
-  const findings: NewFinding[] = out.findings.map((f) => {
+  const own = out.findings.filter((f) => f.kind !== "violation" || !repeatsCompared({ ruleCode: f.rule_code, evidence: f.evidence }, compared));
+  const findings: NewFinding[] = own.map((f) => {
     const rule = f.rule_code ? byCode.get(f.rule_code) : undefined;
     return {
       kind: f.kind === "violation" && extraction && checkType

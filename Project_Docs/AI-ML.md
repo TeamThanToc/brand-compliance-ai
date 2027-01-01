@@ -117,6 +117,7 @@ Code reads amounts in one form ("six months", "6-month" and "half a year" are eq
 - An amount that the model names but the register does not hold proves nothing. Zero ("S$0", "free") and plain numbers below 10 prove nothing either, because words say the same.
 - A rule is cited only when the run's pack holds it; without it there is no finding.
 - Where the comparison has answered a question, its answer counts over a `violation` that the model reports itself. A promise that only lacks a source is `missing_evidence`, unless the asset prints conditions of the offer that the register lacks. A missing condition, or the place of the conditions on a carousel, is a `manual_check` when the comparison found no breach.
+- A `violation` that the model reports for the same rule, naming no amount but the missing ones, repeats the comparison and is not stored; the raw answer keeps it.
 - The model's other findings count as before.
 
 ## 5. Prompt-injection posture

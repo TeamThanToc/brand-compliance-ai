@@ -163,6 +163,25 @@ describe("scoring job", () => {
     expect(mas!.reason).toContain("S$25");
   });
 
+  it("AC-SCORE-05.11 a missing fee that the model reports too is stored once; its other breaches stay", async () => {
+    const fsg = { ...SAMPLE_RULES.find((r) => r.checkType === "mas")!, code: "FSG-03 §5.4" };
+    const store = createMemoryStore({
+      versions: [sampleVersion("v-1", { claims: [{ text: "3.1% p.a.", hasSource: true, limits: "S$25 opening fee." }], packRules: [fsg] })],
+      runs: pendingRuns("v-1", ["mas"]),
+    });
+    const own = (evidence: string) => ({ kind: "violation" as const, rule_code: fsg.code, rule_quote: fsg.standardText, artwork_quote: null, evidence, page: 1, region: { x: 0, y: 0, width: 1, height: 1 }, severity: "blocking" as const, confidence: 1 });
+    const { provider } = scriptedProvider(() =>
+      cleanOutput({
+        model_score: 0, findings: [own("The asset omits the mandatory S$25 opening fee."), own("The disclosure is too faint to read.")],
+        conditions: [{ source: "register", source_quote: "S$25 opening fee.", fact: "S$25 opening fee", kind: "fee", artwork_quote: null, page: null, relation: "missing" }], printed_numbers: [{ page: 1, text: "3.1% p.a." }],
+      }),
+    );
+    await runScoringJob("v-1", { store, provider, now });
+    const [mas] = store.resultsFor("v-1");
+    expect(mas).toMatchObject({ band: "fail", gatesApplied: [] });
+    expect(mas!.findings.map((f) => f.evidence)).toEqual([expect.stringContaining("S$25 is not printed on the artwork"), "The disclosure is too faint to read."]);
+  });
+
   it("AC-SCORE-05.1 a verified blocking NF-LG-09 finding lowers a model score of 95 to FAIL with G1 in the stored result", async () => {
     const { store } = setup();
     const { provider } = scriptedProvider((req) =>

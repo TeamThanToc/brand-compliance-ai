@@ -12,17 +12,17 @@ Criteria are written **once**, in `Modules/*.md`; this file lists them with thei
 | Module file | FRs | Acceptance criteria |
 |---|---|---|
 | `Modules/Asset_Versioning.md` | 8 | 30 |
-| `Modules/AI_Scoring.md` | 14 | 44 |
+| `Modules/AI_Scoring.md` | 14 | 45 |
 | `Modules/Review.md` | 10 | 26 |
 | `Modules/Release.md` | 7 | 14 |
 | `Modules/Campaigns.md` | 6 | 10 |
 | `Modules/Access_and_Rules.md` | 14 | 24 |
 | `Modules/History_and_Notifications.md` | 8 | 16 |
-| **Total** | **67** | **164** |
+| **Total** | **67** | **165** |
 
 | Test type | Count |
 |---|---|
-| unit | 24 |
+| unit | 25 |
 | property | 2 |
 | integration | 105 |
 | db | 10 |
@@ -97,6 +97,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.8 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/amounts.test.ts` | Passing |
 | AC-SCORE-05.9 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
 | AC-SCORE-05.10 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
+| AC-SCORE-05.11 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Passing |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
 | AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
@@ -159,7 +160,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-REL-02.3 | FR-REL-02 | unit | UC-07, UC-08 | `packages/domain/src/release/gates.test.ts` | Passing |
 | AC-REL-02.4 | FR-REL-02 | integration | UC-07, UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-03.1 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
-| AC-REL-03.2 | FR-REL-03 | e2e | UC-08 | `e2e/uc08-release-blocked.spec.ts` | Not written |
+| AC-REL-03.2 | FR-REL-03 | e2e | UC-08 | `packages/domain/src/release/gates.test.ts` | Passing |
 | AC-REL-03.3 | FR-REL-03 | integration | UC-08 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-04.1 | FR-REL-04 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |
 | AC-REL-05.1 | FR-REL-05 | integration | UC-07 | `apps/api/src/modules/release/routes.int.test.ts` | Passing |

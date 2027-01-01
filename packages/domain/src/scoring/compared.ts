@@ -50,6 +50,8 @@ export interface ComparedFinding {
   severity: RuleSeverity;
   confidence: number;
   measured: true;
+  /** The amounts that this breach says are printed nowhere, as keys. */
+  missing?: readonly string[];
 }
 
 /** What the customer pays, gets at most, must put in or must wait for: leaving it out changes the offer. */
@@ -139,6 +141,15 @@ export function settleModelBreach(
   return isMissing || placed ? "manual_check" : "violation";
 }
 
+/**
+ * Whether a breach the model reports itself says again what the comparison found: the same rule, and no amount but
+ * the missing ones. The Checker then reads it once, in the words of the comparison.
+ */
+export function repeatsCompared(finding: { ruleCode: string | null; evidence: string }, compared: readonly ComparedFinding[]): boolean {
+  const named = amountsOf(finding.evidence).filter(isProvable).map(amountKey);
+  return named.length > 0 && compared.some((f) => f.ruleCode === finding.ruleCode && named.every((key) => f.missing?.includes(key)));
+}
+
 export function compareWithRegister(input: {
   checkType: CheckType;
   pageCount: number;
@@ -179,8 +190,8 @@ export function compareWithRegister(input: {
 
   const findings: ComparedFinding[] = [];
   const base = (rule: ScoringRule, page: number) => ({ ruleId: rule.id, ruleCode: rule.code, severity: rule.severity, confidence: 1, measured: true as const, page, region: WHOLE_PAGE });
-  const breach = (rule: ScoringRule, page: number, evidence: string) => {
-    findings.push({ ...base(rule, page), kind: "violation", quote: rule.standardText, quoteVerified: true, evidence: `Compared: ${evidence}` });
+  const breach = (rule: ScoringRule, page: number, evidence: string, missing?: readonly Amount[]) => {
+    findings.push({ ...base(rule, page), kind: "violation", quote: rule.standardText, quoteVerified: true, evidence: `Compared: ${evidence}`, ...(missing ? { missing: missing.map(amountKey) } : {}) });
   };
   const toConfirm: string[] = [];
   const laterToConfirm: string[] = [];
@@ -201,7 +212,7 @@ export function compareWithRegister(input: {
       const captionOnly = absent.length > 0 && absent.every((a) => captionKeys.has(amountKey(a)));
       if (rule && provable && !captionOnly) {
         const instead = c.relation === "contradicted" && c.artworkQuote ? ` The artwork says "${short(c.artworkQuote)}".` : "";
-        breach(rule, c.page ?? offerPage ?? 1, `${says}; ${list(absent)} is not printed on the artwork.${instead}`);
+        breach(rule, c.page ?? offerPage ?? 1, `${says}; ${list(absent)} is not printed on the artwork.${instead}`, absent);
       } else if (captionOnly) toConfirm.push(`${list(absent)} stands in the caption only (${says})`);
       else if (c.relation === "stated") toConfirm.push(`${list(absent)} is not printed on the artwork (${says})`);
       else if (c.relation === "contradicted") toConfirm.push(`the artwork may contradict it (${says})`);

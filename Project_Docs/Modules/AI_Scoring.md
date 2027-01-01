@@ -101,6 +101,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 - **AC-SCORE-05.8** · unit — Given the model and the numbers disagree about a condition, or a condition without an amount is missing, when Check 03 is scored, then one `manual_check` finding names it and the band is REVIEW, never FAIL.
 - **AC-SCORE-05.9** · unit — Given a carousel whose first page shows the benefit and whose cap first stands on page 5, when it is scored, then Check 03 cites FSG-03 Ex 2.1(d), Check 02 cites NF-CH-03 and both are FAIL; with the cap on the first page there is no finding.
 - **AC-SCORE-05.10** · unit — Given a promise on the asset that no register entry supports, when it is scored, then a `missing_evidence` finding names it and the band is REVIEW, never FAIL.
+- **AC-SCORE-05.11** · unit — Given a fee of the register that the comparison found missing, when the model reports the same missing amount under the same rule, then the Checker sees one finding; a breach about anything else stays.
 
 **Links:** UC-02 · Slice 2 · ADR-029, 040, 071, 072 · AI-ML §4.3, §4.5 · Screen: SCR-10, SCR-13
 

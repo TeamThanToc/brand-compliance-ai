@@ -1,6 +1,6 @@
 // Owner: M2 (Ownership.md). The claim register against the artwork: what code concludes from what the model copied (ADR-072).
 import { describe, expect, it } from "vitest";
-import { compareWithRegister, settleModelBreach, type ExtractedCondition, type Extraction } from "./compared.js";
+import { compareWithRegister, repeatsCompared, settleModelBreach, type ExtractedCondition, type Extraction } from "./compared.js";
 import { applyGates } from "./gates.js";
 import type { ScoringRule } from "./runs.js";
 
@@ -152,6 +152,22 @@ describe("FR-SCORE-05 conditions of the claim register (ADR-072)", () => {
     // The comparison found the condition after the offer: the breach stands.
     const late = COMPLETE.map((c) => (c.kind === "fee" ? { ...c, page: 2 } : c));
     expect(settle({ ruleCode: "FSG-03 Ex 2.1(d)", evidence: "The fee stands on page 2." }, { conditions: late }, teaser)).toBe("violation");
+  });
+
+  it("AC-SCORE-05.11 a breach the model reports for the same rule and the same missing amount repeats the comparison", () => {
+    const compared = compare({ conditions: without(2, fact("fee", "S$25 opening fee", null)) });
+    const repeats = (evidence: string, ruleCode: string | null = "FSG-03 §5.4", findings = compared) => repeatsCompared({ ruleCode, evidence }, findings);
+    expect(repeats("The asset omits the mandatory S$25 opening fee required in the register.")).toBe(true);
+    // Another rule, another amount, or no amount at all says something the comparison did not say.
+    expect(repeats("The S$25 opening fee is missing.", "FSG-03 Ex 2.1(a)")).toBe(false);
+    expect(repeats("The S$25 opening fee and the S$100 minimum are missing.")).toBe(false);
+    expect(repeats("The disclosure is too faint to read.")).toBe(false);
+    // A question for the Checker, or a condition that stands on a later page, is not the same finding.
+    const asked = compare({ conditions: without(2, fact("fee", "S$25 opening fee", null)) }, { caption: "S$25 opening fee applies." });
+    expect(repeats("The S$25 opening fee is missing.", "FSG-03 §5.4", asked)).toBe(false);
+    const late = compare({ conditions: COMPLETE.map((c) => (c.kind === "fee" ? { ...c, page: 2 } : c)) }, { pageCount: 2 });
+    expect(late).toEqual([expect.objectContaining({ kind: "violation", ruleCode: "FSG-03 Ex 2.1(d)" })]);
+    expect(repeats("The S$25 opening fee is missing on page 1.", "FSG-03 Ex 2.1(d)", late)).toBe(false);
   });
 
   it("AC-SCORE-05.7 a pack without these rules concludes nothing", () => {
