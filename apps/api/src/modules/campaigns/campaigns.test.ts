@@ -39,6 +39,7 @@ function fakeDatabase(actor: { orgRole: string; roles: string[] }, initial?: Sto
         }] : [],
       };
     }
+    if (sql.includes("FROM asset a")) return { rows: [] };
     throw new Error(`Unexpected statement: ${sql}`);
   });
   const executor = { query } as unknown as SqlExecutor;
@@ -115,4 +116,14 @@ it("FR-CAMP-06 refuses a new asset once the campaign's end date has passed", asy
   await expect(createCampaignService(db, deps).createAsset({ userId: ownerId, requestId: "request-test" }, campaignId, { name: "Standee Orchard Road" }))
     .rejects.toMatchObject({ code: "CAMPAIGN_INACTIVE" });
   expect(deps.createAsset).not.toHaveBeenCalled();
+});
+
+it("NFR-PERF-05 opening a campaign only reads, so it opens no transaction (a transaction needs the WebSocket)", async () => {
+  const { db } = fakeDatabase({ orgRole: "org_admin", roles: [] }, {
+    id: campaignId, name: "Q1 Cashback", ownerId, reviewDeadline: null, endsAt: "2027-03-31T15:59:59.000Z", status: "active",
+  });
+  const transaction = vi.spyOn(db, "transaction");
+  const overview = await createCampaignService(db, dependencies()).overview({ userId: adminId, requestId: "request-test" }, campaignId);
+  expect(overview.campaign.name).toBe("Q1 Cashback");
+  expect(transaction).not.toHaveBeenCalled();
 });

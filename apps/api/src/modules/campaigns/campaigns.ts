@@ -157,33 +157,32 @@ export function createCampaignService(db: TransactionalStore, deps: CampaignDepe
       });
     },
 
-    overview(session: RequestActor, campaignId: string, filters?: CampaignFilters) {
-      return db.transaction(async (tx) => {
-        await createAuthorizer(tx, deps.recordDenied).action(session, campaignId, "campaign.read");
-        const campaign = await getCampaign(tx, campaignId);
-        const { rows } = await tx.query<Omit<CampaignOverviewItem, "overallBand" | "lastChangedAt"> & {
-          lastChangedAt: Date | string;
-        }>(`
-          SELECT a.id AS "assetId", a.display_id AS "displayId", a.name,
-                 v.id AS "latestVersionId", v.version_no AS "latestVersionNo", v.status AS "latestStatus",
-                 v.channel, v.prepared_by AS "preparerId", u.display_name AS "preparerName",
-                 coalesce(v.status_changed_at, a.created_at) AS "lastChangedAt"
-          FROM asset a
-          LEFT JOIN LATERAL (
-            SELECT * FROM asset_version WHERE asset_id = a.id
-            ORDER BY (status = 'discarded'), version_no DESC LIMIT 1
-          ) v ON true
-          LEFT JOIN "user" u ON u.id = v.prepared_by
-          WHERE a.campaign_id = $1 ORDER BY "lastChangedAt" DESC, a.id`, [campaignId]);
-        const ids = rows.flatMap((row) => row.latestVersionId ? [row.latestVersionId] : []);
-        const bands = ids.length ? await deps.overallBands(tx, ids) : null;
-        const items = rows.map((row) => ({
-          ...row,
-          overallBand: row.latestVersionId ? bands?.get(row.latestVersionId) ?? null : null,
-          lastChangedAt: new Date(row.lastChangedAt).toISOString(),
-        }));
-        return { campaign, ...summarizeCampaign(items, filters) };
-      });
+    // Reads only, so no transaction: that keeps the queries on HTTP (packages/db).
+    async overview(session: RequestActor, campaignId: string, filters?: CampaignFilters) {
+      await createAuthorizer(db, deps.recordDenied).action(session, campaignId, "campaign.read");
+      const campaign = await getCampaign(db, campaignId);
+      const { rows } = await db.query<Omit<CampaignOverviewItem, "overallBand" | "lastChangedAt"> & {
+        lastChangedAt: Date | string;
+      }>(`
+        SELECT a.id AS "assetId", a.display_id AS "displayId", a.name,
+               v.id AS "latestVersionId", v.version_no AS "latestVersionNo", v.status AS "latestStatus",
+               v.channel, v.prepared_by AS "preparerId", u.display_name AS "preparerName",
+               coalesce(v.status_changed_at, a.created_at) AS "lastChangedAt"
+        FROM asset a
+        LEFT JOIN LATERAL (
+          SELECT * FROM asset_version WHERE asset_id = a.id
+          ORDER BY (status = 'discarded'), version_no DESC LIMIT 1
+        ) v ON true
+        LEFT JOIN "user" u ON u.id = v.prepared_by
+        WHERE a.campaign_id = $1 ORDER BY "lastChangedAt" DESC, a.id`, [campaignId]);
+      const ids = rows.flatMap((row) => row.latestVersionId ? [row.latestVersionId] : []);
+      const bands = ids.length ? await deps.overallBands(db, ids) : null;
+      const items = rows.map((row) => ({
+        ...row,
+        overallBand: row.latestVersionId ? bands?.get(row.latestVersionId) ?? null : null,
+        lastChangedAt: new Date(row.lastChangedAt).toISOString(),
+      }));
+      return { campaign, ...summarizeCampaign(items, filters) };
     },
 
     createAsset(session: RequestActor, campaignId: string, input: { name: string }) {
