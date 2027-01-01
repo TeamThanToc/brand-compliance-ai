@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { bindRoute } from "../../bind.js";
 import type { AppEnv } from "../../env.js";
+import { afterRequest } from "../../request-db.js";
 import { ApiFailure } from "../../errors.js";
 import { extractGuideline, guidelineBucket, listGuidelines, readGuidelineFile, storeGuideline, withRulesDb, type GuidelineExtractor } from "./guidelines.js";
 import { streamStored } from "../../stored-files.js";
@@ -35,7 +36,7 @@ export function createRulesRoutes(extractor?: GuidelineExtractor) {
       });
       return c.json(guideline, 201);
     }
-    const job = withRulesDb(c.env, (db) => extractGuideline(db, guideline, pageTexts, extractor))
+    const job = withRulesDb(afterRequest(c.env), (db) => extractGuideline(db, guideline, pageTexts, extractor))
       .catch(() => c.get("log").error("guideline_extraction_failed", { guidelineId: guideline.id }));
     let execution: { waitUntil(promise: Promise<unknown>): void } | undefined;
     try {

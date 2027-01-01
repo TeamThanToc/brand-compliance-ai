@@ -2,10 +2,11 @@ import type { ModelDraft } from "./model-extractor.js";
 import {
   GuidelineSchema, UPLOAD_LIMITS, UploadGuidelineMetaSchema, type Guideline,
 } from "@bcai/contracts";
-import { createDb, schema, uuidv7, type Db } from "@bcai/db";
+import { schema, uuidv7, type Db } from "@bcai/db";
 import { asc, desc, eq } from "drizzle-orm";
 import { parseNfBgPages } from "../../../../../packages/domain/src/rules/extraction.js";
 import type { Bindings, Session } from "../../env.js";
+import { requestDb } from "../../request-db.js";
 import { ApiFailure } from "../../errors.js";
 
 export interface GuidelineBucket {
@@ -19,7 +20,7 @@ type GuidelineRow = typeof schema.guideline.$inferSelect;
 
 export async function withRulesDb<T>(env: Bindings, read: (db: Db) => Promise<T>) {
   if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   try {
     return await read(db);
   } finally {

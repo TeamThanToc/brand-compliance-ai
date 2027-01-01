@@ -1,10 +1,11 @@
 import { OrgRoleSchema } from "@bcai/contracts";
-import { createDb, schema, uuidv7, type Db } from "@bcai/db";
+import { schema, uuidv7, type Db } from "@bcai/db";
 import { betterAuth, type BetterAuthOptions } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getSessionCookie } from "better-auth/cookies";
 import { hashPassword } from "better-auth/crypto";
 import type { Bindings, Session } from "../../env.js";
+import { requestDb } from "../../request-db.js";
 
 type AuthTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type AuthDb = Db | AuthTransaction;
@@ -58,7 +59,7 @@ async function useAuth<T>(request: Request, env: Bindings, run: (auth: ReturnTyp
   const baseURL = env.BETTER_AUTH_URL ?? new URL(request.url).origin;
   if (tx) return run(createBetterAuth(tx, baseURL, env.BETTER_AUTH_SECRET));
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   try {
     return await run(createBetterAuth(db, baseURL, env.BETTER_AUTH_SECRET));
   } finally {

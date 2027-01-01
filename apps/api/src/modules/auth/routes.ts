@@ -1,10 +1,11 @@
 import { accessOrigin, createAccessMailer } from "./access-mail.js";
 import { limitSignIn, type AuthTransaction } from "./rate-limit.js";
 import { adminRoutes, authRoutes } from "@bcai/contracts";
-import { createDb, type Db } from "@bcai/db";
+import type { Db } from "@bcai/db";
 import { Hono } from "hono";
 import { bindRoute } from "../../bind.js";
 import type { AppDeps, AppEnv, Bindings, Session } from "../../env.js";
+import { requestDb } from "../../request-db.js";
 import { ApiFailure } from "../../errors.js";
 import { acceptInvitation, applyPasswordReset, createInvitation, issueResetLink, listAdminUsers, readInvitation, readSessionUser, validateResetLink } from "./accounts.js";
 
@@ -21,7 +22,7 @@ function requireAuthProvider(deps: AppDeps & { authProvider?: BetterAuthProvider
 
 async function withDb<T>(env: Bindings, run: (db: Db) => Promise<T>) {
   if (!env?.DATABASE_URL) throw new ApiFailure("INTERNAL");
-  const { db, close } = createDb(env.DATABASE_URL);
+  const { db, close } = requestDb(env);
   try {
     return await run(db);
   } finally {

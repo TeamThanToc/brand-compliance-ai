@@ -3,7 +3,7 @@
 // registered through the generated src/modules.gen.ts: add the folder, run `pnpm gen`.
 // Queue consumers and the hourly sweep are added by M2 (FR-SCORE-09) next to `fetch` below.
 import { eq, sql } from "drizzle-orm";
-import { createDb, schema } from "@bcai/db";
+import { schema, type Db } from "@bcai/db";
 import { createApp } from "./app.js";
 import { consumeGuidelineWork, readGuidelineWork, requeueGuidelineWork } from "./modules/rules/work.js";
 import { createWorkerLlmProvider } from "./modules/scoring/worker-llm.js";
@@ -14,12 +14,12 @@ import { authProvider, resolveAuthSession } from "./modules/auth/provider.js";
 import { campaignAssets } from "./campaign-assets.js";
 import { roleHistory } from "./role-history.js";
 import { kvBucket } from "./kv-bucket.js";
+import { requestDb, withRequestDb } from "./request-db.js";
 import { readPgAiTelemetry } from "./modules/admin/usage.js";
 import type { AppDeps, Bindings } from "./env.js";
 
-async function withDb<T>(env: Bindings, run: (db: ReturnType<typeof createDb>["db"]) => Promise<T>): Promise<T> {
-  if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const { db, close } = createDb(env.DATABASE_URL);
+async function withDb<T>(env: Bindings, run: (db: Db) => Promise<T>): Promise<T> {
+  const { db, close } = requestDb(env);
   try {
     return await run(db);
   } finally {
@@ -79,7 +79,8 @@ function withFiles(env: Bindings): Bindings {
 }
 
 export default {
-  fetch: (request: Request, env: Bindings, ctx: unknown) => app.fetch(request, withFiles(env), ctx as never),
+  fetch: (request: Request, env: Bindings, ctx: unknown) =>
+    withRequestDb(withFiles(env), (scoped) => app.fetch(request, scoped, ctx as never)),
 
   async queue(batch: { messages: readonly WorkMessage[] }, rawEnv: Bindings) {
     const env = withFiles(rawEnv);

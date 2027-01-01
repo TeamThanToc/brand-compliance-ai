@@ -79,6 +79,16 @@ describe("FR-OPS-01 health endpoints", () => {
   });
 });
 
+describe("NFR-PERF-05 the session is read only where it is used", () => {
+  it("sign-in does not read an old cookie's session, and every other call does", async () => {
+    const { app, deps } = setup(member);
+    await app.request("/api/auth/sign-in/email", { method: "POST", body: "{}", headers: { "content-type": "application/json" } });
+    expect(deps.resolveSession).not.toHaveBeenCalled();
+    await app.request("/api/me");
+    expect(deps.resolveSession).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("FR-OPS-02 one error shape", () => {
   const testRoutes = defineRoutes([
     { operationId: "dbBoom", method: "GET", path: "/api/test/db", owner: "Leader", fr: [], access: allow.public, success: { status: 200, schema: null }, errors: [] },

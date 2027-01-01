@@ -204,11 +204,18 @@ export function serializeStoredFinding(finding: FindingRecord, ruleCode: string 
 export async function versionDetail(db: AssetQuery, actor: Session, versionId: string): Promise<VersionDetailResponse> {
   const context = await readVersion(db, actor, versionId);
   const { version, asset, roles } = context;
-  const [latest, preparers, claims, runs, results, findings, decisions, history, rollups] = await Promise.all([
+  const [latest, preparers, claims, runRows, results, findings, decisions, history, rollups] = await Promise.all([
     latestVersion(db, asset.id),
-    db.select({ name: schema.user.displayName }).from(schema.user).where(eq(schema.user.id, version.preparedBy)),
+    db.select({ name: schema.user.displayName, releaseId: schema.release.id }).from(schema.user)
+      .leftJoin(schema.release, eq(schema.release.versionId, versionId))
+      .where(eq(schema.user.id, version.preparedBy)),
     db.select().from(schema.claim).where(eq(schema.claim.versionId, versionId)).orderBy(asc(schema.claim.createdAt)),
-    db.select().from(schema.checkRun).where(eq(schema.checkRun.versionId, versionId)).orderBy(asc(schema.checkRun.round)),
+    db.select({
+      run: schema.checkRun,
+      pack: { id: schema.rulePack.id, code: schema.rulePack.code, version: schema.rulePack.version, status: schema.rulePack.status },
+    }).from(schema.checkRun)
+      .leftJoin(schema.rulePack, eq(schema.rulePack.id, schema.checkRun.packId))
+      .where(eq(schema.checkRun.versionId, versionId)).orderBy(asc(schema.checkRun.round)),
     db.select().from(schema.checkResult).where(eq(schema.checkResult.versionId, versionId)),
     db.select({ finding: schema.finding, ruleCode: schema.rule.code }).from(schema.finding)
       .innerJoin(schema.checkResult, eq(schema.checkResult.id, schema.finding.resultId))
@@ -227,14 +234,8 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
   const bands = rollups.get(versionId) ?? emptyBands();
   const isLatest = latest?.id === versionId;
   // Every pack the runs used, revoked ones included, so the page never shows a pack as an id (bug report item 12).
-  const packIds = [...new Set(runs.map((run) => run.packId).filter((id): id is string => Boolean(id)))];
-  const [packs, releases] = await Promise.all([
-    packIds.length
-      ? db.select({ id: schema.rulePack.id, code: schema.rulePack.code, version: schema.rulePack.version, status: schema.rulePack.status })
-        .from(schema.rulePack).where(inArray(schema.rulePack.id, packIds))
-      : Promise.resolve([]),
-    db.select({ id: schema.release.id }).from(schema.release).where(eq(schema.release.versionId, versionId)),
-  ]);
+  const runs = runRows.map((row) => row.run);
+  const packs = new Map(runRows.flatMap(({ pack }) => (pack ? [[pack.id, pack] as const] : [])));
   return VersionDetailResponseSchema.parse({
     campaign: publicCampaign(context),
     asset: { ...asset, createdAt: iso(asset.createdAt) },
@@ -281,8 +282,8 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
       detail: event.detail && typeof event.detail === "object" && !Array.isArray(event.detail) ? event.detail as Record<string, unknown> : {},
       displayRef: asset.displayId + " v" + version.versionNo,
     })),
-    packs: packIds.flatMap((id) => packs.filter((pack) => pack.id === id)),
-    releaseId: releases[0]?.id ?? null,
+    packs: [...packs.values()],
+    releaseId: preparers[0]?.releaseId ?? null,
   });
 }
 

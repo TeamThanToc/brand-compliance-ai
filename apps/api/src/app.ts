@@ -79,7 +79,11 @@ export function createApp(deps: AppDeps, extraApps: readonly ModuleApp[] = []) {
 
   // The liveness and public flags checks must not resolve a user session (ADR-035, AC-OPS-01.1).
   app.use("/api/*", async (c, next) => {
-    if (c.req.path !== "/api/health" && c.req.path !== "/api/flags") c.set("session", await deps.resolveSession(c.req.raw, c.env));
+    // Sign-in checks the credentials itself, so reading an old cookie first would only cost CPU time.
+    const signingIn = c.req.method === "POST" && c.req.path === "/api/auth/sign-in/email";
+    if (!signingIn && c.req.path !== "/api/health" && c.req.path !== "/api/flags") {
+      c.set("session", await deps.resolveSession(c.req.raw, c.env));
+    }
     await next();
   });
 
