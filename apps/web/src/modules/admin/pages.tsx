@@ -13,6 +13,7 @@ import { DataTable } from "../../components/DataTable";
 import { ConfirmDialog, ErrorBanner } from "../../components/feedback";
 import { CopyableLinkField } from "../../components/records";
 import { Button, Card, LoadingBlock, Mono, Notice, PageHeader } from "../../components/ui";
+import { backgroundRefresh } from "../../data/background-refresh";
 import { api } from "../../data/client";
 import { CONFIRM, NOTICES, ROLE_LABEL, RUN_ERROR_MESSAGES } from "../../lib/copy";
 import { sgtDate, sgtDateTime } from "../../lib/format";
@@ -44,7 +45,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 
 export function AiUsagePage() {
   const me = useMe();
-  const q = useQuery({ queryKey: ["admin", "ai-usage"], queryFn: () => api.getAiUsageStatus(), refetchInterval: 30_000 });
+  const q = useQuery({ queryKey: ["admin", "ai-usage"], queryFn: () => api.getAiUsageStatus(), ...backgroundRefresh });
   // Deep health runs only on an explicit click, never on a timer (ADR-035).
   const health = useMutation({ mutationFn: () => api.runDeepHealthCheck() });
   if (!isOrgAdmin(me)) return <Navigate to="/403" replace />;

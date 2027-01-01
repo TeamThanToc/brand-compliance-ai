@@ -159,7 +159,7 @@ Passing writes the **release manifest** (`REL-…`: campaign, asset and version,
 | Constraint | Consequence |
 |---|---|
 | Workers Free: 10 ms CPU per invocation; waiting on network does not count | No parsing, hashing or base64 of files in the Worker. Files are streamed; hashing is done by the browser (verified by R2 until ADR-064; recorded only with Workers KV); model calls are network waits |
-| Workers Free: 100,000 requests/day | Enough; the UI refreshes with back-off instead of tight polling |
+| Workers Free: 100,000 requests/day | Enough; the UI refreshes with back-off instead of tight polling: counts and notifications once a minute and when the person returns to the tab |
 | Queues Free: 10,000 operations/day, 24 h retention | Two messages per submit plus retries; database remains the truth; hourly sweep recovers losses |
 | Neon Free: autosuspend after 5 min idle, 100 CU-hours per project per month | Nothing may query the database on a short timer: hourly sweep only, health check without database, no keep-warm. Warm up by hand before a demo |
 | Workers KV Free (ADR-064): 1 GB stored, 25 MiB per value, 100,000 reads and 1,000 writes a day | About 500 uploads a day (two writes per file); over a limit the operation is refused, never billed |

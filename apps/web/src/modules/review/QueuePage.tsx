@@ -11,6 +11,7 @@ import { useMe } from "../../app/session";
 import { BandBadge, EscalatedChip } from "../../components/badges";
 import { DataTable } from "../../components/DataTable";
 import { Checkbox, EmptyState, Field, LoadingBlock, PageHeader, Select } from "../../components/ui";
+import { backgroundRefresh } from "../../data/background-refresh";
 import { api } from "../../data/client";
 import { BAND_LABEL, CHANNEL_LABEL, EMPTY } from "../../lib/copy";
 import { age, sgtDate } from "../../lib/format";
@@ -50,7 +51,7 @@ export function QueuePage() {
     queryFn: () => api.listReviewQueue(filters),
     enabled: isChecker,
     placeholderData: (p) => p,
-    refetchInterval: 20_000,
+    ...backgroundRefresh,
   });
   const campaigns = useQuery({ queryKey: ["campaigns", "list"], queryFn: () => api.listCampaigns(), enabled: isChecker });
 

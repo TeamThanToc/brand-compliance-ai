@@ -9,6 +9,7 @@ import { CampaignStatusBadge, RoleChips } from "../components/badges";
 import { Wordmark } from "../components/brand";
 import { LoadingBlock, cx } from "../components/ui";
 import { api, MOCK_MODE } from "../data/client";
+import { backgroundRefresh } from "../data/background-refresh";
 import { isOrgAdmin } from "../lib/permissions";
 import { DemoPanel } from "./DemoPanel";
 import { NotificationBell } from "./NotificationBell";
@@ -16,9 +17,9 @@ import type { NavEntry, ScreenDef } from "./screen";
 import { useMe, useResetSession } from "./session";
 
 function useNavCounts(keys: Set<NonNullable<NavEntry["countKey"]>>) {
-  const review = useQuery({ queryKey: ["review", "queue", {}], queryFn: () => api.listReviewQueue(), enabled: keys.has("reviewQueue"), refetchInterval: 20_000 });
-  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: keys.has("releases"), refetchInterval: 30_000 });
-  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: keys.has("escalations"), refetchInterval: 30_000 });
+  const review = useQuery({ queryKey: ["review", "queue", {}], queryFn: () => api.listReviewQueue(), enabled: keys.has("reviewQueue"), ...backgroundRefresh });
+  const releases = useQuery({ queryKey: ["release", "candidates"], queryFn: () => api.listReleaseCandidates(), enabled: keys.has("releases"), ...backgroundRefresh });
+  const escalations = useQuery({ queryKey: ["review", "escalations"], queryFn: () => api.listEscalations(), enabled: keys.has("escalations"), ...backgroundRefresh });
   return {
     reviewQueue: review.data?.length,
     releases: releases.data?.filter((r) => r.canRelease).length,
