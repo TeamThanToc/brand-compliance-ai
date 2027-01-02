@@ -89,7 +89,10 @@ describe("output validation", () => {
     const fractions = { x: 0.298, y: 0.106, width: 0.403, height: 0.174 };
     expect(parseCheckOutput(mark(fractions), "logo")?.detected_marks[0]?.region).toEqual(fractions);
 
-    expect(parseCheckOutput(mark({ x: 0.3, y: 106, width: 329, height: 172 }), "logo")).toBeNull(); // two scales in one box
+    // Two scales in one box (UAT, 2 January 2027): only the numbers that cannot be fractions are converted (ADR-075).
+    expect(parseCheckOutput(mark({ x: 0.41, y: 485, width: 140, height: 45 }), "logo")?.detected_marks[0]?.region).toEqual({ x: 0.41, y: 0.485, width: 0.14, height: 0.045 });
+    expect(parseCheckOutput(mark({ x: 0.1, y: 0.2, width: 1.2, height: 0.3 }), "logo")).toBeNull(); // a fraction that overshoots
+    expect(parseCheckOutput(mark({ x: 0.9, y: 106, width: 329, height: 172 }), "logo")).toBeNull(); // mixed, and off the page
     expect(parseCheckOutput(mark({ x: 298, y: 106, width: 1329, height: 172 }), "logo")).toBeNull(); // off the scale
     expect(parseCheckOutput(mark({ x: 800, y: 106, width: 329, height: 172 }), "logo")).toBeNull(); // runs off the page
     expect(parseCheckOutput(mark({ x: -2, y: 106, width: 329, height: 172 }), "logo")).toBeNull();

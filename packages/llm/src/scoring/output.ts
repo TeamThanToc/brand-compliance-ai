@@ -97,18 +97,25 @@ export const CHECK_OUTPUT_JSON_SCHEMAS: Readonly<Record<CheckType, Record<string
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const BOX = ["x", "y", "width", "height"] as const;
 
+/** Below this, a number in a box of fractions is a fraction that overshoots the page, not one on the 0-1000 scale. */
+const NATIVE_MIN = 10;
+
 /**
  * Gemini's own boxes run 0-1000, and it sometimes answers on that scale although the prompt asks for fractions.
- * A box that can only be on that scale is divided by 1000. A box mixing both scales, or running off the page, is
- * left as it is, so the schema refuses it.
+ * A box that can only be on that scale is divided by 1000; in a box that mixes both, only the numbers that cannot be
+ * fractions are (ADR-075). A box that then runs off the page is left as it is, so the schema refuses it.
  */
 function toFractions(region: unknown): unknown {
   if (!isRecord(region)) return region;
   const values = BOX.map((key) => region[key]);
   if (!values.every((v): v is number => typeof v === "number" && v >= 0 && v <= 1000)) return region;
   const [x, y, width, height] = values as [number, number, number, number];
-  const native = values.some((v) => v > 1) && !values.some((v) => v > 0 && v < 1) && x + width <= 1000 && y + height <= 1000;
-  return native ? { ...region, x: x / 1000, y: y / 1000, width: width / 1000, height: height / 1000 } : region;
+  if (!values.some((v) => v > 1)) return region;
+  const mixed = values.some((v) => v > 0 && v < 1);
+  if (mixed && values.some((v) => v > 1 && v < NATIVE_MIN)) return region;
+  const fraction = (v: number) => (mixed && v <= 1 ? v : v / 1000);
+  const box = { x: fraction(x), y: fraction(y), width: fraction(width), height: fraction(height) };
+  return box.x + box.width <= 1 && box.y + box.height <= 1 ? { ...region, ...box } : region;
 }
 
 function withFractions(json: unknown): unknown {
