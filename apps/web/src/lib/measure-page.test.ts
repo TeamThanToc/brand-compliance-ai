@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { contrast, measurePage, solidPanels } from "./measure-page";
 
 type C = [number, number, number];
@@ -42,6 +42,9 @@ function post(over: { logoWidth?: number; logoName?: C; labelGap?: number; panel
 const results = (image: Parameters<typeof measurePage>[0], view = SOCIAL) => Object.fromEntries(measurePage(image, view).map((r) => [r.rule, r.result]));
 const evidence = (image: Parameters<typeof measurePage>[0], rule: string) => measurePage(image, SOCIAL).find((r) => r.rule === rule)!.evidence;
 const ALL_PASS = { "NF-LG-03": "pass", "NF-LG-04": "pass", "NF-LG-11": "pass", "NF-VI-01": "pass", "NF-VI-03": "pass" };
+
+// Whole pages are drawn and measured here: up to 3 s alone, more when every package is tested at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 describe("FR-SCORE-05 measuring a page (ADR-071)", () => {
   it("AC-SCORE-05.5 passes a page that keeps every measured rule", () => {
