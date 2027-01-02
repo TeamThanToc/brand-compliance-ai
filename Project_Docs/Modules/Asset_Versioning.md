@@ -99,6 +99,7 @@ Conventions for every module file: each FR has a fixed code, a short description
 **Acceptance criteria**
 - **AC-ASSET-05.1** · integration — Given a `draft` v4, when its preparer discards it, then v4 is `discarded`, remains visible in the asset's version list, and a new upload creates v5.
 - **AC-ASSET-05.2** · integration — Given a version in `scoring`, when discard is attempted, then it is refused with `INVALID_TRANSITION`.
+- **AC-ASSET-05.3** · e2e — Given a draft on screen, when its preparer discards it, then the asset page opens with the discarded version in its list and the button to upload the next one.
 
 **Links:** UC-01 · Slice 1 · Data: `asset_version` · ADR-027 · Screen: SCR-09
 

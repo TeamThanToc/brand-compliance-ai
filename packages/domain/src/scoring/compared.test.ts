@@ -174,3 +174,16 @@ describe("FR-SCORE-05 conditions of the claim register (ADR-072)", () => {
     expect(compare({ conditions: without(2, fact("fee", "S$25 opening fee", null)), promises: [{ artworkQuote: "Free forever", page: 1, registerQuote: null }] }, { rules: [] })).toEqual([]);
   });
 });
+
+describe("FR-SCORE-05 one fact written in two ways (ADR-072)", () => {
+  it("AC-SCORE-05.7 '100 monthly contributions' in the register is the '100 months' on the artwork", () => {
+    // A demo artwork (UAT, 2 January 2027): the Checker was told that 100 is not printed on the artwork.
+    const register = "At zero starting balance with no interest or fees, 100 monthly contributions of S$1,000 total S$100,000.";
+    const line = "S$1,000 a month × 100 months equals S$100,000 in contributions.";
+    const findings = compare({
+      printedNumbers: [{ page: 1, text: line }],
+      conditions: [fact("term", "100 monthly contributions of S$1,000", line, 1, { sourceQuote: register })],
+    }, { claims: [{ text: register }] });
+    expect(findings).toEqual([]);
+  });
+});

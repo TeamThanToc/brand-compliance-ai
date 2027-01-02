@@ -12,7 +12,7 @@ export const CheckRunSchema = z.object({
   status: RunStatusSchema,
   naReason: z.string().nullable(),
   packId: z.string(),
-  attempts: z.number().int().nonnegative().max(3),
+  attempts: z.number().int().nonnegative().max(5),
   errorCode: RunErrorCodeSchema.nullable(),
   errorMessage: z.string().nullable(),
   createdAt: IsoUtcSchema,

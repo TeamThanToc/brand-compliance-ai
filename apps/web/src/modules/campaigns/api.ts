@@ -1,6 +1,7 @@
 // Owner: M5 (Ownership.md). The campaigns slice of the data-access layer (UX-UI.md §6.6; FR-CAMP-01 … 06, FR-AUTH-02, FR-ROLE-02).
 import type { DataAccessClient } from "@bcai/fixtures/data-access";
 import type { CampaignMember } from "@bcai/contracts";
+import { ApiRequestError } from "../../data/errors";
 import { request } from "../../data/http";
 import { mockClient } from "../../data/mock";
 
@@ -37,7 +38,7 @@ export const campaignsApi: CampaignsApi = useHttp ? {
     });
     if (updated) return updated;
     if (previous) return { ...previous, roles: [] };
-    throw new Error("The member was removed from the campaign.");
+    throw new ApiRequestError("NOT_FOUND", "This person was already removed from the campaign.");
   },
   listCampaigns: () => request("GET", "/api/campaigns"),
   createCampaign: (json) => request("POST", "/api/campaigns", { json }),
@@ -57,7 +58,7 @@ function uploadAllowedMark(
   id: string, { file, ...input }: Parameters<CampaignsApi["createAllowedMark"]>[1] & { file?: File },
 ): ReturnType<CampaignsApi["createAllowedMark"]> {
   if (!useHttp) return mockClient.createAllowedMark(id, input);
-  if (!file) return Promise.reject(new Error("Choose the reference image."));
+  if (!file) return Promise.reject(new ApiRequestError("VALIDATION_FAILED", "Choose the reference image."));
   const { fileName, mime, ...meta } = input;
   const body = new FormData();
   body.append("file", file, fileName);

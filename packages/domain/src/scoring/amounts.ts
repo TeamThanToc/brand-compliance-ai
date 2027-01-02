@@ -73,6 +73,23 @@ export function amountsOf(text: string): Amount[] {
 
 export const amountKey = (a: Amount) => `${a.unit}:${a.value}`;
 
+const EVERY: Readonly<Record<string, string>> = { daily: "days", weekly: "weeks", monthly: "months", yearly: "years", annual: "years" };
+const PAYMENTS = new RegExp(`\\b(${NUM})[\\s-]+(${Object.keys(EVERY).join("|")})\\b`, "gu");
+
+/**
+ * The keys that a printed text answers to, for asking whether an amount is absent. Wider than amountsOf, because
+ * people write one fact in two ways: "100 months" and "100 monthly contributions", "ten transfers" and "10 transfers".
+ */
+export function printedKeysOf(text: string): Set<string> {
+  const keys = new Set(amountsOf(text).map(amountKey));
+  const plain = text.normalize("NFKC").toLowerCase().replace(/[‐-―−]/gu, "-")
+    .replace(new RegExp(`\\b(${Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|")})\\b`, "gu"), (w) => String(WORDS[w]));
+  for (const m of plain.matchAll(DURATION)) keys.add(`number:${toNumber(m[1]!)}`);
+  for (const m of plain.matchAll(PAYMENTS)) keys.add(amountKey(timeAmount(toNumber(m[1]!), EVERY[m[2]!]!)));
+  for (const a of amountsOf(plain)) keys.add(amountKey(a));
+  return keys;
+}
+
 /**
  * Whether its absence can be proved by reading numbers. Zero is also written "free" or "no fee", and small plain
  * numbers are often spelled out, so code never concludes from those.

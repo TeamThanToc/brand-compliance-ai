@@ -227,10 +227,11 @@ function DraftEditor({ detail }: { detail: VersionDetailResponse }) {
   const discard = useMutation({
     mutationFn: () => api.discardDraft(v.id, discardReason.trim() || undefined),
     onSuccess: async (dv) => {
+      // Leave first: once the refetch says "discarded", this page sends the person to the version, which has no upload button.
       leaveGuard.allowLeave();
-      await invalidate();
+      await navigate(assetUrl(campaign.id, asset.id));
       toast(`${dv.displayRef} discarded. It stays in the version history.`);
-      void navigate(assetUrl(campaign.id, asset.id));
+      await invalidate();
     },
   });
   const remove = useMutation({

@@ -415,7 +415,7 @@ Proposed by the agent while writing the SRS and **accepted by KEM on 2026-12-07,
 | P-06 | Invitations | Single-use, stored hashed, valid 7 days; existing users gain the roles on acceptance | FR-AUTH-02, 03 |
 | P-07 | Text limits | Caption ≤ 2,200; override reason ≥ 20; Checker reject and Admin reject ≥ 10; escalation and resolution comment required | FR-ASSET-02, FR-REVIEW-04 … 06, FR-REL-07 |
 | P-08 | Other file limits | Claim source and override evidence ≤ 10 MB (PDF, PNG, JPG); allowed-mark image ≤ 5 MB (PNG, JPG; SVG refused); guideline PDF ≤ 50 MB and ≤ 200 pages | FR-ASSET-03, FR-REVIEW-04, FR-CAMP-04, FR-RULE-01 |
-| P-09 | AI call limits | Timeout 90 s; lease 150 s; 3 attempts with back-off ≈ 10 s and 40 s ± 20%; 429 retry hint honoured; 2 concurrent calls; daily cap 150 calls to start; 60 s pause after repeated 429s | FR-SCORE-03, 08, 11 |
+| P-09 | AI call limits | Timeout 90 s; lease 150 s; 5 attempts with back-off ≈ 10, 40, 80 and 120 s ± 20% (ADR-074); 429 retry hint honoured; 2 concurrent calls; daily cap 150 calls to start; 60 s pause after repeated 429s | FR-SCORE-03, 08, 11 |
 | P-10 | Quote verification | ≥ 15 characters and similarity ≥ 0.90 after normalisation (configurable) | FR-SCORE-04 |
 | P-11 | File links | Signed, bound to user and version, valid 5 min | FR-ASSET-06 |
 | P-12 | Upload rate limit | 30 uploads per user per hour → `RATE_LIMITED` | NFR-SEC-09 |

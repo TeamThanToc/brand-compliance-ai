@@ -14,6 +14,7 @@ import { safeRunErrorMessage } from "@bcai/llm";
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { summarizeVersionOrder } from "../../../../../packages/domain/src/assets/version-order.js";
 import { toSgt } from "../../../../../packages/domain/src/history/index.js";
+import { MAX_RUN_ATTEMPTS } from "../../../../../packages/domain/src/scoring/recovery.js";
 import type { Session } from "../../env.js";
 import { ApiFailure } from "../../errors.js";
 
@@ -247,7 +248,7 @@ export async function versionDetail(db: AssetQuery, actor: Session, versionId: s
     runs: runs.map((run) => ({
       ...run,
       packId: run.packId ?? "",
-      attempts: Math.min(run.attempts, 3),
+      attempts: Math.min(run.attempts, MAX_RUN_ATTEMPTS),
       errorMessage: run.errorCode ? safeRunErrorMessage(run.errorCode) : run.errorMessage,
       createdAt: iso(run.createdAt),
       settledAt: isoOrNull(run.settledAt),

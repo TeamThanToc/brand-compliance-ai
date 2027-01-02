@@ -76,7 +76,7 @@ The model's score is kept as `model_score`. The `final_score` is that score clam
 
 | Gate | Condition | Effect on the final score |
 |---|---|---|
-| G1 Verified breach | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7`; or a breach concluded by code, measured (ADR-071) or compared (§4.5, ADR-072), whatever the severity | At most 30 → **FAIL** |
+| G1 Verified breach | A `violation` with `severity = blocking`, a verified quote and `confidence ≥ 0.7`; or a breach concluded by code, measured (ADR-071), compared (§4.5, ADR-072) or a logo that no allowed mark covers (ADR-073), whatever the severity | At most 30 → **FAIL** |
 | G2 Verified major finding | A `violation` with `severity = major` and a verified quote | At most 70 → **REVIEW** at best |
 | G3 No fail without proof | No finding passes G1 | At least 31 → never **FAIL** |
 | G4 Missing evidence | A claim or a promise on the asset without a source (§4.5), or any `missing_evidence` finding | At most 70 |
@@ -102,9 +102,9 @@ In Checks 02 and 03 the model copies first and code concludes. The lists come be
 |---|---|
 | `printed_numbers` | Every printed line that holds a number, price, rate, date or length of time, with its page |
 | `conditions` | One fact per entry: from the register, or printed on the asset only (`source`); its words (`source_quote`, `fact`), `kind`, the words on the asset and their page, and `relation` (`stated`, `missing`, `contradicted`) |
-| `promises` | Every benefit or result promised, its page, and the register words that support it, or null |
+| `promises` | Every benefit or result promised and every claim to be the best, cheapest or first, its page, and the register words that support it, or null |
 
-Code reads amounts in one form ("six months", "6-month" and "half a year" are equal; dates are left out) and applies these rules in order:
+Code reads amounts in one form ("six months", "6-month" and "half a year" are equal, and "100 monthly payments" on one side answers "100 months" on the other; dates are left out) and applies these rules in order:
 
 | Situation | Finding | Rule cited |
 |---|---|---|

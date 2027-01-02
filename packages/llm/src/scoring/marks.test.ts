@@ -66,3 +66,38 @@ describe("FR-REL-02 marks relied on by Check 01", () => {
     expect(reused).toMatchObject({ reused: true, marksReliedOn: ["mk-visa"] });
   });
 });
+
+describe("FR-SCORE-05 a logo that the model lists but does not report (ADR-073)", () => {
+  const seen = { name: "OCBC Bank", page: 1, region: { x: 0.41, y: 0.48, width: 0.18, height: 0.08 }, matched_allowed_mark: null, confidence: 0.95 };
+  const score = async (extra: Parameters<typeof cleanOutput>[0], allowed = [PAYNOW]) => {
+    const { store } = setup([]);
+    store.state.allowedMarks = allowed;
+    const { provider } = scriptedProvider((req) => (checkOf(req) === "logo" ? cleanOutput({ model_score: 100, reason: "No unauthorized logos were detected.", detected_marks: [seen], ...extra }) : cleanOutput()));
+    await runScoringJob("v-1", { store, provider, now });
+    const result = store.resultsFor("v-1").find((r) => r.checkType === "logo")!;
+    return { result, findings: result.findings };
+  };
+
+  it("AC-SCORE-05.12 is a FAIL that names it, and the model's 'no logos' is not repeated as the reason", async () => {
+    const { result, findings } = await score({});
+    expect(result).toMatchObject({ modelScore: 100, finalScore: 30, band: "fail", gatesApplied: ["G1"] });
+    expect(result.reason).toContain('"OCBC Bank"');
+    expect(result.reason).not.toContain("No unauthorized");
+    expect(findings).toEqual([expect.objectContaining({ kind: "violation", ruleCode: "NF-LG-09", quoteVerified: true })]);
+  });
+
+  it("AC-SCORE-05.12 is one finding when the model reports it too", async () => {
+    const { result, findings } = await score({
+      model_score: 0, reason: "A bank logo is on the card.",
+      findings: [{ kind: "violation", rule_code: "NF-LG-09", rule_quote: "words that are not the rule", artwork_quote: "OCBC Bank", evidence: "OCBC Bank logo on the card.", page: 1, region: seen.region, severity: "blocking", confidence: 0.99 }],
+    });
+    expect(result.band).toBe("fail");
+    expect(findings).toHaveLength(1);
+  });
+
+  it("AC-SCORE-05.12 is no finding when the campaign allows the mark", async () => {
+    const { result, findings } = await score({}, [PAYNOW, { ...VISA, id: "mk-ocbc", label: "OCBC Bank" }]);
+    expect(result.band).toBe("pass");
+    expect(findings).toEqual([]);
+  });
+});

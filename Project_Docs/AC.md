@@ -11,22 +11,22 @@ Criteria are written **once**, in `Modules/*.md`; this file lists them with thei
 
 | Module file | FRs | Acceptance criteria |
 |---|---|---|
-| `Modules/Asset_Versioning.md` | 8 | 30 |
-| `Modules/AI_Scoring.md` | 14 | 45 |
+| `Modules/Asset_Versioning.md` | 8 | 31 |
+| `Modules/AI_Scoring.md` | 14 | 48 |
 | `Modules/Review.md` | 10 | 26 |
 | `Modules/Release.md` | 7 | 14 |
-| `Modules/Campaigns.md` | 6 | 10 |
-| `Modules/Access_and_Rules.md` | 14 | 24 |
+| `Modules/Campaigns.md` | 6 | 11 |
+| `Modules/Access_and_Rules.md` | 14 | 25 |
 | `Modules/History_and_Notifications.md` | 8 | 16 |
-| **Total** | **67** | **165** |
+| **Total** | **67** | **171** |
 
 | Test type | Count |
 |---|---|
-| unit | 25 |
+| unit | 28 |
 | property | 2 |
-| integration | 105 |
+| integration | 106 |
 | db | 10 |
-| e2e | 20 |
+| e2e | 22 |
 | a11y | 2 |
 | eval | 1 |
 
@@ -60,6 +60,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-ASSET-04.5 | FR-ASSET-04 | integration | UC-01 | `apps/api/src/modules/assets/submit.int.test.ts` | Passing |
 | AC-ASSET-05.1 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
 | AC-ASSET-05.2 | FR-ASSET-05 | integration | UC-01 | `packages/domain/src/assets/draft-policy.test.ts` | Passing |
+| AC-ASSET-05.3 | FR-ASSET-05 | e2e | UC-01 | `e2e/uc01-discard-draft.spec.ts` | Passing |
 | AC-ASSET-06.1 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
 | AC-ASSET-06.2 | FR-ASSET-06 | integration | UC-02, UC-04 | `apps/api/src/modules/assets/routes.int.test.ts` | Passing |
 | AC-ASSET-06.3 | FR-ASSET-06 | e2e | UC-02, UC-04 | `e2e/uc02-artwork-reload.spec.ts` | Passing |
@@ -98,6 +99,8 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-05.9 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
 | AC-SCORE-05.10 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
 | AC-SCORE-05.11 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/compared.test.ts` | Passing |
+| AC-SCORE-05.12 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/marks.test.ts` | Passing |
+| AC-SCORE-05.13 | FR-SCORE-05 | unit | UC-02 | `packages/domain/src/scoring/marks.test.ts` | Passing |
 | AC-SCORE-06.1 | FR-SCORE-06 | integration | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Passing |
 | AC-SCORE-06.2 | FR-SCORE-06 | e2e | UC-02, UC-04 | `e2e/uc02-scoring-results.spec.ts` | Not written |
 | AC-SCORE-07.1 | FR-SCORE-07 | property | UC-02 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
@@ -105,6 +108,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-SCORE-08.2 | FR-SCORE-08 | integration | UC-03 | `apps/api/src/modules/scoring/routes.test.ts` | Passing |
 | AC-SCORE-08.3 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-08.4 | FR-SCORE-08 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
+| AC-SCORE-08.5 | FR-SCORE-08 | integration | UC-03 | `packages/domain/src/scoring/recovery.test.ts` | Passing |
 | AC-SCORE-09.1 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-09.2 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
 | AC-SCORE-09.3 | FR-SCORE-09 | integration | UC-03 | `packages/llm/src/scoring/consumer.test.ts` | Passing |
@@ -181,6 +185,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-CAMP-03.2 | FR-CAMP-03 | integration | UC-10 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-04.1 | FR-CAMP-04 | integration | UC-10 | `packages/domain/src/campaigns/references.test.ts` | Passing |
 | AC-CAMP-04.2 | FR-CAMP-04 | integration | UC-10 | `apps/api/src/modules/campaigns/references.test.ts` | Passing |
+| AC-CAMP-04.3 | FR-CAMP-04 | e2e | UC-10 | `e2e/uc11-allowed-marks.spec.ts` | Passing |
 | AC-CAMP-05.1 | FR-CAMP-05 | integration | UC-11 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 | AC-CAMP-06.1 | FR-CAMP-06 | integration | UC-01 | `apps/api/src/modules/campaigns/campaigns.int.test.ts` | Not written |
 
@@ -211,6 +216,7 @@ Every FR has at least one acceptance criterion; every criterion has a test type 
 | AC-RULE-04.3 | FR-RULE-04 | integration | UC-10 | `apps/api/src/stored-files.db.test.ts` | Passing |
 | AC-RULE-05.1 | FR-RULE-05 | db | UC-10 | `apps/api/src/modules/rules/rules.db.test.ts` | Not written |
 | AC-RULE-05.2 | FR-RULE-05 | integration | UC-10 | `packages/domain/src/rules/pack-manifest.test.ts` | Passing |
+| AC-RULE-05.3 | FR-RULE-05 | unit | UC-10 | `apps/web/src/modules/rules/pack-rules.test.ts` | Passing |
 | AC-RULE-06.1 | FR-RULE-06 | integration | UC-15 | `apps/api/src/modules/rules/rules.int.test.ts` | Not written |
 
 ### Cross-cutting — History, notifications and operations — `Modules/History_and_Notifications.md`

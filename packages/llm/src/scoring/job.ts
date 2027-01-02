@@ -2,7 +2,7 @@
 // prepare the file once, run each pending check under a lease, validate, verify quotes, apply gates, store the
 // result, and settle the version when every run is settled. The queue consumer in apps/api calls it.
 import type { CheckType, RunErrorCode } from "@bcai/contracts";
-import { UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, compareWithRegister, measurementsKeyOf, resolveRuns, repeatsCompared, settleModelBreach, verifyQuote, type ComparedFinding, type Extraction, type ScoringRule } from "./domain.js";
+import { MAX_RUN_ATTEMPTS, UNCLEAR_SCOPE_EVIDENCE, applyGates, applyMeasurements, compareWithRegister, foreignMarks, measurementsKeyOf, resolveRuns, repeatsCompared, repeatsForeignMark, settleModelBreach, verifyQuote, type ComparedFinding, type Extraction, type ScoringRule } from "./domain.js";
 import { ensureProviderFile, releaseProviderFile } from "../provider-file.js";
 import { LlmError, type LlmProvider, type ProviderFile } from "../provider.js";
 import { OUTPUT_SCHEMA_VERSION, checkOutputIssues, parseCheckOutput, type CheckOutput, type Comparison } from "./output.js";
@@ -11,7 +11,6 @@ import { CHECK_TIMEOUT_MS, buildCheckRequest, scoringSeed } from "./request.js";
 import type { NewFinding, NewResult, RunRow, ScoringStore, ScoringVersion } from "./store.js";
 
 export const LEASE_MS = 150_000;
-export const MAX_ATTEMPTS = 3;
 
 const SETTLED = new Set(["succeeded", "failed", "na"]);
 const WHOLE_PAGE = { x: 0, y: 0, width: 1, height: 1 };
@@ -98,7 +97,10 @@ export function toFindings(version: ScoringVersion, out: CheckOutput & Partial<C
   const byCode = new Map(version.packRules.map((r) => [r.code, r]));
   const standard = new Map(version.packRules.map((r) => [r.code, r.standardText]));
   const extraction = extractionOf(out);
-  const own = out.findings.filter((f) => f.kind !== "violation" || !repeatsCompared({ ruleCode: f.rule_code, evidence: f.evidence }, compared));
+  const own = out.findings.filter((f) =>
+    checkType === "logo"
+      ? !repeatsForeignMark({ ruleCode: f.rule_code, page: f.page, evidence: f.evidence, artworkQuote: f.artwork_quote, region: f.region }, compared)
+      : f.kind !== "violation" || !repeatsCompared({ ruleCode: f.rule_code, evidence: f.evidence }, compared));
   const findings: NewFinding[] = own.map((f) => {
     const rule = f.rule_code ? byCode.get(f.rule_code) : undefined;
     return {
@@ -155,8 +157,18 @@ export function toFindings(version: ScoringVersion, out: CheckOutput & Partial<C
   return findings;
 }
 
-/** The comparison in code of what the model copied with the claim register (ADR-072). Empty for Check 01. */
-export function comparedFindings(version: ScoringVersion, checkType: CheckType, rules: readonly ScoringRule[], out: Partial<Comparison>): ComparedFinding[] {
+/**
+ * What code concludes from what the model copied: the logos it listed against the allowed marks (Check 01, ADR-073),
+ * the conditions against the claim register (Checks 02 and 03, ADR-072).
+ */
+export function comparedFindings(version: ScoringVersion, checkType: CheckType, rules: readonly ScoringRule[], out: Pick<CheckOutput, "detected_marks"> & Partial<Comparison>, allowedMarks: readonly { label: string }[] = []): ComparedFinding[] {
+  if (checkType === "logo") {
+    return foreignMarks({
+      seen: out.detected_marks.map((m) => ({ name: m.name, page: m.page, region: m.region, matched: m.matched_allowed_mark, confidence: m.confidence })),
+      allowed: allowedMarks.map((m) => m.label),
+      rules,
+    });
+  }
   const extraction = extractionOf(out);
   return extraction ? compareWithRegister({ checkType, pageCount: version.pageCount, caption: version.caption, claims: version.claims, rules, extraction }) : [];
 }
@@ -172,7 +184,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     return { runId: run.id, checkType: run.checkType, outcome: "failed", code };
   };
   const retryOrFail = async (code: RunErrorCode, message: string, retryAfterMs: number | null): Promise<RunOutcome> => {
-    if (lease.attempts >= MAX_ATTEMPTS) return fail(code, message);
+    if (lease.attempts >= MAX_RUN_ATTEMPTS) return fail(code, message);
     await store.releaseRun(run.id, code);
     return { runId: run.id, checkType: run.checkType, outcome: "retry", code, attempts: lease.attempts, retryAfterMs };
   };
@@ -222,10 +234,12 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
   if (!out) return invalidOutput("Model answer does not fit the output schema", checkOutputIssues(answer.json, run.checkType));
 
   // Measured and compared by code first, then what the model reports itself.
-  const compared = comparedFindings(version, run.checkType, rules, out);
+  const compared = comparedFindings(version, run.checkType, rules, out, allowedMarks);
   const byCode = [...measured.findings, ...compared];
   const findings = [...byCode, ...toFindings(version, out, scope, deps.quoteThreshold, run.checkType, compared)];
   const breaches = byCode.filter((f) => f.kind === "violation");
+  // A model that overlooked the logo it listed would say here that there is none.
+  const reasonOfModel = run.checkType === "logo" && compared.length > 0 ? "" : ` The model on the other rules: ${out.reason}`;
   const marksReliedOn = run.checkType === "logo" ? marksReliedOnOf(out.detected_marks, allowedMarks) : [];
   const gates = applyGates({
     checkType: run.checkType,
@@ -245,7 +259,7 @@ async function runOne(run: RunRow, version: ScoringVersion, file: ProviderFile, 
     finalScore: gates.finalScore,
     band: gates.band,
     gatesApplied: gates.gatesApplied,
-    reason: breaches.length ? `${breaches.map((f) => `${f.ruleCode}, page ${f.page}: ${f.evidence}`).join(" ")} The model on the other rules: ${out.reason}` : out.reason,
+    reason: breaches.length ? `${breaches.map((f) => `${f.ruleCode}, page ${f.page}: ${f.evidence}`).join(" ")}${reasonOfModel}` : out.reason,
     scopeNote,
     uncertainty: out.uncertainty,
     modelId: answer.modelId,

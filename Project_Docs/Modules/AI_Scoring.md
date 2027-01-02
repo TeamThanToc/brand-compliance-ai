@@ -87,6 +87,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 - **G5 is triggered by a `manual_check` finding,** that is, when the model reports an element governed by a `needs_manual` rule that it cannot confirm (for example a logo near the minimum size, contrast near the threshold, an offer whose terms depend on the landing page). Pixel-precise rules are `needs_manual` (ADR-040).
 - **Measured rules (ADR-071).** For social and web, the measurements sent with Submit (FR-ASSET-04) decide NF-LG-03, NF-LG-04, NF-LG-11, NF-VI-01 and NF-VI-03 when the pack holds them. A breach is a `violation` finding that cites the rule's standard text and triggers G1 whatever its severity. A rule without a reading for every page gets one `manual_check` finding that names the pages (G5). A rule read on every page is not sent to the model.
 - **Compared conditions (ADR-072).** In Checks 02 and 03 code compares what the model copied with the claim register (`AI-ML.md` §4.5). A breach needs both the model and the numbers: the model does not find the condition and its amount is printed on no page. When they disagree, or the condition has no amount, a `manual_check` finding asks the Checker.
+- **Logos looked up (ADR-073).** In Check 01 code compares every named logo the model lists with the allowed marks given to the check. One that is not the brand's own and matches none is a breach of NF-LG-09 (G1) when the model is at least 0.7 sure of it, else a `manual_check` (G5), whether or not the model reports it.
 - Bands: 71–100 PASS, 31–70 REVIEW, 0–30 FAIL. The model's own band is ignored.
 - `model_score`, `final_score`, `band` and `gates_applied` are stored.
 
@@ -102,8 +103,10 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 - **AC-SCORE-05.9** · unit — Given a carousel whose first page shows the benefit and whose cap first stands on page 5, when it is scored, then Check 03 cites FSG-03 Ex 2.1(d), Check 02 cites NF-CH-03 and both are FAIL; with the cap on the first page there is no finding.
 - **AC-SCORE-05.10** · unit — Given a promise on the asset that no register entry supports, when it is scored, then a `missing_evidence` finding names it and the band is REVIEW, never FAIL.
 - **AC-SCORE-05.11** · unit — Given a fee of the register that the comparison found missing, when the model reports the same missing amount under the same rule, then the Checker sees one finding; a breach about anything else stays.
+- **AC-SCORE-05.12** · unit — Given a bank's logo that the model lists with confidence 0.95 and no allowed mark for it, when Check 01 is scored and the model gives 100 with no finding, then the result is FAIL with G1 and one finding that cites NF-LG-09 and names the logo; the brand's own logo and an allowed mark add no finding.
+- **AC-SCORE-05.13** · unit — Given a listed logo the model is less than 0.7 sure of, when Check 01 is scored, then a `manual_check` finding names it and the band is REVIEW, never FAIL.
 
-**Links:** UC-02 · Slice 2 · ADR-029, 040, 071, 072 · AI-ML §4.3, §4.5 · Screen: SCR-10, SCR-13
+**Links:** UC-02 · Slice 2 · ADR-029, 040, 071, 072, 073 · AI-ML §4.3, §4.5 · Screen: SCR-10, SCR-13
 
 ## FR-SCORE-06 Store and show the result
 
@@ -137,18 +140,19 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 **Description:** Technical failures are retried with limits; after the limit the run fails without a score.
 
 **Details**
-- Transient: timeout (> 90 s), HTTP 429, 5xx, invalid JSON (once), provider upload failure. The run returns to `pending` and the message is retried with back-off: about 10 s then 40 s, ± 20% jitter; a 429 uses the provider's retry hint. Limit: 3 attempts per run.
+- Transient: timeout (> 90 s), HTTP 429, 5xx, invalid JSON (once), provider upload failure. The run returns to `pending` and the message is retried with back-off: about 10, 40, 80 then 120 s, ± 20% jitter; a 429 uses the provider's retry hint. Limit: 5 attempts per run (ADR-074).
 - Not transient: safety block or refusal → `failed` with `error_code = blocked`; the Checker sees "AI could not assess".
 - When every run is settled and at least one failed, the version moves to `scoring_failed` (ADR-012). A failed run has **no score** (NF-OP-05).
 - Every attempt is counted; error codes are stored; raw provider errors never reach the UI.
 
 **Acceptance criteria**
 - **AC-SCORE-08.1** · integration — Given the provider times out twice and then answers, when the run is processed, then it succeeds on attempt 3 with one result.
-- **AC-SCORE-08.2** · integration — Given the provider returns 5xx three times, when the run is processed, then it is `failed`, the version is `scoring_failed`, and no score is stored for that check.
+- **AC-SCORE-08.2** · integration — Given the provider returns 5xx on all five attempts, when the run is processed, then it is `failed`, the version is `scoring_failed`, and no score is stored for that check.
 - **AC-SCORE-08.3** · integration — Given a 429 with a retry hint of 20 s, when the run is retried, then the next attempt is not before 20 s.
 - **AC-SCORE-08.4** · integration — Given a safety block, when the run is processed, then it fails at once with `blocked` and is not retried.
+- **AC-SCORE-08.5** · integration — Given the provider returns 5xx four times and then answers, when the run is processed, then it succeeds on attempt 5, each wait is longer than the one before, and all waits together are at most half the watchdog delay.
 
-**Links:** UC-03 · Slice 2 · ADR-012 · AI-ML §7 · Screen: SCR-10
+**Links:** UC-03 · Slice 2 · ADR-012, 074 · AI-ML §7 · Screen: SCR-10
 
 ## FR-SCORE-09 Never leave a version stuck in scoring
 

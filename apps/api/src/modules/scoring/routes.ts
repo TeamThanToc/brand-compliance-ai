@@ -7,6 +7,7 @@ import { scoringRoutes, type CheckRun } from "@bcai/contracts";
 import { retryScoring, safeRunErrorMessage, type ScoringQueue } from "@bcai/llm";
 // Reached by path: @bcai/domain does not re-export ./scoring yet (same as packages/llm/src/scoring/domain.ts).
 import { POLL_STEPS_SECONDS } from "../../../../../packages/domain/src/scoring/progress.js";
+import { MAX_RUN_ATTEMPTS } from "../../../../../packages/domain/src/scoring/recovery.js";
 import type { AppEnv, Session } from "../../env.js";
 import { bindRoute } from "../../bind.js";
 import { ApiFailure } from "../../errors.js";
@@ -48,7 +49,7 @@ bindRoute(app, progress, (c, { params, session }) => withAssetDb(c.env, async (d
     .sort((a, b) => CHECK_ORDER[a.checkType] - CHECK_ORDER[b.checkType])
     .map((r) => ({
       id: r.id, displayId: r.displayId, versionId: r.versionId, checkType: r.checkType, round: r.round, status: r.status,
-      naReason: r.naReason, packId: r.packId ?? "", attempts: Math.min(r.attempts, 3), errorCode: r.errorCode,
+      naReason: r.naReason, packId: r.packId ?? "", attempts: Math.min(r.attempts, MAX_RUN_ATTEMPTS), errorCode: r.errorCode,
       errorMessage: r.errorCode ? safeRunErrorMessage(r.errorCode) : r.errorMessage,
       createdAt: new Date(r.createdAt).toISOString(), settledAt: iso(r.settledAt),
     }));

@@ -6,7 +6,7 @@ import { useFlag } from "../../app/flags-context";
 import { UPLOAD_LIMITS } from "@bcai/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Archive, CirclePause, CirclePlay, ImagePlus, Save, UserPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
@@ -16,6 +16,7 @@ import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/fe
 import { CopyableLinkField } from "../../components/records";
 import { Button, Card, Checkbox, EmptyState, Field, Input, LoadingBlock, Notice, Select, Tabs } from "../../components/ui";
 import { api, MOCK_MODE } from "../../data/client";
+import { ApiRequestError } from "../../data/errors";
 import { useInvalidate } from "../../data/invalidate";
 import { CHANNEL_LABEL, CONFIRM, DISABLED, ROLE_LABEL } from "../../lib/copy";
 import { endOfSgtDay, sgtDate, sgtDateTime, startOfSgtDay, toDateInput } from "../../lib/format";
@@ -353,6 +354,8 @@ function markState(m: AllowedMark): "valid" | "expired" | "future" {
   return "valid";
 }
 
+const MARK_FILE_TYPE = "Only PNG or JPG is accepted; SVG is refused.";
+
 function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolean }) {
   const invalidate = useInvalidate();
   const toast = useToast();
@@ -361,15 +364,16 @@ function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolea
   const [ending, setEnding] = useState<AllowedMark | null>(null);
   const today = toDateInput(new Date().toISOString());
   const [endDate, setEndDate] = useState(today);
-  const [form, setForm] = useState({ label: "", ownerName: "", permissionRef: "", validFrom: today, validUntil: "", channels: [] as Channel[] });
+  const blank = { label: "", ownerName: "", permissionRef: "", validFrom: today, validUntil: "", channels: [] as Channel[] };
+  const [form, setForm] = useState(blank);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("Choose the reference image.");
+      if (!file) throw new ApiRequestError("VALIDATION_FAILED", "Choose the reference image.");
       const mime = await sniffMime(file);
-      if (mime !== "image/png" && mime !== "image/jpeg") throw new Error("Only PNG or JPG is accepted; SVG is refused.");
+      if (mime !== "image/png" && mime !== "image/jpeg") throw new ApiRequestError("FILE_TYPE", MARK_FILE_TYPE);
       const input = {
         ...form,
         file,
@@ -396,12 +400,33 @@ function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolea
     },
   });
 
+  // The dialog always opens empty: what was typed for the last mark is not the next one's.
+  const openAdd = () => {
+    setForm(blank);
+    setFile(null);
+    setFileError(null);
+    create.reset();
+    setAdding(true);
+  };
+  const latestPick = useRef(0);
+  const pickFile = async (f: File | null) => {
+    const pick = ++latestPick.current;
+    setFile(null);
+    setFileError(null);
+    if (!f) return;
+    if (f.size > UPLOAD_LIMITS.markBytes) return setFileError("The image is larger than 5 MB.");
+    const mime = await sniffMime(f);
+    if (pick !== latestPick.current) return; // another file was chosen meanwhile
+    if (mime !== "image/png" && mime !== "image/jpeg") return setFileError(MARK_FILE_TYPE);
+    setFile(f);
+  };
+
   return (
     <Card
       title="Allowed third-party marks"
       actions={
         !readOnly && (
-          <Button size="sm" variant="primary" icon={<ImagePlus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>
+          <Button size="sm" variant="primary" icon={<ImagePlus className="size-4" aria-hidden />} onClick={openAdd}>
             Add mark
           </Button>
         )
@@ -484,11 +509,7 @@ function MarksTab({ campaign, readOnly }: { campaign: Campaign; readOnly: boolea
               type="file"
               accept="image/png,image/jpeg"
               className="pt-1.5"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null;
-                setFileError(f && f.size > UPLOAD_LIMITS.markBytes ? "The image is larger than 5 MB." : null);
-                setFile(f && f.size <= UPLOAD_LIMITS.markBytes ? f : null);
-              }}
+              onChange={(e) => void pickFile(e.target.files?.[0] ?? null)}
             />
           </Field>
           <fieldset>

@@ -1,6 +1,6 @@
 // Owner: M2 (Ownership.md). Unit tests of the recovery rules (FR-SCORE-08, FR-SCORE-09, FR-SCORE-10).
 import { describe, expect, it } from "vitest";
-import { planRetry, retryDelayMs, watchdogTimeouts, type RunState } from "./index.js";
+import { MAX_RUN_ATTEMPTS, RETRY_BASE_MS, RETRY_JITTER, WATCHDOG_DELAY_MS, planRetry, retryDelayMs, watchdogTimeouts, type RunState } from "./index.js";
 
 describe("retry back-off", () => {
   it("waits about 10 s then 40 s, within ± 20 % jitter", () => {
@@ -9,6 +9,14 @@ describe("retry back-off", () => {
     expect(retryDelayMs(2, { random: () => 0.5 })).toBe(40_000);
     expect(retryDelayMs(2, { random: () => 0 })).toBe(32_000);
     expect(retryDelayMs(2, { random: () => 1 })).toBe(48_000);
+  });
+
+  it("AC-SCORE-08.5 waits longer each time, about 80 s then 120 s, and ends well before the watchdog", () => {
+    expect(retryDelayMs(3, { random: () => 0.5 })).toBe(80_000);
+    expect(retryDelayMs(4, { random: () => 0.5 })).toBe(120_000);
+    expect(RETRY_BASE_MS).toHaveLength(MAX_RUN_ATTEMPTS - 1);
+    const longest = RETRY_BASE_MS.reduce((sum, ms) => sum + ms, 0) * (1 + RETRY_JITTER);
+    expect(longest).toBeLessThanOrEqual(WATCHDOG_DELAY_MS / 2);
   });
 
   it("a 429 retry hint wins and is never shortened", () => {

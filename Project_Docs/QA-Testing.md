@@ -85,7 +85,7 @@ Every acceptance criterion in `AC.md` (Stage 3) maps to at least one test.
 
 ### 4.5 Scoring job
 
-19. Transient failures retry with back-off up to 3 attempts; then the run fails and the version reaches `scoring_failed`.
+19. Transient failures retry with back-off up to 5 attempts; then the run fails and the version reaches `scoring_failed`.
 20. The watchdog fails a hung version after 10 minutes.
 21. A duplicate queue message creates no second result.
 22. A lost message is recovered by the hourly sweep.

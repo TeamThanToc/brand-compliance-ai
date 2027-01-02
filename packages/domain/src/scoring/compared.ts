@@ -4,7 +4,7 @@
 // its amount is printed on no page. When only one of them says so, the Checker decides (REVIEW).
 // Pure: which rules count comes from the run's pack, never from a campaign, product or file name.
 import type { CheckType, RuleSeverity } from "@bcai/contracts";
-import { amountKey, amountsOf, isProvable, type Amount } from "./amounts.js";
+import { amountKey, amountsOf, isProvable, printedKeysOf, type Amount } from "./amounts.js";
 import { normaliseText } from "./quotes.js";
 import type { ScoringRule } from "./runs.js";
 
@@ -169,14 +169,14 @@ export function compareWithRegister(input: {
   const register = registerText(input.claims);
   const registerAmounts = amountsOf(register);
   const registerKeys = new Set(registerAmounts.map(amountKey));
-  const captionKeys = keysOf(input.caption ?? "");
+  const captionKeys = printedKeysOf(input.caption ?? "");
 
   // What is printed on each page: the numbers the model copied, and the words it quoted from that page.
   const printed = new Map<number, Set<string>>();
   const print = (page: number | null, text: string | null) => {
     if (page === null || text === null || page < 1 || page > input.pageCount) return;
     const keys = printed.get(page) ?? new Set<string>();
-    for (const k of keysOf(text)) keys.add(k);
+    for (const k of printedKeysOf(text)) keys.add(k);
     printed.set(page, keys);
   };
   for (const n of extraction.printedNumbers) print(n.page, n.text);

@@ -23,7 +23,7 @@
   "kv_namespaces": [{ "binding": "FILES" }],
   "queues": {
     "producers": [{ "binding": "WORK", "queue": "bcai-local-work" }],
-    "consumers": [{ "queue": "bcai-local-work", "max_batch_size": 1, "max_retries": 3 }]
+    "consumers": [{ "queue": "bcai-local-work", "max_batch_size": 1, "max_retries": 5 }]
   },
   "triggers": { "crons": ["17 * * * *"] },
   "vars": {
@@ -41,7 +41,7 @@
       "kv_namespaces": [{ "binding": "FILES" }],
       "queues": {
         "producers": [{ "binding": "WORK", "queue": "bcai-dev-work" }],
-        "consumers": [{ "queue": "bcai-dev-work", "max_batch_size": 1, "max_retries": 3 }]
+        "consumers": [{ "queue": "bcai-dev-work", "max_batch_size": 1, "max_retries": 5 }]
       },
       "triggers": { "crons": ["17 * * * *"] },
       "vars": {
@@ -58,7 +58,7 @@
       "kv_namespaces": [{ "binding": "FILES" }],
       "queues": {
         "producers": [{ "binding": "WORK", "queue": "bcai-prod-work" }],
-        "consumers": [{ "queue": "bcai-prod-work", "max_batch_size": 1, "max_retries": 3 }]
+        "consumers": [{ "queue": "bcai-prod-work", "max_batch_size": 1, "max_retries": 5 }]
       },
       "triggers": { "crons": ["17 * * * *"] },
       "vars": {

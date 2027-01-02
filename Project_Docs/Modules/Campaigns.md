@@ -61,6 +61,7 @@ Related: `Data.md` §3.1–3.3, `UseCase.md` UC-10, UC-11.
 **Acceptance criteria**
 - **AC-CAMP-04.1** · integration — Given a mark valid until yesterday, when a version is scored, then that mark is not sent to Check 01.
 - **AC-CAMP-04.2** · integration — Given a mark without a permission reference, or an SVG image, when it is saved, then it is refused with `VALIDATION_FAILED`.
+- **AC-CAMP-04.3** · e2e — Given the Add mark dialog, when a file that is not a PNG or JPG is chosen, then the field says so and the mark cannot be saved; and when a mark was saved, then the dialog opens empty for the next one.
 
 **Links:** UC-10 · Slice 6 · Data: `allowed_mark` · ADR-010, 032 · Screen: SCR-06
 

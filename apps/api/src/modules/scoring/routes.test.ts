@@ -29,7 +29,7 @@ function makeScoringApp(auditEvents: unknown[], roles: string[], runRow: Partial
   };
   const run = {
     id: "11111111-1111-4111-8111-111111111111", displayId: "RUN-0001", versionId, checkType: "logo", round: 1,
-    status: "failed", naReason: null, packId: "22222222-2222-4222-8222-222222222222", attempts: 4,
+    status: "failed", naReason: null, packId: "22222222-2222-4222-8222-222222222222", attempts: 6,
     leaseUntil: null, errorCode: "provider_error", errorMessage: "Gemini HTTP 500: internal stack trace",
     createdAt: "2026-12-07T10:01:00.000Z", settledAt: "2026-12-07T10:02:00.000Z", ...runRow,
   };
@@ -90,7 +90,7 @@ describe("scoring routes and integration ports", () => {
     const res = await app.request(`/api/versions/${versionId}/progress`, undefined, { DATABASE_URL: "mock" } as Bindings);
     expect(res.status).toBe(200);
     const body = await res.json() as { runs: { attempts: number; errorMessage: string }[] };
-    expect(body.runs[0]?.attempts).toBe(3);
+    expect(body.runs[0]?.attempts).toBe(5);
     expect(body.runs[0]?.errorMessage).toBe("AI service error");
   });
 

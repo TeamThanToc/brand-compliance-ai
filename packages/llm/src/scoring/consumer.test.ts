@@ -53,14 +53,22 @@ describe("retries", () => {
     expect(store.state.versions.get("v-1")!.status).toBe("in_review");
   });
 
-  it("AC-SCORE-08.2 the provider returns 5xx three times: the run is failed, the version scoring_failed, and no score is stored", async () => {
+  it("AC-SCORE-08.2 the provider returns 5xx on all five attempts: the run is failed, the version scoring_failed, and no score is stored", async () => {
     const store = oneVersion(["logo", "brand"]);
     const { log } = await deliver(store, (req) => (checkOf(req) === "brand" ? new LlmError("provider_error", "HTTP 503", { transient: true, status: 503 }) : cleanOutput()));
     const brand = (await store.listRuns("v-1")).find((r) => r.checkType === "brand")!;
-    expect(brand).toMatchObject({ status: "failed", errorCode: "provider_error", attempts: 3 });
+    expect(brand).toMatchObject({ status: "failed", errorCode: "provider_error", attempts: 5 });
     expect(store.resultsFor("v-1").map((r) => r.checkType)).toEqual(["logo"]);
     expect(store.state.versions.get("v-1")!.status).toBe("scoring_failed");
-    expect(log.calls.filter((r) => checkOf(r) === "brand")).toHaveLength(3);
+    expect(log.calls.filter((r) => checkOf(r) === "brand")).toHaveLength(5);
+  });
+
+  it("AC-SCORE-08.5 the provider is busy four times and then answers: the run succeeds on attempt 5", async () => {
+    const store = oneVersion(["brand"]);
+    const { delays } = await deliver(store, (_req, call) => (call <= 4 ? new LlmError("provider_error", "HTTP 503", { transient: true, status: 503 }) : cleanOutput()));
+    expect((await store.listRuns("v-1"))[0]).toMatchObject({ status: "succeeded", attempts: 5 });
+    expect(delays).toEqual([10, 40, 80, 120]);
+    expect(store.state.versions.get("v-1")!.status).toBe("in_review");
   });
 
   it("AC-SCORE-08.3 a 429 with a retry hint of 20 s: the next attempt is not before 20 s", async () => {

@@ -20161,7 +20161,7 @@
                           "attempts": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 3
+                            "maximum": 5
                           },
                           "errorCode": {
                             "nullable": true,
@@ -23044,7 +23044,7 @@
                               "attempts": {
                                 "type": "integer",
                                 "minimum": 0,
-                                "maximum": 3
+                                "maximum": 5
                               },
                               "errorCode": {
                                 "nullable": true,
@@ -24064,7 +24064,7 @@
                               "attempts": {
                                 "type": "integer",
                                 "minimum": 0,
-                                "maximum": 3
+                                "maximum": 5
                               },
                               "errorCode": {
                                 "nullable": true,
@@ -27088,7 +27088,7 @@
                           "attempts": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 3
+                            "maximum": 5
                           },
                           "errorCode": {
                             "nullable": true,

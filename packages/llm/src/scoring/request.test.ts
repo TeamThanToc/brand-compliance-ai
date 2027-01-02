@@ -111,6 +111,10 @@ describe("output validation", () => {
     }
   });
 
+  it("AC-SCORE-05.10 a claim to be the best or the cheapest is asked for like any other promise", () => {
+    for (const check of ["brand", "mas"] as const) expect(CHECK_PROMPTS[check]).toContain("is the best, the cheapest, number one or better than others");
+  });
+
   it("AC-SCORE-05.7 Checks 02 and 03 must return the lists for the comparison, before the score; Check 01 has none", () => {
     for (const check of ["brand", "mas"] as const) {
       const properties = Object.keys(CHECK_OUTPUT_JSON_SCHEMAS[check].properties as object);

@@ -201,6 +201,7 @@ Related: `SRS.md` §2 (role matrix), `Cybersecurity.md` T1, T2, T7, T11, T12, `D
 **Acceptance criteria**
 - **AC-RULE-05.1** · db — Given a published pack, when a rule is added to or removed from it, then the database refuses it.
 - **AC-RULE-05.2** · integration — Given approved rules, when the org admin publishes `NF-PACK-SG-DIGITAL@1.0.1`, then the pack and its manifest are stored and it can be mapped to campaigns.
+- **AC-RULE-05.3** · unit — Given one guideline whose rules cannot be read, when the org admin opens Rule packs, then the screen names it, a new pack can be made from the other guidelines, and only a pack that holds rules of that guideline cannot be copied.
 
 **Links:** UC-10 · Slice 6 · Data: `rule_pack`, `pack_rule` · ADR-028, 039 · Screen: SCR-22
 

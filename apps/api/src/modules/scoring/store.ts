@@ -9,6 +9,7 @@ import { recordEvent, type AuditActor, type DbTx } from "../history/record.js";
 import { normalizeStoredRegion } from "../assets/data.js";
 import { notifyInTx } from "../notifications/worker.js";
 import { DISPLAY_WIDTH, measurementsKeyOf } from "../../../../../packages/domain/src/scoring/measured.js";
+import { MAX_RUN_ATTEMPTS } from "../../../../../packages/domain/src/scoring/recovery.js";
 
 const { allowedMark, asset, assetVersion, auditEvent, checkResult, checkRun, claim, finding, packRule, providerFile, rule, rulePack } = schema;
 
@@ -145,7 +146,7 @@ export function createPgScoringStore(ctx: ScoringStoreContext): ScoringStore & {
         .set({ status: "running", leaseUntil: iso(new Date(now.getTime() + leaseMs)), attempts: sql`${checkRun.attempts} + 1` })
         .where(and(
           eq(checkRun.id, runId),
-          lt(checkRun.attempts, 3),
+          lt(checkRun.attempts, MAX_RUN_ATTEMPTS),
           or(eq(checkRun.status, "pending"), and(eq(checkRun.status, "running"), or(isNull(checkRun.leaseUntil), lt(checkRun.leaseUntil, iso(now))))),
         ))
         .returning();

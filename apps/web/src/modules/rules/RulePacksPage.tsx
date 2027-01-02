@@ -2,19 +2,20 @@
 // set. A published pack never changes; a flawed one is revoked with a reason and a new version published.
 import type { Channel, CheckType, Rule, RulePack } from "@bcai/contracts";
 import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
-import { Ban, Package, Plus, Send } from "lucide-react";
+import { Ban, Package, Plus, RotateCw, Send } from "lucide-react";
 import { useState } from "react";
 import { Navigate } from "react-router";
 import { QueryError } from "../../app/errors";
 import { useMe } from "../../app/session";
 import { PackStatusBadge } from "../../components/badges";
 import { ConfirmDialog, ErrorBanner, Modal, useToast } from "../../components/feedback";
-import { Button, Checkbox, EmptyState, Field, Input, LoadingBlock, Mono, PageHeader, Textarea } from "../../components/ui";
+import { Button, Checkbox, EmptyState, Field, Input, LoadingBlock, Mono, Notice, PageHeader, Textarea } from "../../components/ui";
 import { api } from "../../data/client";
 import { useInvalidate } from "../../data/invalidate";
 import { CHANNEL_LABEL, CHECK_LABEL, CHECK_NO, CHECK_ORDER, CONFIRM } from "../../lib/copy";
 import { endOfSgtDay, sgtDate, startOfSgtDay, toDateInput } from "../../lib/format";
 import { isOrgAdmin } from "../../lib/permissions";
+import { packRules } from "./pack-rules";
 
 interface PackForm {
   code: string;
@@ -212,8 +213,14 @@ export function RulePacksPage() {
   if (!isOrgAdmin(me)) return <Navigate to="/403" replace />;
   if (packs.isPending) return <LoadingBlock rows={5} />;
   if (packs.error) return <QueryError error={packs.error} onRetry={() => void packs.refetch()} />;
-  const rules = ruleSets.flatMap((q) => q.data?.rules ?? []);
-  const rulesReady = guidelines.isSuccess && ruleSets.every((q) => q.isSuccess);
+  const { rules, settled, unreadable, canStartFrom } = packRules(
+    (guidelines.data ?? []).map((guideline, i) => ({ guideline, rules: ruleSets[i]?.data?.rules ?? null, failed: ruleSets[i]?.isError ?? false })),
+  );
+  const rulesReady = guidelines.isSuccess && settled;
+  const retryRules = () => {
+    if (guidelines.isError) void guidelines.refetch();
+    for (const q of ruleSets) if (q.isError) void q.refetch();
+  };
   const codeOf = (id: string) => rules.find((r) => r.id === id)?.code ?? id;
 
   const startNew = (from?: RulePack) => {
@@ -241,6 +248,18 @@ export function RulePacksPage() {
           </Button>
         }
       />
+      {(guidelines.isError || unreadable.length > 0) && (
+        <Notice tone="review" role="alert" className="mb-4" title={guidelines.isError ? "The guidelines could not be read" : `Could not read the rules of ${unreadable.join(", ")}`}>
+          <p>
+            {guidelines.isError
+              ? "A new pack version needs their rules."
+              : "You can publish a pack from the rules of the other guidelines. A pack that holds rules of this guideline cannot be copied until it is readable again."}
+          </p>
+          <Button size="sm" className="mt-2" icon={<RotateCw className="size-4" aria-hidden />} onClick={retryRules}>
+            Retry
+          </Button>
+        </Notice>
+      )}
       {packs.data.length === 0 ? (
         <EmptyState icon={<Package className="size-8" aria-hidden />} title="No rule packs" body="Publish the first pack from approved rules." />
       ) : (
@@ -275,13 +294,13 @@ export function RulePacksPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {p.status === "draft" && (
-                    <Button size="sm" variant="primary" disabled={!rulesReady} onClick={() => startNew(p)}>
+                    <Button size="sm" variant="primary" disabled={!rulesReady || !canStartFrom(p)} onClick={() => startNew(p)}>
                       Continue draft
                     </Button>
                   )}
                   {p.status === "published" && (
                     <>
-                      <Button size="sm" disabled={!rulesReady} onClick={() => startNew(p)}>
+                      <Button size="sm" disabled={!rulesReady || !canStartFrom(p)} onClick={() => startNew(p)}>
                         New version from this
                       </Button>
                       <Button size="sm" variant="ghost" className="text-fail-text" icon={<Ban className="size-4" aria-hidden />} onClick={() => setRevoking(p)}>

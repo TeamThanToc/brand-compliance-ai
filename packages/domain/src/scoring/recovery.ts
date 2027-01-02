@@ -3,16 +3,19 @@
 import type { CheckType, RunStatus, VersionStatus } from "@bcai/contracts";
 
 /** Attempts per run, the first included (FR-SCORE-08). */
-export const MAX_RUN_ATTEMPTS = 3;
-/** Back-off before attempt 2 and attempt 3: about 10 s then 40 s. */
-export const RETRY_BASE_MS: readonly number[] = [10_000, 40_000];
+export const MAX_RUN_ATTEMPTS = 5;
+/**
+ * Back-off before attempts 2 to 5: about 10 s, 40 s, 80 s and 120 s. Together about 4 minutes, so a busy spell of the
+ * provider passes, and the watchdog (10 minutes) still comes last (ADR-074).
+ */
+export const RETRY_BASE_MS: readonly number[] = [10_000, 40_000, 80_000, 120_000];
 export const RETRY_JITTER = 0.2;
 /** The watchdog fires this long after Submit or Retry. */
 export const WATCHDOG_DELAY_MS = 10 * 60_000;
 
 /**
  * Delay before the next attempt after `attempts` attempts. A provider hint (429) wins and is never shortened;
- * otherwise 10 s then 40 s, ± 20 % jitter. `random` returns 0..1.
+ * otherwise 10, 40, 80 then 120 s, ± 20 % jitter. `random` returns 0..1.
  */
 export function retryDelayMs(attempts: number, opts: { retryAfterMs?: number | null; random?: () => number } = {}): number {
   if (opts.retryAfterMs != null && opts.retryAfterMs > 0) return Math.ceil(opts.retryAfterMs);
