@@ -63,7 +63,7 @@ describe("one check's request", () => {
   });
 
   it("AC-SCORE-03.1 the prompt version is a stable hash of the prompt files", () => {
-    expect(PROMPT_VERSION).toMatch(/^p1-[0-9a-f]{8}$/);
+    expect(PROMPT_VERSION).toMatch(/^p2-[0-9a-f]{8}$/);
   });
 });
 

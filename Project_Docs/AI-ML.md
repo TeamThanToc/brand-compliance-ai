@@ -92,7 +92,7 @@ The model's score is kept as `model_score`. The `final_score` is that score clam
 
 ### 4.4 Determinism
 
-Temperature 0 and a fixed seed where supported. The first attempt always uses the same seed; each later attempt and each scoring round has its own fixed seed, because the same input with the same seed tends to return the same invalid answer. Regions are fractions of the page; an answer whose box is wholly on Gemini's own 0–1000 scale is divided by 1000. In a box that mixes the scales, only the numbers of 10 or more are divided (ADR-075); a box that then runs off the page is refused. The stored result is the record because the same input can still score differently. Results store `model_id`, `prompt_version` (hash of the prompt files), `schema_version`, pack version and a reference to the raw response.
+Temperature 0 and a fixed seed where supported. The first attempt always uses the same seed; each later attempt and each scoring round has its own fixed seed, because the same input with the same seed tends to return the same invalid answer. Regions are fractions of the page; an answer whose box is wholly on Gemini's own 0–1000 scale is divided by 1000. In a box that mixes the scales, only the numbers of 10 or more are divided (ADR-075); a box that then runs off the page is refused. The stored result is the record because the same input can still score differently. Results store `model_id`, `prompt_version` (`p<n>-<hash>`: a hash of the prompt files, and a number raised when code draws other conclusions from the same answer), `schema_version`, pack version and a reference to the raw response.
 
 ### 4.5 Comparison with the claim register (ADR-072)
 

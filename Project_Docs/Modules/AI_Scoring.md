@@ -205,7 +205,7 @@ Related: `SRS.md` §1.5 (applicability table, error codes), `UseCase.md` UC-02, 
 **Description:** A check already scored for the same file, pack version and prompt version is not billed again.
 
 **Details**
-- Key: file SHA-256 + check + pack version + prompt version + model id + measurements (ADR-071). A reused result is a new result row marked `reused` and pointing to the original.
+- Key: file SHA-256 + check + pack version + prompt version + model id + measurements (ADR-071). The prompt version also changes when the conclusions in code change (AI-ML §4.4), so a result of older rules is not reused. A reused result is a new result row marked `reused` and pointing to the original.
 - Used mainly so that a Retry after a partial failure does not re-run finished checks across versions with identical files.
 
 **Acceptance criteria**

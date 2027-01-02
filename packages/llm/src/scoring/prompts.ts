@@ -54,5 +54,11 @@ function fnv1a(s: string): string {
   return h.toString(16).padStart(8, "0");
 }
 
-/** Version of the prompt files, stored as `prompt_version` (AI-ML.md §4.4). */
-export const PROMPT_VERSION = `p1-${fnv1a(CHECK_PROMPTS.logo + CHECK_PROMPTS.brand + CHECK_PROMPTS.mas)}`;
+/**
+ * Raise this when code draws another conclusion from the same answer (gates, comparison, logo lookup). The prompt
+ * alone does not show such a change, and an old result would be used again for the same file (FR-SCORE-12).
+ */
+const CONCLUSIONS = 2;
+
+/** Version of the prompt files and of the conclusions in code, stored as `prompt_version` (AI-ML.md §4.4). */
+export const PROMPT_VERSION = `p${CONCLUSIONS}-${fnv1a(CHECK_PROMPTS.logo + CHECK_PROMPTS.brand + CHECK_PROMPTS.mas)}`;
